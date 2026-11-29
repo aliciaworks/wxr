@@ -1,7 +1,7 @@
 //! What a session is, exercised on the mock one - which is the point of having it.
 
 use super::*;
-use crate::should_render;
+use crate::{Downcast, should_render};
 
 mod anchors;
 mod display;
@@ -160,6 +160,20 @@ fn the_mock_room_has_triangles_in_it() {
             .iter()
             .all(|i| (*i as usize) < mesh.vertices.len())
     );
+}
+
+#[test]
+fn the_mock_names_the_spaces_it_hands_out() {
+    let mut session = running();
+    let mut kinds = Vec::new();
+    session.space_kinds(&mut kinds).unwrap();
+    assert_eq!(kinds, [SpaceKind::LocalFloor, SpaceKind::BoundedFloor]);
+    // The list is not a second opinion: every space it names is one `space` gives.
+    for kind in kinds {
+        assert!(session.space(kind).is_ok());
+    }
+    // And the one it leaves out is refused, so a scene that picks from the list never meets a no.
+    assert!(session.space(SpaceKind::Viewer).is_err());
 }
 
 #[test]

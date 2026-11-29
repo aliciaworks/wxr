@@ -164,6 +164,15 @@ impl Session for MockSession {
         }
     }
 
+    /// The two kinds the mock can make, which are the two with a floor: it is one room with a floor and no
+    /// other origin, so a scene that asks for a head or a drifting origin is told no. The list and `space` are
+    /// the same rule, so a scene that picks from one is never refused by the other.
+    fn space_kinds(&self, out: &mut Vec<SpaceKind>) -> Result<(), Error> {
+        out.clear();
+        out.extend([SpaceKind::LocalFloor, SpaceKind::BoundedFloor]);
+        Ok(())
+    }
+
     fn space(&mut self, kind: SpaceKind) -> Result<ReferenceSpace, Error> {
         if !kind.has_floor() {
             // The mock has no floor, and saying so is the behaviour worth testing: a core that silently got

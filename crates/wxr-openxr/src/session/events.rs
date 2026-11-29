@@ -8,7 +8,7 @@ use super::*;
 
 impl OpenXrSession {
     /// OpenXR's own session state, which says more than the core's two axes do - the same thing
-    /// [`wxr::Session::as_backend`] reaches, kept as a method because a program with an `OpenXrSession` should
+    /// [`wxr::Downcast::as_backend`] reaches, kept as a method because a program with an `OpenXrSession` should
     /// not have to go through `Any` to ask. It is written here, one rung at a time, as the runtime climbs.
     pub fn openxr_state(&self) -> xr::SessionState {
         self.openxr_state

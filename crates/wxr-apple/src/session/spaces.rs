@@ -1,4 +1,4 @@
-//! The two transforms between ARKit's world and the space a caller asked for.
+//! The spaces this session can make, and the two transforms between ARKit's world and one a caller asked for.
 //!
 //! ARKit reports the room, a hand and an anchor in the coordinate space its session started in, which is
 //! `Local`; the compositor reports an eye in device space, which is the wearer's head. A reference space is
@@ -7,6 +7,34 @@
 
 use wxr::glam::Mat4;
 use wxr::{ReferenceSpace, SpaceKind};
+
+/// The two spaces this platform has, and the one condition on the second.
+///
+/// The device's own space always exists. ARKit's origin exists once world tracking is up, and is exactly
+/// `Local`; a floor is neither, because ARKit's origin is not a plane, so a scene that asks to stand on one is
+/// told no rather than put at eye height.
+pub(super) fn make(
+    spaces: &mut Vec<(SpaceKind, wxr::Pose)>,
+    kind: SpaceKind,
+    world_tracked: bool,
+) -> Result<ReferenceSpace, wxr::Error> {
+    match kind {
+        SpaceKind::Viewer => {}
+        SpaceKind::Local if world_tracked => {}
+        _ => return Err(wxr::Error::NoSpace(kind)),
+    }
+    spaces.push((kind, wxr::Pose::IDENTITY));
+    Ok(ReferenceSpace::new(kind, (spaces.len() - 1) as u32))
+}
+
+/// The same two spaces as a list, so a scene can pick one without asking and reading the no.
+pub(super) fn kinds(world_tracked: bool, out: &mut Vec<SpaceKind>) {
+    out.clear();
+    out.push(SpaceKind::Viewer);
+    if world_tracked {
+        out.push(SpaceKind::Local);
+    }
+}
 
 /// Whether a session's own list of spaces holds the one a handle names.
 ///
@@ -77,6 +105,37 @@ mod tests {
         let there = space_from_world(device(), Some(device()));
         let back = world_from_space(device(), Some(device()));
         assert!((back * there).abs_diff_eq(Mat4::IDENTITY, 1e-6));
+    }
+
+    /// The device's own space is always there, and ARKit's origin is there only once it is tracking. The list
+    /// and the constructor have to agree, or a scene picks a space it is then refused.
+    #[test]
+    fn the_list_names_the_spaces_that_can_be_made() {
+        let mut out = Vec::new();
+        kinds(false, &mut out);
+        assert_eq!(out, [SpaceKind::Viewer]);
+        kinds(true, &mut out);
+        assert_eq!(out, [SpaceKind::Viewer, SpaceKind::Local]);
+    }
+
+    /// A space the list does not name is refused with the kind that was asked for, so the no names the space
+    /// rather than the call. A floor is the one this platform has no answer for.
+    #[test]
+    fn a_space_is_made_only_when_the_list_names_it() {
+        let mut spaces = Vec::new();
+        assert!(make(&mut spaces, SpaceKind::Viewer, false).is_ok());
+        assert!(matches!(
+            make(&mut spaces, SpaceKind::Local, false),
+            Err(wxr::Error::NoSpace(SpaceKind::Local))
+        ));
+        assert!(make(&mut spaces, SpaceKind::Local, true).is_ok());
+        assert!(matches!(
+            make(&mut spaces, SpaceKind::LocalFloor, true),
+            Err(wxr::Error::NoSpace(SpaceKind::LocalFloor))
+        ));
+        assert_eq!(spaces.len(), 2);
+        assert!(has(&spaces, ReferenceSpace::new(SpaceKind::Viewer, 0)));
+        assert!(has(&spaces, ReferenceSpace::new(SpaceKind::Local, 1)));
     }
 
     /// A handle names a space only when both halves agree: the id is one this session made, and the kind is

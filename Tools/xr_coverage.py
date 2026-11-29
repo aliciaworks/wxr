@@ -253,9 +253,8 @@ def session_impl(crate: str) -> set:
 #
 # `session_impl` only counts what a backend writes, which is the right thing to count and the wrong thing to
 # subtract from: a trait default is not an absence. Some of them are no-ops that mean "this platform has no
-# such lever", some are the only answer that is honest on that platform, and one - `as_backend` - is
-# *already* the implementation every backend would have written. Counting those as gaps is how a list of six
-# reads as six pieces of work when none of them are.
+# such lever", and some are the only answer that is honest on that platform. Counting those as gaps is how a
+# list of six reads as six pieces of work when none of them are.
 #
 # Keyed by backend, with `*` for the ones that are true everywhere, because the same default is right for one
 # backend and wrong for another: `planes` is a draft nothing ships in a browser and a real extension in
@@ -266,9 +265,6 @@ def session_impl(crate: str) -> set:
 # "the default is right" and "nobody has written down why yet" is the difference between a decision and a
 # hole, and only a person can tell them apart.
 DEFAULT_IS_ENOUGH = {
-    ("*", "as_backend"): "the default already downcasts through `dyn Any`, which is what an implementation "
-    "would do; a backend that writes its own is the exception, not the rule",
-    ("*", "as_backend_mut"): "as `as_backend`: the default is the implementation",
     ("wxr-webxr", "interaction_mode"): "only a browser is ever `ScreenSpace`, and a browser writes its own",
     ("wxr-webxr", "authorization"): "a browser grants a feature when it puts it in `enabledFeatures`, which "
     "is what `features` reports - so a session that has one has already been allowed it, and a feature it "
@@ -293,6 +289,9 @@ DEFAULT_IS_ENOUGH = {
     ("wxr-webxr", "input_source_name"): "WebXR has no display name for a source: `profiles` is the model a "
     "renderer picks geometry by, and `Gamepad.id` is an opaque identifier with the vendor and product codes "
     "in it rather than a name a person reads - so there is no member to answer with",
+    ("wxr-webxr", "space_kinds"): "a browser has no list of reference space types: `requestReferenceSpace` "
+    "answers one type at a time and may refuse any of them, so a list would be a claim the browser never "
+    "made - an app that wants a floor asks for one and reads the refusal",
     ("wxr-openxr", "interaction_mode"): "only a browser is ever `ScreenSpace`",
     ("wxr-openxr", "authorization"): "OpenXR has no permission model of its own: a runtime that is not "
     "allowed a capability fails the call that asks for it, and there is no status to read before that - the "

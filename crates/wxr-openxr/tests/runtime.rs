@@ -21,7 +21,7 @@
 mod common;
 
 use common::connect;
-use wxr::{Session as _, SpaceKind};
+use wxr::{Downcast as _, Session as _, SpaceKind};
 
 #[test]
 fn a_runtime_reports_what_it_is_before_a_session_exists() {

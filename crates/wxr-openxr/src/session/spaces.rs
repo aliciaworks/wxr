@@ -22,6 +22,26 @@ impl OpenXrSession {
             (self.spaces.len() - 1) as u32,
         ))
     }
+
+    /// The reference spaces this session can make, from `xrEnumerateReferenceSpaces`.
+    ///
+    /// The runtime's list is of types, and `Unbounded` is not one of them: this backend makes one out of
+    /// `LOCAL`, so a session that has `LOCAL` has unbounded too and lists it beside it. A type this core has
+    /// no word for is left out rather than mapped onto a neighbour.
+    pub(super) fn space_kinds_impl(&self, out: &mut Vec<wxr::SpaceKind>) -> Result<(), wxr::Error> {
+        out.clear();
+        let types = self
+            .session
+            .enumerate_reference_spaces()
+            .map_err(|error| Error::runtime("enumerate the reference spaces", error))?;
+        for kind in types.iter().filter_map(|kind| space_kind(*kind)) {
+            out.push(kind);
+        }
+        if out.contains(&wxr::SpaceKind::Local) {
+            out.push(wxr::SpaceKind::Unbounded);
+        }
+        Ok(())
+    }
 }
 
 impl OpenXrSession {

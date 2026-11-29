@@ -142,21 +142,23 @@ impl wxr::Session for AppleSession {
         self.textures.get(index)
     }
 
+    /// The spaces this platform has, which `spaces` says how to make and why a floor is not one.
     fn space(&mut self, kind: wxr::SpaceKind) -> Result<wxr::ReferenceSpace, wxr::Error> {
-        // Two spaces this platform has: the device's own, where each eye is relative to the wearer, and -
-        // when ARKit came up - the origin it tracks, which is fixed where the session began and is exactly
-        // `Local`. A floor is neither: ARKit's origin is not a plane, so a scene that asks to stand on one
-        // is told no rather than put at eye height.
-        match (kind, &self.arkit) {
-            (wxr::SpaceKind::Viewer, _) => {}
-            (wxr::SpaceKind::Local, Some(arkit)) if arkit.is_world_tracked() => {}
-            _ => return Err(wxr::Error::NoSpace(kind)),
-        }
-        self.spaces.push((kind, wxr::Pose::IDENTITY));
-        Ok(wxr::ReferenceSpace::new(
-            kind,
-            (self.spaces.len() - 1) as u32,
-        ))
+        let tracked = self
+            .arkit
+            .as_ref()
+            .is_some_and(|arkit| arkit.is_world_tracked());
+        spaces::make(&mut self.spaces, kind, tracked)
+    }
+
+    /// The same two spaces, so a scene can pick one without asking and reading the no.
+    fn space_kinds(&self, out: &mut Vec<wxr::SpaceKind>) -> Result<(), wxr::Error> {
+        let tracked = self
+            .arkit
+            .as_ref()
+            .is_some_and(|arkit| arkit.is_world_tracked());
+        spaces::kinds(tracked, out);
+        Ok(())
     }
 
     fn offset_space(

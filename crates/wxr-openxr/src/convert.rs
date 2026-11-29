@@ -47,6 +47,22 @@ pub(crate) fn reference_space(kind: wxr::SpaceKind) -> xr::ReferenceSpaceType {
     }
 }
 
+/// Which core space an OpenXR reference space type is, when the core has one.
+///
+/// The other direction from [`reference_space`], and not a total one: a runtime may name a type this core has
+/// no word for, and the caller leaves those out rather than calling one of its own spaces by their name. The
+/// unbounded extensions are such types: this backend makes an unbounded space out of `LOCAL`, so a runtime's
+/// `UNBOUNDED_MSFT` is not the space `SpaceKind::Unbounded` asks for.
+pub(crate) fn space_kind(kind: xr::ReferenceSpaceType) -> Option<wxr::SpaceKind> {
+    match kind {
+        xr::ReferenceSpaceType::VIEW => Some(wxr::SpaceKind::Viewer),
+        xr::ReferenceSpaceType::LOCAL => Some(wxr::SpaceKind::Local),
+        xr::ReferenceSpaceType::LOCAL_FLOOR => Some(wxr::SpaceKind::LocalFloor),
+        xr::ReferenceSpaceType::STAGE => Some(wxr::SpaceKind::BoundedFloor),
+        _ => None,
+    }
+}
+
 /// The core's pose as OpenXR's, which is the direction an offset space is made in.
 pub(crate) fn posef(pose: wxr::Pose) -> xr::Posef {
     xr::Posef {
@@ -235,5 +251,27 @@ mod tests {
         let core = surface_point(wxr::glam::Vec2::new(1.0, 2.0));
         assert!((core - wxr::glam::Vec2::new(1.0, -2.0)).length() < SLACK);
         assert!((surface_point(wxr::glam::Vec2::X) - wxr::glam::Vec2::X).length() < SLACK);
+    }
+
+    /// A space type the core has a word for survives the trip to OpenXR and back. The other direction is what
+    /// turns a runtime's list into something a scene can pick from, so a type mapped one way and not the
+    /// other is a space an app can ask for and never be told about.
+    #[test]
+    fn a_reference_space_type_comes_back_as_the_same_space() {
+        for kind in [
+            wxr::SpaceKind::Viewer,
+            wxr::SpaceKind::Local,
+            wxr::SpaceKind::LocalFloor,
+            wxr::SpaceKind::BoundedFloor,
+        ] {
+            assert_eq!(space_kind(reference_space(kind)), Some(kind));
+        }
+        // Unbounded has no type of its own here: it is made from LOCAL, so the type maps back to that.
+        assert_eq!(
+            space_kind(reference_space(wxr::SpaceKind::Unbounded)),
+            Some(wxr::SpaceKind::Local)
+        );
+        // A vendor's unbounded type is not the space this backend's Unbounded asks for.
+        assert_eq!(space_kind(xr::ReferenceSpaceType::UNBOUNDED_MSFT), None);
     }
 }

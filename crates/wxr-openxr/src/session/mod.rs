@@ -30,7 +30,7 @@ use spaces::{is_located, resets_for};
 pub use state::OpenXrSession;
 use state::*;
 
-use crate::convert::{color_format, field_of_view, pose, posef, reference_space};
+use crate::convert::{color_format, field_of_view, pose, posef, reference_space, space_kind};
 use crate::{Device, Error, OpenXr, hal, input};
 
 mod making;
@@ -125,6 +125,11 @@ impl wxr::Session for OpenXrSession {
         // swapchain's, which are different images on most frames. `held` is what says a frame is open.
         self.held?;
         (index == 0).then_some(self.frame_image.as_ref()).flatten()
+    }
+
+    /// The reference spaces this session can make, which is `xrEnumerateReferenceSpaces`.
+    fn space_kinds(&self, out: &mut Vec<wxr::SpaceKind>) -> Result<(), wxr::Error> {
+        self.space_kinds_impl(out)
     }
 
     fn space(&mut self, kind: wxr::SpaceKind) -> Result<wxr::ReferenceSpace, wxr::Error> {

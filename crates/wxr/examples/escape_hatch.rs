@@ -1,4 +1,4 @@
-//! The core's escape hatch, run: `Session::as_backend` hands back the platform underneath.
+//! The core's escape hatch, run: `Downcast::as_backend` hands back the platform underneath.
 //!
 //! A session is used through the core's vocabulary, and the core says exactly what WebXR says and nothing
 //! else. That is what lets three unrelated platforms share it, and the price is that anything only one of
@@ -6,7 +6,7 @@
 //! `XRGPUBinding`, or a `cp_drawable`, needs a way back to the type that has them. This is that way, against
 //! the mock so that it runs anywhere and so that the example is a check rather than a paragraph.
 
-use wxr::{Backend as _, Session as _};
+use wxr::{Backend as _, Downcast as _, Session as _};
 
 fn main() {
     let mut session = wxr::mock::MockBackend::default()

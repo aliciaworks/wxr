@@ -58,8 +58,8 @@ pub use light::{LightEstimate, LightProbe};
 pub use mesh::{Mesh, SurfaceKind};
 pub use plane::{Plane, PlaneOrientation};
 pub use session::{
-    Backend, Blend, Error, Event, InteractionMode, Presentation, Session, SessionMode, State,
-    Visibility, should_render,
+    Backend, Blend, Downcast, Error, Event, InteractionMode, Presentation, Session, SessionMode,
+    State, Visibility, should_render,
 };
 pub use space::{Motion, Pose, ReferenceSpace, SpaceKind, TrackedPose};
 pub use target::{ColorFormat, Extent2d, ImageMeta};
