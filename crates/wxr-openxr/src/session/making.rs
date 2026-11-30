@@ -14,7 +14,12 @@ use super::*;
 
 /// A live session, with a stereo swapchain the compositor presents.
 impl OpenXrSession {
-    pub(crate) fn new(backend: &OpenXr, device: &Device) -> Result<Self, Error> {
+    /// Make the session, with the blend mode picked from the app's session mode.
+    pub(crate) fn new(
+        backend: &OpenXr,
+        device: &Device,
+        blend: xr::EnvironmentBlendMode,
+    ) -> Result<Self, Error> {
         let native = unsafe { hal::vulkan(&device.instance, &device.device) }.ok_or_else(|| {
             Error::Unsupported(
                 "the device is not a Vulkan one, and OpenXR's binding on this platform is".into(),
@@ -171,7 +176,7 @@ impl OpenXrSession {
             hands,
             extent,
             color,
-            blend: backend.blend,
+            blend,
             spaces: Vec::new(),
             kinds: Vec::new(),
             offsets: Vec::new(),

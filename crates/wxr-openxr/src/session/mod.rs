@@ -100,7 +100,8 @@ impl wxr::Session for OpenXrSession {
         self.poll_impl()
     }
 
-    /// What the display shows behind the picture, which the runtime said when the session was made.
+    /// What the display shows behind the picture: the mode the app asked for, picked at connect from the
+    /// modes the runtime offered and passed to `xrEndFrame` each frame.
     fn blend(&self) -> wxr::Blend {
         match self.blend {
             xr::EnvironmentBlendMode::OPAQUE => wxr::Blend::Opaque,

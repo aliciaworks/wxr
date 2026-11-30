@@ -80,6 +80,7 @@
 // empty rather than one that fails on a type it cannot name.
 #![cfg(all(not(target_family = "wasm"), not(target_vendor = "apple")))]
 
+mod blend;
 mod convert;
 mod hal;
 mod import;
@@ -94,6 +95,7 @@ pub(crate) use session::{HapticExtensions, InputExtensions, LayerExtensions, Spa
 /// `crate::pose` and `crate::motion`.
 pub(crate) use convert::{motion, pose};
 
+use blend::blend_for;
 use openxr as xr;
 
 /// What the renderer hands over: the wgpu objects it made, and owns.
@@ -108,7 +110,9 @@ pub struct OpenXr {
     instance: xr::Instance,
     system: xr::SystemId,
     views: Vec<xr::ViewConfigurationView>,
-    blend: xr::EnvironmentBlendMode,
+    /// The blend modes the display offers, highest runtime preference first. The session's choice is made
+    /// from this list at connect, where the app's [`wxr::SessionMode`] is known - see `blend_for`.
+    blends: Vec<xr::EnvironmentBlendMode>,
     /// Whether to ask for an HDR swapchain when a runtime offers one. Off by default - see [`OpenXr::prefer_hdr`].
     prefer_hdr: bool,
     /// Whether the runtime takes a display refresh rate. Fixed at `xrCreateInstance`, like the layer
@@ -341,11 +345,17 @@ impl OpenXr {
             )));
         }
 
-        let blend = *instance
+        // What the display can do, asked once here because a runtime with no answer at all is not a display
+        // this backend can draw into. Which of them the app asks for each frame is decided at connect, where
+        // the requested session mode exists - see `blend_for`.
+        let blends = instance
             .enumerate_environment_blend_modes(system, configuration)
-            .map_err(|error| Error::runtime("enumerate blend modes", error))?
-            .first()
-            .ok_or_else(|| Error::Unsupported("the runtime offers no blend mode".into()))?;
+            .map_err(|error| Error::runtime("enumerate blend modes", error))?;
+        if blends.is_empty() {
+            return Err(Error::Unsupported(
+                "the runtime offers no blend mode".into(),
+            ));
+        }
 
         // The input flags are built here rather than with the other three because one of them is not a
         // question about the instance at all: the eyes are the system's, so whether there are any to follow
@@ -368,7 +378,7 @@ impl OpenXr {
             instance,
             system,
             views,
-            blend,
+            blends,
             prefer_hdr: false,
             layers,
             depth_layer: extensions.khr_composition_layer_depth,
@@ -424,15 +434,12 @@ impl wxr::Backend for OpenXr {
     type Device = Device;
     type Session = OpenXrSession;
 
-    /// OpenXR has no session mode to ask for. The system's configuration decides the form factor and the
-    /// runtime decides how the picture blends, and `blend` is what reports what it chose - so the mode is taken
-    /// and ignored, which is the honest answer for a platform that decides this itself.
-    fn connect(
-        &self,
-        device: Device,
-        _mode: wxr::SessionMode,
-    ) -> Result<OpenXrSession, wxr::Error> {
-        OpenXrSession::new(self, &device).map_err(wxr::Error::from)
+    /// The blend mode is the app's to choose each frame, and the mode it asked for decides which of the
+    /// runtime's supported modes this backend puts in `xrEndFrame` - see `blend_for`. The mode is a
+    /// preference and not a switch: a display that cannot be see-through still gets a session.
+    fn connect(&self, device: Device, mode: wxr::SessionMode) -> Result<OpenXrSession, wxr::Error> {
+        let blend = blend_for(&self.blends, mode);
+        OpenXrSession::new(self, &device, blend).map_err(wxr::Error::from)
     }
 }
 
