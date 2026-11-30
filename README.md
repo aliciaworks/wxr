@@ -26,8 +26,8 @@ column only on a Mac, since that one counts the SDK's own headers rather than an
 
 | | WebXR | OpenXR | visionOS |
 | --- | ---: | ---: | ---: |
-| **Native API reached** - of each backend's own spec | 229/290 | 88/551 | 170/618 |
-| *as a percentage* | 79% | 16% | 28% |
+| **Native API reached** - of each backend's own spec | 229/290 | 92/551 | 170/618 |
+| *as a percentage* | 79% | 17% | 28% |
 | **WebXR API reached** - of the whole API | 368/452 | 252/452 | 240/452 |
 | *as a percentage* | 81% | 56% | 53% |
 
@@ -411,9 +411,9 @@ are in it. A native item with no counterpart in the core is one no backend will 
 can reach 100% by design.
 
 The second is the direction that says whether the *unification* is done, and it has two factors. The core
-speaks 70% of WebXR's vocabulary - 315 of the 452 members across every specification - it is the vocabulary all
+speaks 71% of WebXR's vocabulary - 319 of the 452 members across every specification - it is the vocabulary all
 three backends share rather than a mirror of the spec - and of its own `Session` methods the backends define
-**86%**, **79%** and **62%**. So a backend cannot reach the whole of WebXR by implementing
+**87%**, **79%** and **66%**. So a backend cannot reach the whole of WebXR by implementing
 methods: the word has to exist in the core first. Widening the core and filling the methods are the two things
 that move this, and both are work.
 

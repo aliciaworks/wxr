@@ -35,6 +35,12 @@
 //! headset on the wearer's face rather than the room, so each view's mask is kept until the runtime's event
 //! drops it. A runtime without it draws every pixel it renders, which is a whole view and not a failure.
 //!
+//! **A controller's shape comes from the runtime.** `XR_FB_render_model` hands over the binary glTF the
+//! runtime uses for a connected device, at paths it enumerates - so a controller is drawn as the device the
+//! runtime knows rather than as a box this backend guessed. The bytes are a renderer's business, so the
+//! capability is an inherent method on the session rather than a core type: `OpenXrSession::render_model` is
+//! where they come from, and a runtime without the extension is `Unsupported`.
+//!
 //! **Reading the room is a different extension, and it is driven by hand.** `XR_EXT_plane_detection`,
 //! `XR_FB_spatial_entity`, `XR_META_environment_raycast` and `XR_META_environment_depth` are the four that
 //! answer the core's `planes`, `anchor`, `hits` and `environment_depth`, and `openxr` 0.22 loads all four's
@@ -81,7 +87,7 @@ mod input;
 mod session;
 
 pub use import::{Images, SwapchainImage};
-pub use session::{EnvironmentDepthImage, OpenXrSession};
+pub use session::{EnvironmentDepthImage, OpenXrSession, RenderModel};
 pub(crate) use session::{HapticExtensions, InputExtensions, LayerExtensions, SpatialExtensions};
 
 /// The pose and velocity conversions `input` reaches by name, kept at the root so a module can say
@@ -208,6 +214,10 @@ impl OpenXr {
         // lists it - and a runtime without it draws every pixel it renders, which is a whole view and not a
         // failure.
         extensions.khr_visibility_mask = supported.khr_visibility_mask;
+        // The shape a runtime ships for a device it can see: a controller's model and the keyboard's, which
+        // is `XR_FB_render_model`. Asked for the same way - only from a runtime that lists it - and a runtime
+        // without it has no model to give, which `render_model` reports rather than a startup that fails.
+        extensions.fb_render_model = supported.fb_render_model;
 
         // The four ways a runtime can say what the room is: the surfaces it has found, the places it is
         // keeping fixed, where a ray meets things, and how far away the walls are. Asked for the same way as

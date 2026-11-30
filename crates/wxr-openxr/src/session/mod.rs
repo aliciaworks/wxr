@@ -10,6 +10,7 @@ mod depth;
 mod depth_submission;
 mod hits;
 mod layers;
+mod models;
 mod persistence;
 mod planes;
 mod state;
@@ -26,6 +27,7 @@ use visibility::VisibilityMasks;
 pub(crate) use state::{HapticExtensions, InputExtensions, LayerExtensions, SpatialExtensions};
 
 pub use depth::EnvironmentDepthImage;
+pub use models::RenderModel;
 use spaces::{is_located, resets_for};
 pub use state::OpenXrSession;
 use state::*;
