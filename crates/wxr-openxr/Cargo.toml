@@ -29,4 +29,4 @@ ash = "0.38"
 
 # The examples block on async device creation, which is all this is for.
 [dev-dependencies]
-pollster = "0.4"
+pollster = "1.0"
