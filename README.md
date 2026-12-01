@@ -242,7 +242,9 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 
 Each backend crate is empty outside its own target family - `wxr-openxr` off wasm, `wxr-webxr` off wasm the
 other way, `wxr-apple` off Apple - so a host build tests the core and the renderer and leaves the platforms to
-a cross-compiler. `.github/workflows/ci.yml` runs this list.
+a cross-compiler. `.github/workflows/ci.yml` runs this list; `Tools/install-hooks.sh` installs the
+three checks that answer in a couple of seconds - formatting, the line limit and the README paths - as a
+pre-commit hook for a checkout that wants the cheap mistakes caught before they are committed.
 
 "Off wasm" is not the whole of where `wxr-openxr` lives, and the loop above is the part of its gate that had
 never been compiled. The gate is `all(not(wasm), not(target_vendor = "apple"))`, which is a claim about
