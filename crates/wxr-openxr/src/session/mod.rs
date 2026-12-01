@@ -130,6 +130,11 @@ impl wxr::Session for OpenXrSession {
         (index == 0).then_some(self.frame_image.as_ref()).flatten()
     }
 
+    /// How many layers one `xrEndFrame` will take, from `XrSystemGraphicsProperties::maxLayerCount`.
+    fn max_render_layers(&self) -> Option<u32> {
+        self.max_layers
+    }
+
     /// The reference spaces this session can make, which is `xrEnumerateReferenceSpaces`.
     fn space_kinds(&self, out: &mut Vec<wxr::SpaceKind>) -> Result<(), wxr::Error> {
         self.space_kinds_impl(out)

@@ -110,6 +110,10 @@ pub struct OpenXr {
     instance: xr::Instance,
     system: xr::SystemId,
     views: Vec<xr::ViewConfigurationView>,
+    /// How many composition layers one `xrEndFrame` will take, from
+    /// `XrSystemGraphicsProperties::maxLayerCount`. `None` when the runtime would not say, which the core
+    /// reports as an unpublished limit rather than as zero.
+    max_layers: Option<u32>,
     /// The blend modes the display offers, highest runtime preference first. The session's choice is made
     /// from this list at connect, where the app's [`wxr::SessionMode`] is known - see `blend_for`.
     blends: Vec<xr::EnvironmentBlendMode>,
@@ -307,6 +311,19 @@ impl OpenXr {
             .system(xr::FormFactor::HEAD_MOUNTED_DISPLAY)
             .map_err(|error| Error::runtime("find a headset", error))?;
 
+        // The compositor's per-frame layer limit, which is one of the few answers the system properties carry
+        // that the core has a word for. A runtime that does not answer is a session with no *published* limit,
+        // not one that takes no layers, and zero is how a runtime spells "no answer" here.
+        let max_layers = match instance.system_properties(system) {
+            Ok(properties) => {
+                Some(properties.graphics_properties.max_layer_count).filter(|count| *count > 0)
+            }
+            Err(error) => {
+                log::debug!("wxr-openxr: no system properties: {error:?}");
+                None
+            }
+        };
+
         // The configuration this backend draws, asked for rather than assumed: the specification has an app
         // enumerate what the runtime offers and choose one, and a runtime that offers no stereo pair is one
         // this backend has nothing to draw into.
@@ -378,6 +395,7 @@ impl OpenXr {
             instance,
             system,
             views,
+            max_layers,
             blends,
             prefer_hdr: false,
             layers,

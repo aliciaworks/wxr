@@ -26,6 +26,9 @@ pub struct OpenXrSession {
     /// that has to report it - and the renderer builds its pipeline from the answer.
     pub(super) color: wxr::ColorFormat,
     pub(super) blend: xr::EnvironmentBlendMode,
+    /// How many composition layers one `xrEndFrame` will take, from the system's graphics properties. `None`
+    /// when the runtime would not say.
+    pub(super) max_layers: Option<u32>,
     pub(super) spaces: Vec<xr::Space>,
     /// Which kind each of `spaces` was made as. The core's handle carries the kind publicly, so a handle whose
     /// kind no longer matches the space at its id is not one this session handed out.

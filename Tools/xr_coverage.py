@@ -318,10 +318,6 @@ DEFAULT_IS_ENOUGH = {
     ("wxr-openxr", "light_probe_pose"): "as `light` and `light_probe`: with no probe there is no space to "
     "place, and the vendor extension that would report an estimate is not one this backend can ask for - so "
     "there is no direction to bring into a scene's frame either",
-    ("wxr-openxr", "max_render_layers"): "OpenXR names no limit: a frame is one `xrEndFrame` with however "
-    "many layers the app puts in it, and a runtime that cannot take them says so by failing the call rather "
-    "than by publishing a number to ask first. The `None` is the whole answer, not a query this backend has "
-    "not made",
     ("wxr-openxr", "meshes"): "four vendor extensions are bound and all raw - `XR_FB_triangle_mesh`, "
     "`XR_META_spatial_entity_mesh`, `XR_BD_spatial_mesh` and `XR_ML_world_mesh_detection` - and they are "
     "four different shapes: a triangle mesh with its own lifecycle, a component of a spatial entity, and two "

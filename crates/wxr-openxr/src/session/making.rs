@@ -177,6 +177,7 @@ impl OpenXrSession {
             extent,
             color,
             blend,
+            max_layers: backend.max_layers,
             spaces: Vec::new(),
             kinds: Vec::new(),
             offsets: Vec::new(),
