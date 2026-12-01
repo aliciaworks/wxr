@@ -102,6 +102,11 @@ pub(crate) fn requested(supported: &xr::ExtensionSet) -> Requested {
     // it - and a runtime without it leaves the gamut to the compositor, which is a fact and not a
     // failure.
     extensions.fb_color_space = supported.fb_color_space;
+    // The runtime's own counters: how long a frame took on the CPU and the GPU, how busy each was, what the
+    // clocks were doing. Asked for the same way - only from a runtime that lists it - and a runtime without
+    // it is one whose frame cost the app has to measure itself, which the four calls report rather than a
+    // startup that fails.
+    extensions.meta_performance_metrics = supported.meta_performance_metrics;
     extensions.ext_debug_utils = supported.ext_debug_utils;
 
     // The four ways a runtime can say what the room is: the surfaces it has found, the places it is

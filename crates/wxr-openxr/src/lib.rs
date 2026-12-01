@@ -93,8 +93,8 @@ mod session;
 pub use error::Error;
 pub use import::{Images, SwapchainImage};
 pub use session::{
-    ColorSpace, EnvironmentDepthImage, OpenXrSession, PerformanceDomain, PerformanceLevel,
-    RenderModel, ThermalLevel, ThermalTrend,
+    ColorSpace, EnvironmentDepthImage, Metric, MetricUnit, MetricValue, OpenXrSession,
+    PerformanceDomain, PerformanceLevel, RenderModel, ThermalLevel, ThermalTrend,
 };
 pub(crate) use session::{HapticExtensions, InputExtensions, LayerExtensions, SpatialExtensions};
 

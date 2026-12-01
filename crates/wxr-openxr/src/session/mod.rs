@@ -11,6 +11,7 @@ mod depth;
 mod depth_submission;
 mod hits;
 mod layers;
+mod metrics;
 mod models;
 mod performance;
 mod persistence;
@@ -31,6 +32,7 @@ pub(crate) use state::{HapticExtensions, InputExtensions, LayerExtensions, Spati
 pub use color::ColorSpace;
 pub(crate) use color::native_color_space;
 pub use depth::EnvironmentDepthImage;
+pub use metrics::{Metric, MetricUnit, MetricValue};
 pub use models::RenderModel;
 pub use performance::{PerformanceDomain, PerformanceLevel, ThermalLevel, ThermalTrend};
 use spaces::{is_located, resets_for};
