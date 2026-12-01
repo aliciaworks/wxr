@@ -6,6 +6,7 @@ use std::time::Duration;
 use openxr as xr;
 
 mod anchors;
+mod color;
 mod depth;
 mod depth_submission;
 mod hits;
@@ -27,6 +28,8 @@ use visibility::VisibilityMasks;
 
 pub(crate) use state::{HapticExtensions, InputExtensions, LayerExtensions, SpatialExtensions};
 
+pub use color::ColorSpace;
+pub(crate) use color::native_color_space;
 pub use depth::EnvironmentDepthImage;
 pub use models::RenderModel;
 pub use performance::{PerformanceDomain, PerformanceLevel, ThermalLevel, ThermalTrend};

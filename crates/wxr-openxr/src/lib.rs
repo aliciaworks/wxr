@@ -82,15 +82,17 @@
 
 mod blend;
 mod convert;
+mod error;
 mod hal;
 mod import;
 mod input;
 mod session;
 
+pub use error::Error;
 pub use import::{Images, SwapchainImage};
 pub use session::{
-    EnvironmentDepthImage, OpenXrSession, PerformanceDomain, PerformanceLevel, RenderModel,
-    ThermalLevel, ThermalTrend,
+    ColorSpace, EnvironmentDepthImage, OpenXrSession, PerformanceDomain, PerformanceLevel,
+    RenderModel, ThermalLevel, ThermalTrend,
 };
 pub(crate) use session::{HapticExtensions, InputExtensions, LayerExtensions, SpatialExtensions};
 
@@ -235,6 +237,11 @@ impl OpenXr {
         extensions.ext_performance_settings = supported.ext_performance_settings;
         extensions.ext_thermal_query =
             supported.ext_thermal_query && supported.ext_performance_settings;
+        // The gamut a frame is in and the one the display itself was built for. One extension because the
+        // two questions are the same conversation, asked for the same way - only from a runtime that lists
+        // it - and a runtime without it leaves the gamut to the compositor, which is a fact and not a
+        // failure.
+        extensions.fb_color_space = supported.fb_color_space;
 
         // The four ways a runtime can say what the room is: the surfaces it has found, the places it is
         // keeping fixed, where a ray meets things, and how far away the walls are. Asked for the same way as
@@ -448,6 +455,17 @@ impl OpenXr {
         self.prefer_hdr = prefer;
     }
 
+    /// The gamut the display itself was built for, which is `XrSystemColorSpacePropertiesFB` chained to
+    /// `xrGetSystemProperties`.
+    ///
+    /// This is the gamut to author colours in when they have to land as authored; a frame is *labelled* with
+    /// one through `set_color_space` on the session instead, and the two answers need not be the same. `None`
+    /// when the runtime was not made with `XR_FB_color_space` or would not answer - a display whose gamut
+    /// this crate cannot name is not a display without one.
+    pub fn native_color_space(&self) -> Option<ColorSpace> {
+        session::native_color_space(&self.instance, self.system)
+    }
+
     /// The size the runtime recommends for each eye, which is what a swapchain is made at.
     pub fn recommended_extent(&self) -> wxr::Extent2d {
         wxr::Extent2d::new(
@@ -467,34 +485,5 @@ impl wxr::Backend for OpenXr {
     fn connect(&self, device: Device, mode: wxr::SessionMode) -> Result<OpenXrSession, wxr::Error> {
         let blend = blend_for(&self.blends, mode);
         OpenXrSession::new(self, &device, blend).map_err(wxr::Error::from)
-    }
-}
-
-/// What went wrong before a session existed.
-#[derive(Debug, thiserror::Error)]
-pub enum Error {
-    #[error("the OpenXR runtime could not {action}: {message}")]
-    Runtime { action: String, message: String },
-    #[error("{0}")]
-    Unsupported(String),
-}
-
-impl Error {
-    fn runtime(action: &str, error: impl std::fmt::Debug) -> Self {
-        Self::Runtime {
-            action: action.to_string(),
-            message: format!("{error:?}"),
-        }
-    }
-}
-
-impl From<Error> for wxr::Error {
-    fn from(error: Error) -> Self {
-        match error {
-            Error::Runtime { action, message } => {
-                wxr::Error::Unavailable(format!("{action}: {message}").into())
-            }
-            Error::Unsupported(what) => wxr::Error::Rejected(what.into()),
-        }
     }
 }
