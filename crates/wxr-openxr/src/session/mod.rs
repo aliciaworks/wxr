@@ -11,6 +11,7 @@ mod depth_submission;
 mod hits;
 mod layers;
 mod models;
+mod performance;
 mod persistence;
 mod planes;
 mod state;
@@ -28,6 +29,7 @@ pub(crate) use state::{HapticExtensions, InputExtensions, LayerExtensions, Spati
 
 pub use depth::EnvironmentDepthImage;
 pub use models::RenderModel;
+pub use performance::{PerformanceDomain, PerformanceLevel, ThermalLevel, ThermalTrend};
 use spaces::{is_located, resets_for};
 pub use state::OpenXrSession;
 use state::*;

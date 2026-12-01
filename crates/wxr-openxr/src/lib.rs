@@ -88,7 +88,10 @@ mod input;
 mod session;
 
 pub use import::{Images, SwapchainImage};
-pub use session::{EnvironmentDepthImage, OpenXrSession, RenderModel};
+pub use session::{
+    EnvironmentDepthImage, OpenXrSession, PerformanceDomain, PerformanceLevel, RenderModel,
+    ThermalLevel, ThermalTrend,
+};
 pub(crate) use session::{HapticExtensions, InputExtensions, LayerExtensions, SpatialExtensions};
 
 /// The pose and velocity conversions `input` reaches by name, kept at the root so a module can say
@@ -226,6 +229,12 @@ impl OpenXr {
         // is `XR_FB_render_model`. Asked for the same way - only from a runtime that lists it - and a runtime
         // without it has no model to give, which `render_model` reports rather than a startup that fails.
         extensions.fb_render_model = supported.fb_render_model;
+        // What the hardware can be asked to do, and how close it is to throttling. Both halves are asked for
+        // the same way - only from a runtime that lists them - and a runtime with neither is one whose
+        // hardware the app cannot ask about, which the two calls report rather than a startup that fails.
+        extensions.ext_performance_settings = supported.ext_performance_settings;
+        extensions.ext_thermal_query =
+            supported.ext_thermal_query && supported.ext_performance_settings;
 
         // The four ways a runtime can say what the room is: the surfaces it has found, the places it is
         // keeping fixed, where a ray meets things, and how far away the walls are. Asked for the same way as
