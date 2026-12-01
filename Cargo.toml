@@ -38,7 +38,7 @@ rust-version = "1.85"
 [workspace.dependencies]
 # A pose is not a bevy transform or an OpenXR `XrPosef`; it is a position and an orientation, and the crates
 # that carry one across a boundary should not have to convert between three spellings of that.
-glam = "0.30"
+glam = "0.34"
 # The renderer's layer, and the reason the core does not need one: a backend is *given* a device, and what
 # it is given is a wgpu device.
 #
