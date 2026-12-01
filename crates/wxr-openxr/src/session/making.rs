@@ -163,7 +163,7 @@ impl OpenXrSession {
             backend.spatial.persistence,
         );
         let raycast = Raycaster::new(&session, backend.spatial.raycast);
-        let depth = EnvironmentDepth::new(&session, backend.spatial.depth);
+        let depth = EnvironmentDepth::new(&session, backend.system, backend.spatial.depth);
 
         Ok(Self {
             instance: backend.instance.clone(),

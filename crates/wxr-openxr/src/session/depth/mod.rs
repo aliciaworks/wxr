@@ -14,7 +14,12 @@
 //! **What OpenXR does not give:** a D16 buffer of *window* depth and its planes, where WebXR hands back a
 //! scale and a transform. Neither answers in the other's terms - see [`EnvironmentDepth::info`].
 
+mod hand;
+mod provider;
+
 use super::*;
+use hand::supports_hand_removal;
+use provider::{null_provider, null_swapchain, undo};
 
 /// The runtime's depth map, as the renderer names one.
 ///
@@ -53,6 +58,11 @@ pub(super) struct EnvironmentDepth {
     /// Whether the caller wants depth. A pause clears it and an ask does not set it again, so only
     /// [`wxr::Session::set_depth_active`] resumes a paused provider - that call is a state, not a hint.
     wanted: bool,
+    /// Whether the runtime says it can leave the wearer's hands out of the depth map:
+    /// `XrSystemEnvironmentDepthPropertiesMETA::supportsHandRemoval`, asked once when the provider was made
+    /// because the set call has no other way to ask. `None` is a runtime that would not answer, which is not
+    /// a no - the set call's own answer settles it then.
+    hand_removal: Option<bool>,
     /// Whether the near and far planes have been said out loud yet, which is once and not every frame.
     logged: bool,
 }
@@ -62,7 +72,11 @@ impl EnvironmentDepth {
     ///
     /// Made and not started: [`Self::start`] runs on the first ask or when the caller says so, because
     /// producing depth for an app that never looks is holding a camera for nothing.
-    pub(super) fn new(session: &xr::Session<xr::Vulkan>, enabled: bool) -> Option<Self> {
+    pub(super) fn new(
+        session: &xr::Session<xr::Vulkan>,
+        system: xr::SystemId,
+        enabled: bool,
+    ) -> Option<Self> {
         if !enabled {
             log::info!("wxr-openxr: no depth: this runtime has no XR_META_environment_depth");
             return None;
@@ -71,6 +85,9 @@ impl EnvironmentDepth {
             log::info!("wxr-openxr: no depth: the extension was enabled but did not load");
             return None;
         };
+        // A fact about the system rather than about the provider, so it is asked before one exists and once,
+        // because it does not change - see [`supports_hand_removal`].
+        let hand_removal = supports_hand_removal(session.instance(), system);
 
         let provider_info = openxr_sys::EnvironmentDepthProviderCreateInfoMETA {
             ty: openxr_sys::StructureType::ENVIRONMENT_DEPTH_PROVIDER_CREATE_INFO_META,
@@ -195,6 +212,7 @@ impl EnvironmentDepth {
             },
             started: false,
             wanted: true,
+            hand_removal,
             logged: false,
         })
     }
@@ -435,66 +453,5 @@ fn depth_view() -> openxr_sys::EnvironmentDepthImageViewMETA {
             angle_down: 0.0,
         },
         pose: xr::Posef::IDENTITY,
-    }
-}
-
-/// A null depth provider, which is what the out-parameter of the create call begins as.
-fn null_provider() -> openxr_sys::EnvironmentDepthProviderMETA {
-    // SAFETY: this is the null handle, and nothing dereferences it until the runtime has written one.
-    unsafe { std::mem::zeroed() }
-}
-
-/// A null depth swapchain, which is what the out-parameter of the create call begins as.
-fn null_swapchain() -> openxr_sys::EnvironmentDepthSwapchainMETA {
-    // SAFETY: this is the null handle, and nothing dereferences it until the runtime has written one.
-    unsafe { std::mem::zeroed() }
-}
-
-/// Undo what had been made when a later step said no.
-///
-/// The same two calls in the order [`Drop for EnvironmentDepth`] gives them, with the stop left out because
-/// nothing was started. `None` is the return before a swapchain existed.
-fn undo(
-    table: &xr::raw::EnvironmentDepthMETA,
-    provider: openxr_sys::EnvironmentDepthProviderMETA,
-    swapchain: Option<openxr_sys::EnvironmentDepthSwapchainMETA>,
-) {
-    // SAFETY: both handles were made above, are being destroyed exactly once, and the swapchain goes before
-    // the provider because the spec says a provider must not be destroyed until its swapchains are.
-    unsafe {
-        if let Some(swapchain) = swapchain {
-            (table.destroy_environment_depth_swapchain)(swapchain);
-        }
-        (table.destroy_environment_depth_provider)(provider);
-    }
-}
-
-impl Drop for EnvironmentDepth {
-    fn drop(&mut self) {
-        // The spec's order: a provider "must not be destroyed until all of its swapchains have been", and
-        // stopping first too - a provider still producing into a swapchain that is about to go is the one
-        // thing here that could race with the runtime rather than merely leak.
-        //
-        // A failure is nothing to do about: the handles are about to be dropped either way, so what is said
-        // is only that it did not go smoothly.
-        let (stopped, swapchain_gone, provider_gone) = unsafe {
-            let stopped = if self.started {
-                (self.table.stop_environment_depth_provider)(self.provider)
-            } else {
-                openxr_sys::Result::SUCCESS
-            };
-            let swapchain_gone = (self.table.destroy_environment_depth_swapchain)(self.swapchain);
-            let provider_gone = (self.table.destroy_environment_depth_provider)(self.provider);
-            (stopped, swapchain_gone, provider_gone)
-        };
-        if stopped != openxr_sys::Result::SUCCESS
-            || swapchain_gone != openxr_sys::Result::SUCCESS
-            || provider_gone != openxr_sys::Result::SUCCESS
-        {
-            log::debug!(
-                "wxr-openxr: putting the depth provider back: {stopped:?}, \
-                 {swapchain_gone:?}, {provider_gone:?}"
-            );
-        }
     }
 }
