@@ -82,6 +82,7 @@
 
 mod blend;
 mod convert;
+mod debug;
 mod error;
 mod hal;
 mod import;
@@ -112,6 +113,10 @@ pub struct Device {
 
 /// An OpenXR runtime, connected to but not yet in a session.
 pub struct OpenXr {
+    /// Held only for its `Drop`: the messenger forwarding the runtime's validation messages to `log`, when
+    /// the runtime has `XR_EXT_debug_utils`. Declared before `instance` so it is destroyed first, while the
+    /// instance it belongs to is still alive.
+    _debug: Option<debug::DebugUtils>,
     instance: xr::Instance,
     system: xr::SystemId,
     views: Vec<xr::ViewConfigurationView>,
@@ -242,6 +247,7 @@ impl OpenXr {
         // it - and a runtime without it leaves the gamut to the compositor, which is a fact and not a
         // failure.
         extensions.fb_color_space = supported.fb_color_space;
+        extensions.ext_debug_utils = supported.ext_debug_utils;
 
         // The four ways a runtime can say what the room is: the surfaces it has found, the places it is
         // keeping fixed, where a ray meets things, and how far away the walls are. Asked for the same way as
@@ -312,6 +318,10 @@ impl OpenXr {
         let instance = entry
             .create_instance(&app_info, &extensions, &[], &())
             .map_err(|error| Error::runtime("create the instance", error))?;
+
+        // Before anything else is asked of the runtime: the calls below are the ones whose misuse a runtime
+        // explains best, and a messenger installed afterwards would miss them.
+        let debug = debug::install(&instance);
 
         // Which runtime answered, before anything is asked of it: the name and version are the first two things
         // a runtime's own bug report wants, and reading them costs one call at startup.
@@ -408,6 +418,7 @@ impl OpenXr {
         };
 
         Ok(Self {
+            _debug: debug,
             instance,
             system,
             views,

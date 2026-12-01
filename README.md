@@ -26,7 +26,7 @@ column only on a Mac, since that one counts the SDK's own headers rather than an
 
 | | WebXR | OpenXR | visionOS |
 | --- | ---: | ---: | ---: |
-| **Native API reached** - of each backend's own spec | 229/290 | 98/551 | 170/618 |
+| **Native API reached** - of each backend's own spec | 229/290 | 101/551 | 170/618 |
 | *as a percentage* | 79% | 18% | 28% |
 | **WebXR API reached** - of the whole API | 368/452 | 257/452 | 240/452 |
 | *as a percentage* | 81% | 57% | 53% |
