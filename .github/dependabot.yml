@@ -44,3 +44,8 @@ updates:
       actions:
         patterns:
           - "*"
+    # `dtolnay/rust-toolchain`'s ref is a Rust version rather than a version of the action: the `msrv` job
+    # pins `1.85.1` so that it builds `wxr` with the exact rustc its `rust-version` claims, and a bump would
+    # test a different compiler and quietly retire the job. The number moves by hand with `Cargo.toml`.
+    ignore:
+      - dependency-name: dtolnay/rust-toolchain
