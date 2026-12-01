@@ -16,6 +16,7 @@ mod models;
 mod performance;
 mod persistence;
 mod planes;
+mod simultaneous;
 mod state;
 mod visibility;
 

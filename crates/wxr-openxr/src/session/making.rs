@@ -156,6 +156,7 @@ impl OpenXrSession {
         // each `None` where it was not. `None` is a runtime that has no way to do this, and every one of the
         // four then answers with an honest refusal rather than a handle that never arrives - which is why
         // they are decided here, at the one moment where "this runtime can" is a fact rather than a hope.
+        let simultaneous_supported = simultaneous::supported(&backend.instance, backend.system);
         let planes = PlaneDetector::new(&session, backend.spatial.planes);
         let anchors = Anchors::new(
             &session,
@@ -174,6 +175,7 @@ impl OpenXrSession {
             swapchain,
             images,
             hands,
+            simultaneous_supported,
             extent,
             color,
             blend,

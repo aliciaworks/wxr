@@ -39,6 +39,10 @@ pub struct OpenXrSession {
     /// The viewer's own space, whose one job is the head pose: OpenXR reports where the eyes are and not where
     /// the wearer is, and `VIEW` is the single reference space that is the wearer.
     pub(super) view: xr::Space,
+    /// Whether the runtime says it can track hands and controllers at the same time, from
+    /// `XrSystemSimultaneousHandsAndControllersPropertiesMETA` when the session was made. `false` when the
+    /// extension is absent, which is what makes `set_simultaneous_tracking(true)` an honest refusal.
+    pub(super) simultaneous_supported: bool,
     /// The hands, which are declared once and read once a frame. `None` when the runtime would not take
     /// the action set - a runtime with no controllers is a session with no inputs rather than no session.
     pub(super) hands: Option<input::Hands>,

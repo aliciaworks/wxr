@@ -107,6 +107,9 @@ pub(crate) fn requested(supported: &xr::ExtensionSet) -> Requested {
     // it is one whose frame cost the app has to measure itself, which the four calls report rather than a
     // startup that fails.
     extensions.meta_performance_metrics = supported.meta_performance_metrics;
+    // Multimodal input: the hands and the controllers tracked at once, which the runtime starts paused. Asked
+    // for the same way - only from a runtime that lists it - and a runtime without it tracks one or the other,
+    // which `set_simultaneous_tracking` reports rather than a startup that fails.
     extensions.ext_debug_utils = supported.ext_debug_utils;
 
     // The four ways a runtime can say what the room is: the surfaces it has found, the places it is
