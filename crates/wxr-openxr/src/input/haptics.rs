@@ -114,6 +114,50 @@ impl Hands {
             .map_err(|error| Error::runtime("play haptic samples", error))
     }
 
+    /// The rate the device behind one source plays samples at, which is `xrGetDeviceSampleRateFB`.
+    ///
+    /// `XR_FB_haptic_pcm` lets an app hand over a waveform at any rate and resamples it, so this is not a
+    /// requirement - it is the rate that needs no resampling, which is the one an app authoring its own effect
+    /// should write at. The query is per device and per output path, which is why it takes a source rather
+    /// than being a property of the session.
+    pub fn sample_rate(
+        &self,
+        session: &xr::Session<xr::Vulkan>,
+        source: wxr::InputId,
+    ) -> Result<f32, Error> {
+        if !self.pcm {
+            return Err(Error::Unsupported("haptic samples".into()));
+        }
+        let Some((action, path)) = self.output(source) else {
+            return Err(Error::Unsupported("haptics on this source".into()));
+        };
+        // The table is the instance's, and the extension was enabled before the session existed; the check
+        // above is the same fact from the session's side, and this is the pointer the call needs.
+        let table = session
+            .instance()
+            .exts()
+            .fb_haptic_pcm
+            .as_ref()
+            .ok_or_else(|| Error::Unsupported("haptic samples".into()))?;
+        let info = openxr_sys::HapticActionInfo {
+            ty: openxr_sys::HapticActionInfo::TYPE,
+            next: std::ptr::null(),
+            action: action.as_raw(),
+            subaction_path: path,
+        };
+        let mut rate = openxr_sys::DevicePcmSampleRateGetInfoFB::out(std::ptr::null_mut());
+        // SAFETY: the session is live for this borrow, the action info is a live input structure whose header
+        // is filled in, the out-structure is writable, and the table was loaded for this instance.
+        let result =
+            unsafe { (table.get_device_sample_rate)(session.as_raw(), &info, rate.as_mut_ptr()) };
+        if result != openxr_sys::Result::SUCCESS {
+            return Err(Error::runtime("ask the haptic sample rate", result));
+        }
+        // SAFETY: success is the runtime's promise that it filled in every structure it was given.
+        let rate = unsafe { rate.assume_init() };
+        Ok(rate.sample_rate)
+    }
+
     /// The output action and the path it goes to for a source, if that source has one at all.
     fn output(&self, source: wxr::InputId) -> Option<(&xr::Action<xr::Haptic>, xr::Path)> {
         let hand = self.hands.iter().find(|hand| hand.id == source)?;

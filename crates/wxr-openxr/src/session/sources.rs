@@ -84,6 +84,22 @@ impl OpenXrSession {
             .filter(|name| !name.is_empty())
     }
 
+    /// The rate a source's haptic device plays samples at, which is `xrGetDeviceSampleRateFB`.
+    ///
+    /// `XR_FB_haptic_pcm` resamples whatever rate it is handed, so this is not what
+    /// [`play_pcm`](wxr::Session::play_pcm) requires - it is the rate that needs no resampling, which is the
+    /// one an app authoring its own effect should use. A source with no output path, a session with no hands,
+    /// and a runtime without the extension are all `Unsupported`: they are the same answer to the same
+    /// question.
+    pub fn haptic_sample_rate(&self, source: wxr::InputId) -> Result<f32, wxr::Error> {
+        let Some(hands) = self.hands.as_ref() else {
+            return Err(wxr::Error::Unsupported("haptics".into()));
+        };
+        hands
+            .sample_rate(&self.session, source)
+            .map_err(wxr::Error::from)
+    }
+
     pub(super) fn hand_impl(
         &mut self,
         source: wxr::InputId,
