@@ -118,10 +118,13 @@ impl WebXrSession {
                 buttons: wxr::Buttons {
                     select: button(0).is_some_and(|button| button.pressed()),
                     squeeze: button(1).is_some_and(|button| button.pressed()),
-                    // No `xr-standard` button is a menu: its fourth is the thumbstick's click, which is a
-                    // game's to bind rather than the system button this field is for. A profile with a
-                    // menu of its own has nowhere in the mapping to put it, and saying otherwise would
-                    // report a stick press as something the platform may not let a game have.
+                    // The third reserved slot is the stick itself, pressed down. A controller whose stick
+                    // is a touchpad has its click in the same slot, which is the core's one stick too.
+                    thumbstick_click: button(3).is_some_and(|button| button.pressed()),
+                    // No `xr-standard` slot is a menu: index 4 and up are the device's own buttons, and the
+                    // platform's system button is reserved rather than exposed. Which of a controller's
+                    // extra buttons opens a menu is a profile question this mapping cannot answer, so
+                    // saying otherwise would report some other button as one the platform may keep.
                     menu: false,
                 },
                 axes: wxr::Axes {

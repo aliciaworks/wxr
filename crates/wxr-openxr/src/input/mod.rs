@@ -65,6 +65,8 @@ struct Hand {
     /// controller's `select/click` is a bool.
     select_value: xr::Action<f32>,
     squeeze: xr::Action<bool>,
+    /// The stick pressed down, which is a click of its own on every profile that has one.
+    thumbstick_click: xr::Action<bool>,
     menu: xr::Action<bool>,
     trigger: xr::Action<f32>,
     /// The grip of a controller whose squeeze is analogue rather than a click - a Touch, an Index, a hand.
@@ -183,6 +185,8 @@ impl Hands {
                 squeeze: boolean("squeeze", "Squeeze")
                     .map_err(|error| Error::runtime("create an action", error))?,
                 menu: boolean("menu", "Menu")
+                    .map_err(|error| Error::runtime("create an action", error))?,
+                thumbstick_click: boolean("thumbstick_click", "Thumbstick click")
                     .map_err(|error| Error::runtime("create an action", error))?,
                 trigger: set
                     .create_action::<f32>(
@@ -368,6 +372,7 @@ impl Hands {
                 buttons: wxr::Buttons {
                     select,
                     squeeze,
+                    thumbstick_click: boolean(&hand.thumbstick_click, hand.path),
                     menu: boolean(&hand.menu, hand.path),
                 },
                 axes: wxr::Axes {

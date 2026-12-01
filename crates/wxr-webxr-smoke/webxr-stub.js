@@ -575,8 +575,18 @@ function controller(handedness, x) {
     // A pad where `xr-standard` puts one - the first pair - and no stick in the second: the core has one
     // pair of axes, so a backend that reads only the stick pair would call this controller centred.
     axes: [0.25, -0.5, 0, 0],
-    buttons: Array.from({ length: 4 }, () =>
-      asPlatform({ pressed: false, touched: false, value: 0, bounce: 0 }, 'GamepadButton')),
+    // And the left controller's stick pressed down, which is button 3. The right's is not, so a mapping that
+    // read the wrong index would answer neither or both rather than the one the stub gave.
+    buttons: Array.from({ length: 4 }, (_, index) =>
+      asPlatform(
+        {
+          pressed: handedness === 'left' && index === 3,
+          touched: handedness === 'left' && index === 3,
+          value: handedness === 'left' && index === 3 ? 1 : 0,
+          bounce: 0,
+        },
+        'GamepadButton',
+      )),
     hapticActuators: [actuator],
     vibrationActuator: undefined,
   }, 'Gamepad');

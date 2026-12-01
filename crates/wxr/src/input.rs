@@ -198,6 +198,14 @@ pub struct Buttons {
     pub select: bool,
     /// The grip: a squeeze in OpenXR, the second gamepad button, a grip gesture.
     pub squeeze: bool,
+    /// The stick pressed down - `xr-standard` button 3, OpenXR's `/input/thumbstick/click`, and a gamepad's
+    /// thumbstick button.
+    ///
+    /// Separate from [`Buttons::select`] because it is a different control: a game that means "the stick is
+    /// a button" is not one that means "the primary action". A controller whose stick is a touchpad reports
+    /// the pad's click here, because the core has one stick where `xr-standard` has one thumbstick slot; a
+    /// controller with neither, and a hand whose fingers are the controls, report false.
+    pub thumbstick_click: bool,
     /// A menu or system button. Not a game's to bind on every platform - a system button may belong to the
     /// system - and worth reporting when it exists rather than pretending it does not.
     pub menu: bool,

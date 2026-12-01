@@ -440,7 +440,9 @@ that move this, and both are work.
   the scene and the app says what is in it - and no backend takes it. RealityKit is the platform that would,
   and taking it would mean an app that describes a scene rather than one that draws into an image.
 - **Input beyond the intersection.** The buttons and axes are the intersection of the three platforms and
-  nothing more, so a thumbstick's click, a touchpad's position, and a gesture a platform recognises for itself
-  are all outside it. What the core has widened to - the hand skeleton, foveation, haptics - it did one concept
-  at a time, through the same seam each time: a capability bit, a method or a field, and one backend filled
-  first with the other two left saying honestly that they cannot.
+  little more, so a touchpad's position and a gesture a platform recognises for itself are outside it. The
+  stick's click was one of those until `wxr::Buttons` gained a field for it, and then all three backends had a
+  mapping to fill it from - `xr-standard` button 3, OpenXR's `/input/thumbstick/click`, and a pad's thumbstick
+  button - which is the rare widening that needed no backend to go first. What the core has widened to one
+  concept at a time - the hand skeleton, foveation, haptics - it did through the same seam: a capability bit, a
+  method or a field, and the backends that can answering.

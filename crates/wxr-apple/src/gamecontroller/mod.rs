@@ -401,6 +401,14 @@ fn buttons(profile: Option<&GCExtendedGamepad>) -> wxr::Buttons {
             select: pressed(&profile.buttonA()),
             // The grip is what a hand closes around, which on a pad with a handle each is the shoulders.
             squeeze: shoulder,
+            // Either stick's button is the same click: the core has one stick where a pad has two, and the
+            // axes come from the left one.
+            thumbstick_click: profile
+                .leftThumbstickButton()
+                .is_some_and(|button| pressed(&button))
+                || profile
+                    .rightThumbstickButton()
+                    .is_some_and(|button| pressed(&button)),
             menu: pressed(&profile.buttonMenu()),
         }
     }

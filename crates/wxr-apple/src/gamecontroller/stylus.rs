@@ -62,6 +62,8 @@ fn mapped(tip: Option<Press>, primary: bool) -> (wxr::Buttons, wxr::Axes) {
         wxr::Buttons {
             select: tip.pressed,
             squeeze: primary,
+            // A stylus has no stick, only the tip and its buttons.
+            thumbstick_click: false,
             // The secondary button is deliberately not the menu button - see the module comment.
             menu: false,
         },
