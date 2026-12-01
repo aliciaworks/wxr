@@ -46,7 +46,13 @@
 //! that is, and the header names exactly this use for it. What prediction does not change is identity: the
 //! accessory, the hand and the tracking state are the latest anchor's, and a prediction ARKit refuses leaves
 //! the latest anchor as the answer rather than no pose at all.
+//!
+//! **And what it looks like.** The accessory carries a USDZ file of itself, which
+//! `ar_accessory_get_usdz_file_path` names - the platform's own picture of the hardware, read once when the
+//! accessory loads and kept beside its name. `model` is that half: a renderer that loads USDZ draws the
+//! thing in the wearer's hand instead of a box.
 
+mod model;
 mod provider;
 
 use objc2::runtime::ProtocolObject;
@@ -145,7 +151,20 @@ impl ArKit {
     /// The name ARKit has for the accessory behind a controller, which is the display name a person reads -
     /// a product category names a model, and this is what the system says the thing is.
     pub(crate) fn accessory_name(&self, device: usize) -> Option<&str> {
-        self.accessories.as_ref()?.name(device)
+        self.accessories
+            .as_ref()?
+            .names
+            .get(&device)
+            .map(String::as_str)
+    }
+
+    /// The USDZ model ARKit has for the accessory behind a controller, when it shipped one.
+    ///
+    /// The path names a file the app opens; what is in it is the accessory as the system drew it, which is
+    /// better than a stand-in box. An accessory without a model, and one that has not loaded, answer `None`.
+    pub(crate) fn accessory_model(&self, device: usize) -> Option<&std::path::Path> {
+        let model = self.accessories.as_ref()?.models.get(device)?;
+        Some(model.as_path())
     }
 }
 

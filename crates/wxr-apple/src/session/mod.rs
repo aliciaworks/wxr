@@ -413,6 +413,7 @@ mod dispatch;
 mod features;
 mod frame;
 mod hits;
+mod model;
 mod sources;
 mod spaces;
 

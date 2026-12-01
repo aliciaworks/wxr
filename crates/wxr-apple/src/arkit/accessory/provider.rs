@@ -27,6 +27,7 @@ use objc2_game_controller::GCDevice;
 use wxr::glam::Mat4;
 
 use super::super::as_data_provider;
+use super::model::Models;
 use crate::sys;
 
 /// Accessory tracking: the provider, the set it tracks, and the accessories that have loaded but are not in
@@ -44,7 +45,10 @@ pub(crate) struct Accessories {
     named: HashMap<usize, Named>,
     /// ARKit's own names for the loaded accessories, by the `GCDevice` each came from - the one place a
     /// controller has a name a person reads rather than a product category.
-    names: HashMap<usize, String>,
+    pub(super) names: HashMap<usize, String>,
+    /// The model each loaded accessory shipped, by the same address: read once here and kept as a path, for
+    /// the reason [`super::model`] gives.
+    pub(super) models: Models,
     /// The anchor a prediction is written into, made on the first frame that asks for one: ARKit fills an
     /// anchor of the caller's rather than answering with a fresh one, and a frame predicts one accessory at a
     /// time.
@@ -75,6 +79,7 @@ impl Accessories {
             loaded: Box::leak(Box::new(Mutex::new(Vec::new()))),
             named: HashMap::new(),
             names: HashMap::new(),
+            models: Models::default(),
             predicted: None,
         })
     }
@@ -115,6 +120,7 @@ impl Accessories {
             if let Some(name) = &ready.name {
                 self.names.insert(ready.device, name.clone());
             }
+            self.models.insert(ready.device, &ready.accessory);
         }
         match &self.provider {
             // Nothing has loaded yet, so there is no set to configure a provider with.
@@ -217,12 +223,6 @@ impl Accessories {
                 )
             })
             .collect()
-    }
-
-    /// ARKit's name for the accessory behind a controller, when that controller has loaded one and the
-    /// accessory named itself.
-    pub(crate) fn name(&self, device: usize) -> Option<&str> {
-        self.names.get(&device).map(String::as_str)
     }
 }
 
