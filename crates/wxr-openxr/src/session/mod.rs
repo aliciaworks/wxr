@@ -7,6 +7,7 @@ use openxr as xr;
 
 mod anchors;
 mod color;
+mod debug;
 mod depth;
 mod depth_submission;
 mod hits;

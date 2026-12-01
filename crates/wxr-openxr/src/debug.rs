@@ -11,9 +11,9 @@
 //! `Drop` while the instance it was made for is still alive, which is why the instance is cloned into it
 //! rather than borrowed.
 //!
-//! **What is not here:** the rest of the extension. `xrSubmitDebugUtilsMessageEXT` lets an app send its own
-//! message, which is a debugging aid with no caller here; object names and labels describe a Vulkan object
-//! graph this crate does not keep. The messenger is the half that pays for itself.
+//! **What is not here:** the message an app sends itself, which is a logging call `log` already answers, and
+//! object names, which describe a Vulkan object graph this crate hands out rather than keeps. The label
+//! regions are the session's, in `crate::session::debug`.
 //!
 //! The callback returns `XR_FALSE` - "not consumed" - so the runtime still prints the message through its own
 //! path. A logger may not be installed, and hiding the runtime's only copy of a validation error behind a
