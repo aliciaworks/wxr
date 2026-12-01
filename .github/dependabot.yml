@@ -1,0 +1,46 @@
+# What moves on its own, and what does not.
+#
+# Two ecosystems are watched: the crates this workspace resolves, and the actions the workflow pins. A
+# handful of the crates come from a git fork at a fixed revision - wgpu, raw-window-metal and the objc2
+# family - and a bot moving a revision is not a change this repository can take: those move when the fork
+# moves, by hand, together with a rebuild of everything that depends on them. They are named here so that
+# they are left alone rather than proposed.
+#
+# One grouped pull request a week is also the size that can be read before it is merged. The MSRV note at
+# the top of Cargo.toml is the reason: a dependency that raises its own rust-version can fail this build
+# for a reason this repository did not choose, and that is easier to see in one diff than in ten.
+
+version: 2
+
+updates:
+  - package-ecosystem: cargo
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      cargo-minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
+    ignore:
+      - dependency-name: wgpu
+      - dependency-name: raw-window-metal
+      - dependency-name: objc2
+      - dependency-name: objc2-ar-kit
+      - dependency-name: objc2-game-controller
+      - dependency-name: objc2-core-haptics
+      - dependency-name: dispatch2
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns:
+          - "*"
