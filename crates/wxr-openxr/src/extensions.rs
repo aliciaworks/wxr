@@ -110,6 +110,10 @@ pub(crate) fn requested(supported: &xr::ExtensionSet) -> Requested {
     // Multimodal input: the hands and the controllers tracked at once, which the runtime starts paused. Asked
     // for the same way - only from a runtime that lists it - and a runtime without it tracks one or the other,
     // which `set_simultaneous_tracking` reports rather than a startup that fails.
+    extensions.meta_simultaneous_hands_and_controllers =
+        supported.meta_simultaneous_hands_and_controllers;
+    // The runtime's own complaints: a diagnostic rather than a capability, asked for the same way and for the
+    // reason `crate::debug` gives - a runtime without it logs to a file nobody opened.
     extensions.ext_debug_utils = supported.ext_debug_utils;
 
     // The four ways a runtime can say what the room is: the surfaces it has found, the places it is
@@ -154,5 +158,23 @@ pub(crate) fn requested(supported: &xr::ExtensionSet) -> Requested {
     Requested {
         extensions,
         haptic_feedback: feedback,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A capability the runtime lists is asked for. The debug-utils and simultaneous-tracking lines once
+    /// shared one comment, and the second assignment was lost in it - a session that asked for neither can
+    /// never turn either on, and nothing about the code that uses them would say so.
+    #[test]
+    fn a_capability_the_runtime_lists_is_requested() {
+        let mut supported = xr::ExtensionSet::default();
+        supported.meta_simultaneous_hands_and_controllers = true;
+        supported.ext_debug_utils = true;
+        let requested = requested(&supported);
+        assert!(requested.extensions.meta_simultaneous_hands_and_controllers);
+        assert!(requested.extensions.ext_debug_utils);
     }
 }
