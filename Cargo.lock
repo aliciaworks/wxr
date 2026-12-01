@@ -2672,12 +2672,6 @@ dependencies = [
 
 [[package]]
 name = "pollster"
-version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2f3a9f18d041e6d0e102a0a46750538147e5e8992d3b4873aaafee2520b00ce3"
-
-[[package]]
-name = "pollster"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bc6355899e1c9462875b6757c79f3caa011a1fdae12bbb1a2e72dd1f234f8336"
@@ -5128,7 +5122,7 @@ dependencies = [
  "objc2-metal 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
  "objc2-metal 0.3.2 (git+https://github.com/aliciaworks/objc2?rev=5830107141eb819d0df01c1ead2b43ee54637a0b)",
  "objc2-metal-fx",
- "pollster 1.0.1",
+ "pollster",
  "wgpu",
  "wxr",
  "wxr-render",
@@ -5150,7 +5144,7 @@ dependencies = [
  "log",
  "openxr",
  "openxr-sys",
- "pollster 0.4.0",
+ "pollster",
  "thiserror 2.0.21",
  "wgpu",
  "wxr",
@@ -5162,7 +5156,7 @@ name = "wxr-render"
 version = "0.1.0"
 dependencies = [
  "log",
- "pollster 1.0.1",
+ "pollster",
  "wgpu",
  "wxr",
 ]
