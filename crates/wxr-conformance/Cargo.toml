@@ -13,7 +13,7 @@ edition.workspace = true
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 # The reference. MPL-2.0, and it stays a dependency rather than a copy: what is being compared is its reading
 # of the specification, and a copy of it would be our reading of its reading.
-servo-webxr-api = "0.7"
+servo-webxr-api = "0.8"
 
 # The one under test.
 wxr = { path = "../wxr" }
