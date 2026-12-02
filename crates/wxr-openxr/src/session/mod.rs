@@ -10,6 +10,7 @@ mod color;
 mod debug;
 mod depth;
 mod depth_submission;
+mod eye;
 mod hits;
 mod layers;
 mod metrics;
@@ -34,6 +35,8 @@ pub(crate) use state::{HapticExtensions, InputExtensions, LayerExtensions, Spati
 pub use color::ColorSpace;
 pub(crate) use color::native_color_space;
 pub use depth::EnvironmentDepthImage;
+pub use eye::EyeGaze;
+pub(crate) use eye::supported as eye_tracking_supported;
 pub use metrics::{Metric, MetricUnit, MetricValue};
 pub use models::RenderModel;
 pub use performance::{PerformanceDomain, PerformanceLevel, ThermalLevel, ThermalTrend};

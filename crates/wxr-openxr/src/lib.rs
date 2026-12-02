@@ -41,6 +41,14 @@
 //! capability is an inherent method on the session rather than a core type: `OpenXrSession::render_model` is
 //! where they come from, and a runtime without the extension is `Unsupported`.
 //!
+//! **The eyes have two extensions here, and both are reached.** `XR_EXT_eye_gaze_interaction` is one
+//! combined ray - the shape WebXR has, and the core's `InputSource` with `TargetRayMode::Gaze`, in
+//! `input/gaze.rs`. `XR_FB_eye_tracking_social` is a pose, a confidence and a validity per eye, which no
+//! core type holds: WebXR has no per-eye pose and visionOS exposes no gaze at all, so
+//! `OpenXrSession::eye_gazes` is inherent here beside the core's `inputs` rather than a widening of the
+//! trait. Each extension is asked for only from a runtime that lists it, and each is a session without it
+//! rather than a failed one.
+//!
 //! **Reading the room is a different extension, and it is driven by hand.** `XR_EXT_plane_detection`,
 //! `XR_FB_spatial_entity`, `XR_META_environment_raycast` and `XR_META_environment_depth` are the four that
 //! answer the core's `planes`, `anchor`, `hits` and `environment_depth`, and `openxr` 0.22 loads all four's
@@ -93,7 +101,7 @@ mod session;
 pub use error::Error;
 pub use import::{Images, SwapchainImage};
 pub use session::{
-    ColorSpace, EnvironmentDepthImage, Metric, MetricUnit, MetricValue, OpenXrSession,
+    ColorSpace, EnvironmentDepthImage, EyeGaze, Metric, MetricUnit, MetricValue, OpenXrSession,
     PerformanceDomain, PerformanceLevel, RenderModel, ThermalLevel, ThermalTrend,
 };
 pub(crate) use session::{HapticExtensions, InputExtensions, LayerExtensions, SpatialExtensions};
@@ -309,6 +317,10 @@ impl OpenXr {
             // follow, and a source that can never be tracked is not a source.
             eye_gaze: extensions.ext_eye_gaze_interaction
                 && input::eye_gaze_supported(&instance, system),
+            // The eyes one at a time: the extension says the runtime can, and the system says whether
+            // there are eyes to track, which is the same pair the gaze source above is built from.
+            eye_tracking: extensions.fb_eye_tracking_social
+                && session::eye_tracking_supported(&instance, system),
         };
 
         Ok(Self {

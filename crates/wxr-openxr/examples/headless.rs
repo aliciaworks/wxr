@@ -95,6 +95,16 @@ mod native {
                     view.layer
                 );
             }
+            if rendered == 1 {
+                // The eyes one at a time, which is the backend's own question rather than the core's:
+                // `XR_FB_eye_tracking_social` answers with a pose per eye, and a runtime without it
+                // says `Unsupported` - printed, because eyes have never been what a frame needs to
+                // arrive. It is read here because the pose is the frame's own predicted display time.
+                match session.eye_gazes(space) {
+                    Ok(gazes) => println!("eyes: {gazes:?}"),
+                    Err(error) => println!("eyes: {error}"),
+                }
+            }
             session.end(&mut frame)?;
             if rendered >= 3 {
                 break;

@@ -146,6 +146,21 @@ impl OpenXrSession {
                 }
             };
 
+        // The eyes one at a time, when the runtime's system has them. A tracker is an object of the
+        // session, so it is made with the other inputs and dropped with them; a runtime that refuses it
+        // leaves the combined gaze source above untouched.
+        let eye_tracking = if backend.input.eye_tracking {
+            match eye::Tracker::new(&backend.instance, &session) {
+                Ok(tracker) => Some(tracker),
+                Err(error) => {
+                    log::warn!("wxr-openxr: no eye tracker: {error}");
+                    None
+                }
+            }
+        } else {
+            None
+        };
+
         // Created once and located every frame, because `VIEW` is the head and the head is what a scene that
         // wants the camera on the viewer asks for.
         let view = session
@@ -175,6 +190,7 @@ impl OpenXrSession {
             swapchain,
             images,
             hands,
+            eye_tracking,
             simultaneous_supported,
             extent,
             color,

@@ -61,6 +61,10 @@ pub(crate) fn requested(supported: &xr::ExtensionSet) -> Requested {
     extensions.fb_touch_controller_pro = supported.fb_touch_controller_pro;
     // The eyes' pose, which is a profile of its own rather than a hand - and the same rule once more.
     extensions.ext_eye_gaze_interaction = supported.ext_eye_gaze_interaction;
+    // The eyes again, one eye at a time: `XR_FB_eye_tracking_social` is per-eye poses where the extension
+    // above is one ray. Asked for the same way - only from a runtime that lists it - and a runtime without
+    // it is a session with a gaze source and no per-eye answers.
+    extensions.fb_eye_tracking_social = supported.fb_eye_tracking_social;
     // Foveation is two extensions that go together: one makes a profile, the other puts it on the swapchain
     // the compositor samples. Both only from a runtime that lists them, like the two above.
     extensions.fb_foveation = supported.fb_foveation;
@@ -173,8 +177,10 @@ mod tests {
         let mut supported = xr::ExtensionSet::default();
         supported.meta_simultaneous_hands_and_controllers = true;
         supported.ext_debug_utils = true;
+        supported.fb_eye_tracking_social = true;
         let requested = requested(&supported);
         assert!(requested.extensions.meta_simultaneous_hands_and_controllers);
         assert!(requested.extensions.ext_debug_utils);
+        assert!(requested.extensions.fb_eye_tracking_social);
     }
 }

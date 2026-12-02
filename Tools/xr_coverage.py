@@ -539,6 +539,7 @@ OPENXR_RENAMES = {
     "xrDestroySwapchain": "create_swapchain",
     "xrDestroyActionSet": "create_action_set",
     "xrDestroyHandTrackerEXT": "create_hand_tracker",
+    "xrDestroyEyeTrackerFB": "create_eye_tracker",
     # The action and the space go through the same Drop: an action is destroyed by the value the backend
     # created, and a space by the reference space or action space it was made from.
     "xrDestroyAction": "create_action",

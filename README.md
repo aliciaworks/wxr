@@ -26,8 +26,8 @@ column only on a Mac, since that one counts the SDK's own headers rather than an
 
 | | WebXR | OpenXR | visionOS |
 | --- | ---: | ---: | ---: |
-| **Native API reached** - of each backend's own spec | 229/290 | 115/551 | 171/618 |
-| *as a percentage* | 79% | 21% | 28% |
+| **Native API reached** - of each backend's own spec | 229/290 | 120/551 | 171/618 |
+| *as a percentage* | 79% | 22% | 28% |
 | **WebXR API reached** - of the whole API | 368/452 | 258/452 | 240/452 |
 | *as a percentage* | 81% | 57% | 53% |
 
@@ -445,4 +445,8 @@ that move this, and both are work.
   mapping to fill it from - `xr-standard` button 3, OpenXR's `/input/thumbstick/click`, and a pad's thumbstick
   button - which is the rare widening that needed no backend to go first. What the core has widened to one
   concept at a time - the hand skeleton, foveation, haptics - it did through the same seam: a capability bit, a
-  method or a field, and the backends that can answering.
+  method or a field, and the backends that can answering. The eye is the other direction. OpenXR's
+  `XR_FB_eye_tracking_social` reports a pose, a confidence and a validity per eye, where WebXR has one gaze
+  ray and visionOS exposes no gaze at all, so `OpenXrSession::eye_gazes` is a name on one backend rather than
+  a type all three would have to answer for. A capability two of three cannot fill is not a widening; it is
+  named on the backend that has it, beside the method that fills it.

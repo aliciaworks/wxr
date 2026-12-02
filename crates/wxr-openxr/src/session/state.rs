@@ -46,6 +46,9 @@ pub struct OpenXrSession {
     /// The hands, which are declared once and read once a frame. `None` when the runtime would not take
     /// the action set - a runtime with no controllers is a session with no inputs rather than no session.
     pub(super) hands: Option<input::Hands>,
+    /// The eyes one at a time, when the runtime has `XR_FB_eye_tracking_social` and the system has eyes.
+    /// `None` is a runtime that tracks one gaze ray at most, which is still a session with eyes in it.
+    pub(super) eye_tracking: Option<eye::Tracker>,
     /// The views the runtime located for the frame in progress. Kept because the composition layer is
     /// built from them, and they cannot be recovered from the core's view type without a round trip that
     /// would have to be exact to be honest.
@@ -245,6 +248,10 @@ pub(crate) struct InputExtensions {
     /// Whether the instance has `XR_EXT_eye_gaze_interaction`, which is the one source that is not a hand
     /// and the profile that gives it a pose to read.
     pub(crate) eye_gaze: bool,
+    /// Whether the instance has `XR_FB_eye_tracking_social` and the system has eyes to track, which is what
+    /// `OpenXrSession::eye_gazes` reads. Distinct from `eye_gaze` above: that is the one combined ray as an
+    /// input source, and this is each eye's own pose.
+    pub(crate) eye_tracking: bool,
 }
 
 /// Which of the world-modelling extensions the instance was made with.
