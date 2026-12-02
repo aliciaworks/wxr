@@ -210,6 +210,18 @@ impl OpenXrSession {
                     }
                     continue;
                 }
+                // Whether anyone is wearing the headset, which is not a core event: the core's
+                // `Visibility` is whether the session is on a display, and a headset on a desk is running,
+                // visible and empty. The runtime queues this when a session starts running as well as when
+                // the answer changes, so the first poll of a begun session has it.
+                Ok(Some(xr::Event::UserPresenceChangedEXT(changed))) => {
+                    self.user_presence = Some(if changed.is_user_present() {
+                        UserPresence::Present
+                    } else {
+                        UserPresence::Absent
+                    });
+                    continue;
+                }
                 Ok(Some(_)) => continue,
                 Ok(None) => {
                     // A session the runtime has taken away is `Lost` once, after the state that said so: a frame

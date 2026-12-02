@@ -104,6 +104,13 @@ mod native {
                     Ok(gazes) => println!("eyes: {gazes:?}"),
                     Err(error) => println!("eyes: {error}"),
                 }
+                // And whether anyone is wearing it, which is the other backend-only answer. A runtime
+                // without the extension says so rather than pretending nobody is there.
+                println!(
+                    "presence: supported {}, wearing {:?}",
+                    session.supports_user_presence(),
+                    session.user_presence()
+                );
             }
             session.end(&mut frame)?;
             if rendered >= 3 {

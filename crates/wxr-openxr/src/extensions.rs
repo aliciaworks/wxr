@@ -42,6 +42,9 @@ pub(crate) fn requested(supported: &xr::ExtensionSet) -> Requested {
     // `xrGetVulkanGraphicsDeviceKHR(sys->vk_get_instance_proc_addr == NULL)`.
     extensions.khr_vulkan_enable = true;
     extensions.ext_local_floor = supported.ext_local_floor;
+    // Whether anyone is wearing the device - an event and a system property, and the one answer the core's
+    // `visibility` does not hold: a headset on a desk is visible and empty.
+    extensions.ext_user_presence = supported.ext_user_presence;
     // Hand tracking is asked for the same way: a session with no skeleton is a session, and an instance the
     // runtime refuses is not.
     extensions.ext_hand_tracking = supported.ext_hand_tracking;
@@ -178,9 +181,11 @@ mod tests {
         supported.meta_simultaneous_hands_and_controllers = true;
         supported.ext_debug_utils = true;
         supported.fb_eye_tracking_social = true;
+        supported.ext_user_presence = true;
         let requested = requested(&supported);
         assert!(requested.extensions.meta_simultaneous_hands_and_controllers);
         assert!(requested.extensions.ext_debug_utils);
         assert!(requested.extensions.fb_eye_tracking_social);
+        assert!(requested.extensions.ext_user_presence);
     }
 }

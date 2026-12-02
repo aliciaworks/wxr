@@ -205,6 +205,8 @@ impl OpenXrSession {
             state: wxr::State::Ready,
             visibility: wxr::Visibility::Hidden,
             openxr_state: xr::SessionState::IDLE,
+            presence_supported: backend.user_presence,
+            user_presence: None,
             predicted: xr::Time::from_nanos(0),
             held: None,
             begun: false,

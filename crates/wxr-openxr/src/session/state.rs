@@ -64,6 +64,13 @@ pub struct OpenXrSession {
     /// OpenXR's own state, kept because it carries more than the core's two axes do - and a program that
     /// needs the rest needs the platform.
     pub(super) openxr_state: xr::SessionState,
+    /// Whether the instance has `XR_EXT_user_presence` and the system has a way to detect a wearer, which
+    /// is what `OpenXrSession::user_presence` reports on. Distinct from the core's visibility: a headset on
+    /// a desk is visible and empty.
+    pub(super) presence_supported: bool,
+    /// What the last presence event said. `None` until the runtime says - the extension queues a value when
+    /// the session starts running as well as whenever presence changes, so a begun session has one.
+    pub(super) user_presence: Option<presence::UserPresence>,
     pub(super) predicted: xr::Time,
     /// Which image the frame took, until it is given back.
     pub(super) held: Option<u32>,

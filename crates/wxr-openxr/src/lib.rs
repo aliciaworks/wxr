@@ -49,6 +49,12 @@
 //! trait. Each extension is asked for only from a runtime that lists it, and each is a session without it
 //! rather than a failed one.
 //!
+//! **Whether anyone is wearing it is a third extension, on a different axis.** `XR_EXT_user_presence` is a
+//! system property and one event, queued when a session starts running and on every change;
+//! `user_presence` and `supports_user_presence` are inherent here because the core's `Visibility` is whether
+//! the session is on a display, and a headset on a desk is visible and empty. WebXR's visibility is a page's,
+//! and visionOS's layer renderer knows whether it is running rather than whether it is worn.
+//!
 //! **Reading the room is a different extension, and it is driven by hand.** `XR_EXT_plane_detection`,
 //! `XR_FB_spatial_entity`, `XR_META_environment_raycast` and `XR_META_environment_depth` are the four that
 //! answer the core's `planes`, `anchor`, `hits` and `environment_depth`, and `openxr` 0.22 loads all four's
@@ -102,7 +108,7 @@ pub use error::Error;
 pub use import::{Images, SwapchainImage};
 pub use session::{
     ColorSpace, EnvironmentDepthImage, EyeGaze, Metric, MetricUnit, MetricValue, OpenXrSession,
-    PerformanceDomain, PerformanceLevel, RenderModel, ThermalLevel, ThermalTrend,
+    PerformanceDomain, PerformanceLevel, RenderModel, ThermalLevel, ThermalTrend, UserPresence,
 };
 pub(crate) use session::{HapticExtensions, InputExtensions, LayerExtensions, SpatialExtensions};
 
@@ -163,6 +169,9 @@ pub struct OpenXr {
     /// eyes, and the controllers whose own extension names them. A profile is a path the runtime only knows
     /// while its extension is enabled, so which of them can be suggested was decided here as well.
     input: InputExtensions,
+    /// Whether the instance was made with `XR_EXT_user_presence` and the system can detect a wearer. Fixed
+    /// at `xrCreateInstance`, and read by the capability query and by the event `poll` watches for.
+    user_presence: bool,
     /// Whether the instance was made with `XR_KHR_visibility_mask`, which is how a runtime says which part of
     /// each eye's view is worth drawing. Fixed at `xrCreateInstance`, like the rest, and read by the capability
     /// bit and the one call.
@@ -323,6 +332,11 @@ impl OpenXr {
                 && session::eye_tracking_supported(&instance, system),
         };
 
+        // Presence is the system's answer too: the extension says the runtime has the event, and the
+        // system property says whether this device has a way to detect a wearer.
+        let user_presence =
+            extensions.ext_user_presence && session::user_presence_supported(&instance, system);
+
         Ok(Self {
             _debug: debug,
             instance,
@@ -338,6 +352,7 @@ impl OpenXr {
             haptics,
             spatial,
             input,
+            user_presence,
             visibility_mask: extensions.khr_visibility_mask,
         })
     }
