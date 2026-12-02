@@ -22,15 +22,17 @@
 //! eyes differ in where they are, not in what they are drawing.
 
 use wxr::FieldOfView;
-use wxr::glam::Mat4;
 
 use crate::projection::{Depth, perspective};
 
 // The shader is a page of WGSL in a crate that is Rust, and it is the part of this module whose length
 // has nothing to do with anything else here - which is the size rule's own argument for a split rather
 // than a longer file. What it says about `textureLoad` is on it, where it is read.
+mod occlusion;
 mod shader;
 
+pub use occlusion::Occlusion;
+use occlusion::OcclusionUniform;
 use shader::SHADER;
 
 /// A triangle in front of the origin and the same shape behind it, as `[x, y, z, r, g, b]` per vertex.
@@ -49,100 +51,6 @@ pub const TRIANGLES: [[f32; 6]; 6] = [
 /// The colour of the near triangle, which is what a picture of this scene should show where they overlap.
 pub const NEAR: [f32; 3] = [0.25, 0.55, 1.0];
 
-/// The room's depth, in the terms the shader tests against it: where the buffer is, and what its values are.
-///
-/// Kept as a tag plus all three numbers rather than as one, because the two encodings do not share their
-/// arguments: a linear buffer has a scale and no planes, a window one has planes and no scale. Carrying both
-/// is not redundancy, it is the shape the uniform is - and a reader who sees `near_z` filled in on a linear
-/// buffer can see at once that this is the unused half rather than a second meaning.
-#[derive(Clone, Copy, Debug)]
-pub struct Occlusion {
-    norm_depth_from_view: Mat4,
-    /// What the shader's `kind` is: 1 linear, 2 window, 3 unknown.
-    kind: u32,
-    linear_scale: f32,
-    near_z: f32,
-    far_z: f32,
-    /// Which array slice of the room's depth is this eye's, when the buffer has one per eye - zero for a
-    /// buffer that is one picture.
-    layer: u32,
-}
-
-impl Occlusion {
-    /// The room as a session measured it.
-    ///
-    /// The transform is `DepthInfo`'s: normalized view coordinates into the depth buffer's own, which is where
-    /// a fragment's place on the screen becomes a place in the buffer. The rest is [`wxr::DepthEncoding`],
-    /// translated rather than interpreted - what the encoding says goes in, and the arithmetic is the
-    /// shader's, once, in `metres`, rather than split between here and there.
-    pub fn from(info: wxr::DepthInfo) -> Self {
-        let (kind, linear_scale, near_z, far_z) = match info.encoding {
-            wxr::DepthEncoding::Linear { to_meters } => (1, to_meters, 0.0, 0.0),
-            wxr::DepthEncoding::Window { near_z, far_z } => (2, 0.0, near_z, far_z),
-            wxr::DepthEncoding::Unknown => (3, 0.0, 0.0, 0.0),
-        };
-        Self {
-            norm_depth_from_view: Mat4::from(info.norm_depth_buffer_from_norm_view.transform()),
-            kind,
-            linear_scale,
-            near_z,
-            far_z,
-            layer: 0,
-        }
-    }
-
-    /// Read this eye's slice of a depth buffer that has one per eye.
-    ///
-    /// OpenXR's environment depth is two array layers, and a right eye tested against the left eye's map is
-    /// an occlusion shifted by an interpupillary distance - visible at every edge in the room. A buffer with
-    /// one slice keeps the zero. The slice becomes a texture view of one layer, not an index in the shader:
-    /// `textureLoad`'s index on a depth texture is a mip level.
-    pub(crate) fn at_layer(self, layer: u32) -> Self {
-        Self { layer, ..self }
-    }
-}
-
-/// The same, as the uniform the shader reads. Laid out by hand, because a uniform's layout is the shader's
-/// and a mismatch is a picture that is wrong rather than a build that fails.
-///
-/// The field order is the shader's and not this file's taste: `kind` and `enabled` come first because they
-/// are what the shader branches on, the three numbers follow as the arguments whichever branch takes, and the
-/// padding is there because a uniform buffer is laid out in 16-byte blocks and this comes to 96 with it and
-/// 92 without.
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct OcclusionUniform {
-    norm_depth_from_view: [[f32; 4]; 4],
-    kind: u32,
-    enabled: u32,
-    linear_scale: f32,
-    near_z: f32,
-    far_z: f32,
-    /// 1 when [`Scene`]'s typed depth binding holds the room, 0 when its float binding does.
-    depth_is_depth: u32,
-    _pad: [u32; 2],
-}
-
-impl OcclusionUniform {
-    /// The uniform for a session with no measured room, which is what the stand-in texture is bound beside.
-    ///
-    /// `enabled` 0 is the whole answer, and the three numbers are set anyway rather than left as whatever
-    /// memory the struct was built from - a uniform that reads a stale `near_z` on a path that does not use
-    /// it is still a uniform that read it.
-    fn off() -> Self {
-        Self {
-            norm_depth_from_view: Mat4::IDENTITY.to_cols_array_2d(),
-            kind: 0,
-            enabled: 0,
-            linear_scale: 1.0,
-            near_z: 0.0,
-            far_z: 0.0,
-            depth_is_depth: 0,
-            _pad: [0; 2],
-        }
-    }
-}
-
 /// Everything a scene needs that is the same for every eye.
 pub struct Scene {
     pipeline: wgpu::RenderPipeline,
@@ -159,6 +67,10 @@ pub struct Scene {
     /// The same stand-in for the typed binding, which is the one OpenXR's `D16_UNORM` room arrives on.
     no_depth_typed_view: wgpu::TextureView,
     layout: wgpu::BindGroupLayout,
+    /// The bind group for a session that measured no room: four bindings, all of them this scene's own
+    /// stand-ins and buffers, so it is made once rather than once per eye per frame. A room is the other
+    /// case - its texture view belongs to the frame - and is made per view in [`crate::Draw::draw`].
+    no_room: wgpu::BindGroup,
     /// The near and far planes, which a field of view does not carry: a projection needs both, and a
     /// runtime reports neither.
     near: f32,
@@ -268,6 +180,32 @@ impl Scene {
             ],
         });
 
+        // The no-room bind group, made here rather than per view: every binding is one of this scene's own
+        // objects, and the two uniform buffers are the same two whatever the view is. The room's case cannot
+        // be kept this way - its texture view is made from the frame's depth - and is built in `draw`.
+        let no_room = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("wxr scene"),
+            layout: &layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: camera.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(&no_depth_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: occlusion.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: wgpu::BindingResource::TextureView(&no_depth_typed_view),
+                },
+            ],
+        });
+
         let vertices = wgpu::util::DeviceExt::create_buffer_init(
             device,
             &wgpu::util::BufferInitDescriptor {
@@ -339,6 +277,7 @@ impl Scene {
             no_depth_view,
             no_depth_typed_view,
             layout,
+            no_room,
             // A hand's width to a room: an eye's field of view says nothing about either, because it is
             // about the lens. This is the renderer's guess and the day a scene has a floor, it is the scene's.
             near: planes().near,
@@ -384,7 +323,7 @@ impl crate::Draw for Scene {
                 // the scene's and is reused.
                 room = texture.create_view(&wgpu::TextureViewDescriptor {
                     dimension: Some(wgpu::TextureViewDimension::D2),
-                    base_array_layer: occlusion.layer,
+                    base_array_layer: occlusion.layer(),
                     array_layer_count: Some(1),
                     ..Default::default()
                 });
@@ -394,16 +333,7 @@ impl crate::Draw for Scene {
                     (&room, &self.no_depth_typed_view)
                 };
                 (
-                    OcclusionUniform {
-                        norm_depth_from_view: occlusion.norm_depth_from_view.to_cols_array_2d(),
-                        kind: occlusion.kind,
-                        enabled: 1,
-                        linear_scale: occlusion.linear_scale,
-                        near_z: occlusion.near_z,
-                        far_z: occlusion.far_z,
-                        depth_is_depth: typed as u32,
-                        _pad: [0; 2],
-                    },
+                    OcclusionUniform::on(occlusion, typed),
                     float_depth,
                     typed_depth,
                 )
@@ -416,33 +346,39 @@ impl crate::Draw for Scene {
         };
         queue.write_buffer(&self.occlusion, 0, bytemuck_cast(&uniform));
 
-        // Made per view and not kept: the depth belongs to the frame it came with, so a bind group holding it
-        // would hold a texture that is gone by the next one.
-        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("wxr scene"),
-            layout: &self.layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: self.camera.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::TextureView(float_depth),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: self.occlusion.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: wgpu::BindingResource::TextureView(typed_depth),
-                },
-            ],
-        });
+        // A room's bind group holds the frame's depth, so it is made per view and dropped with the pass. With
+        // no room every binding is the scene's own, and `new` already made the one that says so.
+        let room_group;
+        let bind_group = if occlusion.is_some() {
+            room_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("wxr scene"),
+                layout: &self.layout,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: self.camera.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: wgpu::BindingResource::TextureView(float_depth),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: self.occlusion.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 3,
+                        resource: wgpu::BindingResource::TextureView(typed_depth),
+                    },
+                ],
+            });
+            &room_group
+        } else {
+            &self.no_room
+        };
 
         pass.set_pipeline(&self.pipeline);
-        pass.set_bind_group(0, &bind_group, &[]);
+        pass.set_bind_group(0, bind_group, &[]);
         pass.set_vertex_buffer(0, self.vertices.slice(..));
         pass.draw(0..TRIANGLES.len() as u32, 0..1);
     }

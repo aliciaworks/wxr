@@ -23,22 +23,3 @@ fn a_triangle_at_the_far_plane_is_behind_a_triangle_at_the_near_one() {
     let at = |z: f32| (matrix * wxr::glam::Vec4::new(0.0, 0.0, z, 1.0)).z;
     assert!(at(-range.near) < at(-range.far), "nearer is smaller");
 }
-
-#[test]
-fn the_occlusion_uniform_is_what_the_shader_says_it_is() {
-    // The shader's `Occlusion` is 64 bytes of matrix, then `kind` and `enabled` and the three numbers the two
-    // encodings take - six 4-byte fields - and a spare plus a two-uint pad to carry it to the next 16-byte
-    // block. A mismatch is a picture that is wrong rather than a build that fails, so it is pinned here, and
-    // the field *order* is the shader's too: `kind` before the numbers it selects.
-    assert_eq!(std::mem::size_of::<OcclusionUniform>(), 64 + 6 * 4 + 8);
-    assert_eq!(
-        std::mem::offset_of!(OcclusionUniform, kind),
-        64,
-        "the shader branches on `kind` immediately after the matrix"
-    );
-    assert_eq!(
-        std::mem::offset_of!(OcclusionUniform, _pad),
-        88,
-        "the pad starts on an 8-byte boundary, which is what a vec2 needs"
-    );
-}
