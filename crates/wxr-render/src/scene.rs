@@ -152,9 +152,12 @@ pub struct Scene {
     occlusion: wgpu::Buffer,
     /// A one-texel float buffer to bind when a session measured nothing, or measured into a depth format:
     /// a bind group needs both textures, and a shader with nothing to test against is told so by `enabled`.
-    no_depth: wgpu::Texture,
+    ///
+    /// The view is what is kept, and it owns the texture it was made from. A stand-in never changes, so
+    /// neither does its view: a frame that made one per eye would be making handles nobody looks at.
+    no_depth_view: wgpu::TextureView,
     /// The same stand-in for the typed binding, which is the one OpenXR's `D16_UNORM` room arrives on.
-    no_depth_typed: wgpu::Texture,
+    no_depth_typed_view: wgpu::TextureView,
     layout: wgpu::BindGroupLayout,
     /// The near and far planes, which a field of view does not carry: a projection needs both, and a
     /// runtime reports neither.
@@ -212,6 +215,9 @@ impl Scene {
             usage: wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
         });
+        let no_depth_view = no_depth.create_view(&wgpu::TextureViewDescriptor::default());
+        let no_depth_typed_view =
+            no_depth_typed.create_view(&wgpu::TextureViewDescriptor::default());
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("wxr scene"),
             entries: &[
@@ -330,8 +336,8 @@ impl Scene {
             vertices,
             camera,
             occlusion,
-            no_depth,
-            no_depth_typed,
+            no_depth_view,
+            no_depth_typed_view,
             layout,
             // A hand's width to a room: an eye's field of view says nothing about either, because it is
             // about the lens. This is the renderer's guess and the day a scene has a floor, it is the scene's.
@@ -363,6 +369,7 @@ impl crate::Draw for Scene {
         // The room's depth for this view, or the one-texel stand-in and an `enabled` of 0 that draws
         // everything. The two are different absences - no measurement, and a measurement that does not say -
         // and they land on the same branch below only because both mean the same thing to a fragment.
+        let room;
         let (uniform, float_depth, typed_depth) = match occlusion {
             Some((texture, occlusion)) => {
                 // The two sample types are not interchangeable in wgpu: a depth format binds as a depth
@@ -373,24 +380,18 @@ impl crate::Draw for Scene {
                 // shader because `textureLoad`'s index on a depth texture is a mip level, and the room is one
                 // mip: an array `D16_UNORM` handed over whole would be the right eye tested against the left
                 // eye's map.
-                let room = texture.create_view(&wgpu::TextureViewDescriptor {
+                // The slice is the frame's, so it is made here; the stand-in the other binding gets is
+                // the scene's and is reused.
+                room = texture.create_view(&wgpu::TextureViewDescriptor {
                     dimension: Some(wgpu::TextureViewDimension::D2),
                     base_array_layer: occlusion.layer,
                     array_layer_count: Some(1),
                     ..Default::default()
                 });
                 let (float_depth, typed_depth) = if typed {
-                    (
-                        self.no_depth
-                            .create_view(&wgpu::TextureViewDescriptor::default()),
-                        room,
-                    )
+                    (&self.no_depth_view, &room)
                 } else {
-                    (
-                        room,
-                        self.no_depth_typed
-                            .create_view(&wgpu::TextureViewDescriptor::default()),
-                    )
+                    (&room, &self.no_depth_typed_view)
                 };
                 (
                     OcclusionUniform {
@@ -409,10 +410,8 @@ impl crate::Draw for Scene {
             }
             None => (
                 OcclusionUniform::off(),
-                self.no_depth
-                    .create_view(&wgpu::TextureViewDescriptor::default()),
-                self.no_depth_typed
-                    .create_view(&wgpu::TextureViewDescriptor::default()),
+                &self.no_depth_view,
+                &self.no_depth_typed_view,
             ),
         };
         queue.write_buffer(&self.occlusion, 0, bytemuck_cast(&uniform));
@@ -429,7 +428,7 @@ impl crate::Draw for Scene {
                 },
                 wgpu::BindGroupEntry {
                     binding: 1,
-                    resource: wgpu::BindingResource::TextureView(&float_depth),
+                    resource: wgpu::BindingResource::TextureView(float_depth),
                 },
                 wgpu::BindGroupEntry {
                     binding: 2,
@@ -437,7 +436,7 @@ impl crate::Draw for Scene {
                 },
                 wgpu::BindGroupEntry {
                     binding: 3,
-                    resource: wgpu::BindingResource::TextureView(&typed_depth),
+                    resource: wgpu::BindingResource::TextureView(typed_depth),
                 },
             ],
         });
