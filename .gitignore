@@ -6,3 +6,5 @@ Tools/.cache/
 .DS_Store
 
 __pycache__/
+# The local copies of the forks whose remotes are gone: see the patch table in Cargo.toml.
+/forks

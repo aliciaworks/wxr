@@ -1,0 +1,30 @@
+diff --git a/wgpu/src/backend/webgpu.rs b/wgpu/src/backend/webgpu.rs
+index 870e98a4b..435805a94 100644
+--- a/wgpu/src/backend/webgpu.rs
++++ b/wgpu/src/backend/webgpu.rs
+@@ -1692,6 +1692,11 @@ impl dispatch::InstanceInterface for ContextWebGpu {
+         if let Some(mapped_pref) = mapped_power_preference {
+             mapped_options.set_power_preference(mapped_pref);
+         }
++        // WebXR's own request, and the reason `RequestAdapterOptions::xr_compatible` exists: the browser
++        // keeps a flag on the adapter, `XRGPUBinding` checks it, and there is no way to ask for it later.
++        if options.xr_compatible {
++            mapped_options.set_xr_compatible(true);
++        }
+ 
+         if let Some(gpu) = &self.gpu {
+             let adapter_promise = gpu.request_adapter_with_options(&mapped_options);
+diff --git a/wgpu/src/backend/wgpu_core.rs b/wgpu/src/backend/wgpu_core.rs
+index 0494b96ac..adb0fb9a4 100644
+--- a/wgpu/src/backend/wgpu_core.rs
++++ b/wgpu/src/backend/wgpu_core.rs
+@@ -867,6 +867,9 @@ impl dispatch::InstanceInterface for ContextWgpuCore {
+                     .compatible_surface
+                     .map(|surface| surface.inner.as_core().id),
+                 apply_limit_buckets: false,
++                // A note for the browser backend and nothing else: there is no native WebXR adapter to ask
++                // for, so the flag is carried and never acted on here.
++                xr_compatible: false,
+             },
+             wgt::Backends::all(),
+             None,

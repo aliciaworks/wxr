@@ -1,0 +1,74 @@
+diff -ruN a/raw-window-metal/Cargo.toml b/raw-window-metal/Cargo.toml
+--- a/raw-window-metal/Cargo.toml	2026-12-02 21:00:50
++++ b/raw-window-metal/Cargo.toml	2026-12-02 21:00:50
+@@ -109,3 +109,5 @@
+     "CAMetalLayer",
+ ]
+ default-features = false
++
++[workspace]
+diff -ruN a/raw-window-metal/src/lib.rs b/raw-window-metal/src/lib.rs
+--- a/raw-window-metal/src/lib.rs	2026-12-02 21:00:50
++++ b/raw-window-metal/src/lib.rs	2026-12-02 21:00:50
+@@ -127,12 +127,15 @@
+ //! they may just end up being overwritten (see also "Semantics" above).
+ 
+ #![no_std]
++
+ #![cfg(target_vendor = "apple")]
+ #![cfg_attr(docsrs, feature(doc_auto_cfg, doc_cfg_hide), doc(cfg_hide(doc)))]
+ #![deny(unsafe_op_in_unsafe_fn)]
+ #![warn(clippy::undocumented_unsafe_blocks)]
+ // Update in Cargo.toml as well.
+ #![doc(html_root_url = "https://docs.rs/raw-window-metal/1.1.0")]
++
++extern crate alloc;
+ 
+ mod observer;
+ 
+diff -ruN a/raw-window-metal/src/observer.rs b/raw-window-metal/src/observer.rs
+--- a/raw-window-metal/src/observer.rs	2026-12-02 21:00:50
++++ b/raw-window-metal/src/observer.rs	2026-12-02 21:00:50
+@@ -1,7 +1,9 @@
++use alloc::boxed::Box;
+ use core::ffi::c_void;
++use core::pin::Pin;
+ use objc2::rc::{Retained, Weak};
+ use objc2::runtime::{AnyClass, AnyObject};
+-use objc2::{define_class, msg_send, AllocAnyThread, ClassType, DefinedClass};
++use objc2::{define_class, msg_send, AllocAnyThread, ClassType, Ivars};
+ use objc2_foundation::{
+     ns_string, NSDictionary, NSKeyValueChangeKey, NSKeyValueChangeNewKey,
+     NSKeyValueObservingOptions, NSNumber, NSObjectNSKeyValueObserverRegistration, NSString,
+@@ -26,8 +28,9 @@
+     //   - It does not `retain` itself.
+     #[unsafe(super(CAMetalLayer))]
+     #[name = "RawWindowMetalLayer"]
+-    #[ivars = Weak<CALayer>]
+-    pub(crate) struct ObserverLayer;
++    pub(crate) struct ObserverLayer {
++        root_layer: Pin<Box<Weak<CALayer>>>,
++    }
+ 
+     // `NSKeyValueObserving` category.
+     //
+@@ -54,7 +57,7 @@
+         //
+         // We use a weak variable here to avoid issues if the layer was removed from the super
+         // layer, and then later de-allocated, without de-registering these observers.
+-        if let Some(root_layer) = self.ivars().load() {
++        if let Some(root_layer) = self.root_layer().load() {
+             // SAFETY: The observer is registered for these key paths in `new`.
+             unsafe {
+                 root_layer.removeObserver_forKeyPath(self, ns_string!("contentsScale"));
+@@ -73,7 +76,9 @@
+ 
+     /// Create a new custom layer that tracks parameters from the given super layer.
+     pub fn new(root_layer: &CALayer) -> Retained<Self> {
+-        let this = Self::alloc().set_ivars(Weak::new(root_layer));
++        let this = Self::alloc().set_ivars(Ivars::<Self> {
++            root_layer: Weak::new(root_layer),
++        });
+         // SAFETY: Initializing `CAMetalLayer` is safe.
+         let this: Retained<Self> = unsafe { msg_send![super(this), init] };
+ 

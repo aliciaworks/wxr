@@ -1,0 +1,12 @@
+diff --git a/wgpu-core/src/instance.rs b/wgpu-core/src/instance.rs
+index 26a3050a4..8ad90d503 100644
+--- a/wgpu-core/src/instance.rs
++++ b/wgpu-core/src/instance.rs
+@@ -1165,6 +1165,7 @@ impl Global {
+             force_fallback_adapter: desc.force_fallback_adapter,
+             compatible_surface: compatible_surface.as_deref(),
+             apply_limit_buckets: desc.apply_limit_buckets,
++            xr_compatible: desc.xr_compatible,
+         };
+         let adapter = self.instance.request_adapter(&desc, backends)?;
+         let id = self.hub.adapters.prepare(id_in).assign(Arc::new(adapter));

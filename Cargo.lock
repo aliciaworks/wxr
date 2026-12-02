@@ -615,7 +615,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.6",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -1994,8 +1994,9 @@ checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 
 [[package]]
 name = "naga"
-version = "30.0.1"
-source = "git+https://github.com/aliciaworks/wgpu?rev=a8a8f51a99db574281142066bc3e6818254b3f06#a8a8f51a99db574281142066bc3e6818254b3f06"
+version = "30.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fd0dd362bf26c0ffdd143df6da66a25d287e196eff482f117771010b207ad163"
 dependencies = [
  "arrayvec",
  "bit-set",
@@ -2019,8 +2020,9 @@ dependencies = [
 
 [[package]]
 name = "naga-types"
-version = "30.0.1"
-source = "git+https://github.com/aliciaworks/wgpu?rev=a8a8f51a99db574281142066bc3e6818254b3f06#a8a8f51a99db574281142066bc3e6818254b3f06"
+version = "30.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "14474170feb673cfb18b3565111a9869797cc1d290fb9ec969c53f5e1e231c6d"
 dependencies = [
  "hashbrown 0.17.1",
  "indexmap",
@@ -2980,7 +2982,6 @@ checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
 [[package]]
 name = "raw-window-metal"
 version = "1.1.0"
-source = "git+https://github.com/aliciaworks/raw-window-metal?rev=03f16839804d07fa63d4db07d4b7d2b907b56167#03f16839804d07fa63d4db07d4b7d2b907b56167"
 dependencies = [
  "objc2",
  "objc2-core-foundation 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
@@ -4748,7 +4749,6 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "30.0.1"
-source = "git+https://github.com/aliciaworks/wgpu?rev=a8a8f51a99db574281142066bc3e6818254b3f06#a8a8f51a99db574281142066bc3e6818254b3f06"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -4777,7 +4777,6 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "30.0.1"
-source = "git+https://github.com/aliciaworks/wgpu?rev=a8a8f51a99db574281142066bc3e6818254b3f06#a8a8f51a99db574281142066bc3e6818254b3f06"
 dependencies = [
  "arrayvec",
  "bit-set",
@@ -4809,24 +4808,27 @@ dependencies = [
 
 [[package]]
 name = "wgpu-core-deps-apple"
-version = "30.0.1"
-source = "git+https://github.com/aliciaworks/wgpu?rev=a8a8f51a99db574281142066bc3e6818254b3f06#a8a8f51a99db574281142066bc3e6818254b3f06"
+version = "30.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7d3f2f24aee039ffe9ef527300daf6b7428c58edeefdaa1700f4fa0fd754df16"
 dependencies = [
  "wgpu-hal",
 ]
 
 [[package]]
 name = "wgpu-core-deps-emscripten"
-version = "30.0.1"
-source = "git+https://github.com/aliciaworks/wgpu?rev=a8a8f51a99db574281142066bc3e6818254b3f06#a8a8f51a99db574281142066bc3e6818254b3f06"
+version = "30.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "55ccf093bd215ae9dc4f96df293e675513ac1f2569f8293a2911cc34ca3505d1"
 dependencies = [
  "wgpu-hal",
 ]
 
 [[package]]
 name = "wgpu-core-deps-windows-linux-android"
-version = "30.0.1"
-source = "git+https://github.com/aliciaworks/wgpu?rev=a8a8f51a99db574281142066bc3e6818254b3f06#a8a8f51a99db574281142066bc3e6818254b3f06"
+version = "30.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1331b08fa2362c5d454eccc4448e6e4f01eccfea569a00e310adbfc4415f2bdc"
 dependencies = [
  "wgpu-hal",
 ]
@@ -4834,7 +4836,6 @@ dependencies = [
 [[package]]
 name = "wgpu-hal"
 version = "30.0.1"
-source = "git+https://github.com/aliciaworks/wgpu?rev=a8a8f51a99db574281142066bc3e6818254b3f06#a8a8f51a99db574281142066bc3e6818254b3f06"
 dependencies = [
  "android_system_properties",
  "arrayvec",
@@ -4888,8 +4889,9 @@ dependencies = [
 
 [[package]]
 name = "wgpu-naga-bridge"
-version = "30.0.1"
-source = "git+https://github.com/aliciaworks/wgpu?rev=a8a8f51a99db574281142066bc3e6818254b3f06#a8a8f51a99db574281142066bc3e6818254b3f06"
+version = "30.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "44a62ead68aad7cd40ac9e2cd2b8ec64f32dfbad2765f429b9fb74b8b735869f"
 dependencies = [
  "naga",
  "wgpu-types",
@@ -4898,7 +4900,6 @@ dependencies = [
 [[package]]
 name = "wgpu-types"
 version = "30.0.1"
-source = "git+https://github.com/aliciaworks/wgpu?rev=a8a8f51a99db574281142066bc3e6818254b3f06#a8a8f51a99db574281142066bc3e6818254b3f06"
 dependencies = [
  "bitflags 2.13.2",
  "bytemuck",

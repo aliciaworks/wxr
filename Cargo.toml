@@ -71,20 +71,23 @@ log = "0.4"
 # different crates, and this is what keeps them one. When upstream grows the field, the branch has nothing left
 # to carry.
 [patch.crates-io]
-# The consumer line of the fork: upstream 30.0.1 plus the WebXR adapter request, the cooperative-vector
-# work, and the rate map a foveated compositor hands over. Pinned by revision rather than branch because a
-# library should not build differently on two days without a commit.
-wgpu = { git = "https://github.com/aliciaworks/wgpu", rev = "a8a8f51a99db574281142066bc3e6818254b3f06" }
-
-# `objc2-ar-kit` is generated in a fork of `objc2`, and a generated crate carries the objc2 it was
-# built with - so the fork reaches the registry `objc2` too, as a patch, and one `objc2` is shared by
-# the registry crates and the generated ones instead of two that cannot pass a type between them.
+# Three forks whose remotes are gone, and the diffs in patches/ are the only copy of what they changed.
+# Tools/patch-deps.sh unpacks the release each patch was written against into target/forks and applies
+# patches/<crate>.patch there; these paths are that result, and target/ is not checked in.
+#
+# wgpu: upstream 30.0.1 plus the WebXR adapter request, the cooperative-vector work, and the rate map a
+# foveated compositor hands over.
+wgpu = { path = "target/forks/wgpu" }
+wgpu-core = { path = "target/forks/wgpu-core" }
+wgpu-hal = { path = "target/forks/wgpu-hal" }
+wgpu-types = { path = "target/forks/wgpu-types" }
+# One objc2 for the registry crates and for the generated ones the ARKit bindings come from: a git
+# dependency is a different crate from the registry one of the same name, so `NSArray` inside
+# `GCController::controllers()` is the fork's and not this crate's unless both resolve to the fork. The
+# rev is the one every other crate of that fork is pinned to.
 objc2 = { git = "https://github.com/aliciaworks/objc2", rev = "5830107141eb819d0df01c1ead2b43ee54637a0b" }
-# wgpu-hal reads its Metal layer through this crate, which is written against the objc2 the
-# registry has - so the ivars API it uses is the one the registry has. The fork's objc2 moved
-# that API, so the two call sites are adapted here, in a vendored copy, rather than giving up
-# the generated bindings over a layer wrapper.
-raw-window-metal = { git = "https://github.com/aliciaworks/raw-window-metal", rev = "03f16839804d07fa63d4db07d4b7d2b907b56167" }
+# wgpu-hal reads its Metal layer through this crate, adapted to the objc2 the registry has.
+raw-window-metal = { path = "target/forks/raw-window-metal" }
 
 [profile.dev]
 opt-level = 1
