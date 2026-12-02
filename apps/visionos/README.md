@@ -10,8 +10,11 @@ app shell the platform insists on.
 * `WxrApp.swift` — the `@main` App. A `WindowGroup` with a button that opens the immersive space (and one
   that closes it), and the `ImmersiveSpace(id: "wxr")` whose `CompositorLayer` closure calls the Rust entry
   `wxr_apple_run(layerRenderer)`. The call blocks for as long as the space is open: it *is* the render
-  loop. The window also opens the space once on appear, so a headless simulator can reach the loop without
-  a tap; the button remains the manual path.
+  loop. The `CompositorLayer` is given a `WxrLayerConfiguration`, which enables foveation when the device
+  supports it: the compositor then hands over a reduced texture per eye and a rate map per drawable, and
+  the Rust renderer sets the map on every pass it draws into that image. The window also opens the space
+  once on appear, so a headless simulator can reach the loop without a tap; the button remains the manual
+  path.
 * `Info.plist` — the bundle keys an install needs, including `UIDeviceFamily` (7, the visionOS family),
   `NSWorldSensingUsageDescription` (world tracking), `NSHandsTrackingUsageDescription` and
   `NSAccessoryTrackingUsageDescription` (where a spatial controller or stylus is).
@@ -46,6 +49,10 @@ Verified on the visionOS 27.0 simulator: the app launches, the immersive space o
 draws and presents every frame.
 
 * The window and both buttons render.
+* The simulator reports no foveation support (`capabilities.supportsFoveation` is false), so
+  `WxrLayerConfiguration` leaves `isFoveationEnabled` off and logs `wxr: foveation not supported`. On a
+  Vision Pro the same configuration turns it on, and the rate map the compositor then hands over with each
+  drawable is set on every pass that draws into that image.
 * Opening the space makes the compositor create a layer and call the `CompositorLayer` closure, which
   enters `wxr_apple_run`. The loop then runs `cp_layer_renderer_query_next_frame` → predict timing →
   query drawable → views/inputs → draw → present.

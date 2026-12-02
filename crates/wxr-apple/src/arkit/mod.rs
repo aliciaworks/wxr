@@ -49,14 +49,15 @@
 //! order-two harmonics, and a conversion out of P3 - with the arithmetic kept apart from the API on
 //! purpose, because none of it can be checked without deciding first which half is which.
 //!
-//! **Foveation is the one thing this platform has that the core cannot reach, and the reason is `wgpu`.** The
-//! compositor does foveation -
-//! `cp_layer_renderer_capabilities_supports_foveation` says whether, `cp_layer_renderer_configuration_set_foveation_enabled`
-//! turns it on - but it is a *boolean chosen when the layer is configured*, and the drawing it saves comes from
-//! the `MTLRasterizationRateMap` a drawable hands over (`cp_drawable_get_rasterization_rate_map`), which the
-//! app has to attach to the render passes it draws into. `wgpu` has no way to attach one, so a pass drawn by
-//! this workspace's renderer cannot be foveated however the layer is configured - and [`wxr::Session::set_foveation`]
-//! is the core's default here: the choice is the app's and the drawing is the renderer's, not this backend's.
+//! **Foveation is the layer's decision and the renderer's arithmetic.** The compositor does foveation -
+//! `cp_layer_renderer_capabilities_supports_foveation` says whether,
+//! `cp_layer_renderer_configuration_set_foveation_enabled` turns it on - but it is a *boolean chosen when the
+//! layer is configured*, in Swift, before this session exists. The drawing it saves comes from the
+//! `MTLRasterizationRateMap` a drawable hands over (`cp_drawable_get_rasterization_rate_map`), which every pass
+//! drawn into that image has to carry: this backend hands the map to the renderer
+//! ([`wxr_render::Import::target_rate_map`]) and wgpu's Metal backend sets it from the texture it wraps. So
+//! [`wxr::Session::set_foveation`] says where the switch is rather than flipping it - the app configures the
+//! layer, and the renderer draws into the image the compositor handed over.
 //!
 //! Tracking is allowed to fail. A refused provider - usually a missing `NSWorldSensingUsageDescription` -
 //! leaves the scene head-locked and the hands absent, both of which still draw, so everything here comes

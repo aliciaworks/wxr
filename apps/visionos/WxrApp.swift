@@ -24,6 +24,30 @@ import _CompositorServices_SwiftUI
 @_silgen_name("wxr_apple_run")
 func wxr_apple_run(_ layerRenderer: UnsafeMutableRawPointer?) -> Int32
 
+/// The layer's configuration, which is where visionOS decides whether to foveate.
+///
+/// Foveation is not a session call. The compositor works the distribution out when
+/// the layer is made, and what the app gets back is a reduced texture per eye and a
+/// rasterisation rate map per drawable, which the Rust renderer puts on every pass it
+/// draws into that image. So asking for it is this closure and nothing else; there is
+/// no level to set later because the distribution follows the wearer's eyes.
+///
+/// The simulator has no eyes to follow and reports no support, so this is a no-op
+/// there rather than a configuration the compositor would refuse.
+struct WxrLayerConfiguration: CompositorLayerConfiguration {
+    func makeConfiguration(
+        capabilities: LayerRenderer.Capabilities,
+        configuration: inout LayerRenderer.Configuration
+    ) {
+        let supported = capabilities.supportsFoveation
+        configuration.isFoveationEnabled = supported
+        // Said once, because whether this platform foveates is the difference between
+        // drawing every pixel and drawing the ones under the gaze - and it is not
+        // observable from the window the app draws.
+        NSLog("wxr: foveation %@", supported ? "enabled" : "not supported")
+    }
+}
+
 @main
 struct WxrApp: App {
     /// The id the window's button opens and the immersive space answers to. One name in
@@ -36,7 +60,7 @@ struct WxrApp: App {
         }
 
         ImmersiveSpace(id: WxrApp.immersiveSpaceID) {
-            CompositorLayer { layerRenderer in
+            CompositorLayer(configuration: WxrLayerConfiguration()) { layerRenderer in
                 // `passUnretained` is right: the compositor owns the renderer for as
                 // long as the closure runs, and Rust retains it for its own duration.
                 let pointer = Unmanaged.passUnretained(layerRenderer).toOpaque()

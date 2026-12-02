@@ -73,8 +73,8 @@ impl Features {
     pub const DEVICE_FIT: Self = Self(1 << 14);
 
     /// Whether the compositor foveates: it decides how densely each part of an eye is drawn from where the
-    /// wearer is looking, and hands the app a rate map per image to draw with - see
-    /// [`wxr_render::Import::target_rate_map`].
+    /// wearer is looking, and hands the app a rate map per image to draw with - the renderer's
+    /// `Import::target_rate_map` is where it goes.
     ///
     /// The wearer's gaze is never reported and does not need to be: the map is the whole of the app's side.
     /// The bit says the *layer* is configured for it, which on visionOS is a choice the app makes once, in
