@@ -53,23 +53,20 @@ impl WebXrSession {
                 .is_some_and(|pose| pose.emulated_position());
 
             // The generated attribute names the DOM type and this backend leaves it to `web-sys`: a gamepad
-            // is not WebXR's object, and mirroring it would be a second Rust type for one thing.
-            let gamepad = (!source.gamepad().is_null_or_undefined())
-                .then(|| source.gamepad())
-                .and_then(|value| value.dyn_into::<web_sys::Gamepad>().ok());
+            // is not WebXR's object, and mirroring it would be a second Rust type for one thing. It is read
+            // once, and so are the two arrays below: each is a getter that hands back a fresh JS object, and
+            // a frame asking a controller several questions should not make one object per question.
+            let gamepad = haptics::gamepad(&source);
+            let buttons = gamepad.as_ref().map(web_sys::Gamepad::buttons);
+            let axes = gamepad.as_ref().map(web_sys::Gamepad::axes);
             let button = |index: u32| {
-                gamepad.as_ref().and_then(|gamepad| {
-                    gamepad
-                        .buttons()
-                        .get(index)
-                        .dyn_into::<web_sys::GamepadButton>()
-                        .ok()
+                buttons.as_ref().and_then(|buttons| {
+                    buttons.get(index).dyn_into::<web_sys::GamepadButton>().ok()
                 })
             };
             let axis = |index: u32| {
-                gamepad
-                    .as_ref()
-                    .and_then(|gamepad| gamepad.axes().get(index).as_f64())
+                axes.as_ref()
+                    .and_then(|axes| axes.get(index).as_f64())
                     .unwrap_or(0.0) as f32
             };
             let (pad_x, pad_y) = (axis(0), axis(1));
@@ -80,6 +77,9 @@ impl WebXrSession {
                 } else {
                     (stick_x, stick_y)
                 };
+            // The trigger is one button with two answers - whether it is down and how far - so it is looked
+            // up once, and the press and the value below both read that one answer.
+            let trigger = button(0);
 
             // A source with no grip pose is an aim and nothing to hold - a gaze cursor - and it is not
             // untracked: it has a direction, and the direction is the whole of it.
@@ -99,7 +99,7 @@ impl WebXrSession {
                 // And whether there is an actuator to send to, which is the gamepad's list being non-empty -
                 // the one thing about a source that WebXR answers through the gamepad rather than through the
                 // source itself.
-                haptics: haptics::actuator(&source).is_some(),
+                haptics: gamepad.as_ref().and_then(haptics::actuator_of).is_some(),
                 // Whether the runtime draws this one itself, which a browser knows and the other two do not
                 // have a way to say.
                 skip_rendering: XrInputSource::skip_rendering(&source),
@@ -116,7 +116,7 @@ impl WebXrSession {
                     .unwrap_or(wxr::Pose::IDENTITY),
                 tracked,
                 buttons: wxr::Buttons {
-                    select: button(0).is_some_and(|button| button.pressed()),
+                    select: trigger.as_ref().is_some_and(|button| button.pressed()),
                     squeeze: button(1).is_some_and(|button| button.pressed()),
                     // The third reserved slot is the stick itself, pressed down. A controller whose stick
                     // is a touchpad has its click in the same slot, which is the core's one stick too.
@@ -128,7 +128,10 @@ impl WebXrSession {
                     menu: false,
                 },
                 axes: wxr::Axes {
-                    trigger: button(0).map(|button| button.value() as f32).unwrap_or(0.0),
+                    trigger: trigger
+                        .as_ref()
+                        .map(|button| button.value() as f32)
+                        .unwrap_or(0.0),
                     // The core has one pair of axes and `xr-standard` has two places they can come from:
                     // the touchpad in the first pair and the thumbstick in the second. A controller with
                     // only a pad - a Vive wand, a Daydream remote - reports it in the first pair and leaves

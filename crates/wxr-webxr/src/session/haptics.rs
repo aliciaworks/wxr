@@ -15,22 +15,35 @@ use super::*;
 
 use crate::sys::{GamepadHapticActuator, XrInputSource};
 
-/// The actuator a source buzzes with, if it has one.
+/// The gamepad a source carries, if it carries one.
+///
+/// A controller has one, and a hand, a gaze cursor and a transient screen pointer have none. It is a separate
+/// question from the actuator below because a frame asks several things of the same gamepad - what buttons
+/// are down, what the axes say, whether it can be felt - and the getter hands back a new wrapper each call.
+/// Reading it once per source per frame is what keeps those questions from making objects the frame drops.
+pub(super) fn gamepad(source: &XrInputSource) -> Option<web_sys::Gamepad> {
+    let value = source.gamepad();
+    (!value.is_null_or_undefined())
+        .then_some(value)
+        .and_then(|value| value.dyn_into::<web_sys::Gamepad>().ok())
+}
+
+/// The actuator a gamepad buzzes with, if it has one.
 ///
 /// `Gamepad.hapticActuators` is the list and the first is the one every platform that has one puts first: a
 /// controller with two motors is a controller with an order, and the specification does not say which motor
-/// is which. A source with no gamepad, and a gamepad with no actuators, are both a source that cannot be
-/// felt - which is `None`, and what `InputSource::haptics` and `Features::HAPTICS` are both built on.
-pub(super) fn actuator(source: &XrInputSource) -> Option<GamepadHapticActuator> {
-    let value = source.gamepad();
-    if value.is_null_or_undefined() {
-        return None;
-    }
-    let gamepad = value.dyn_into::<web_sys::Gamepad>().ok()?;
+/// is which. A gamepad with no actuators is a source that cannot be felt - which is `None`, and what
+/// `InputSource::haptics` and `Features::HAPTICS` are both built on.
+pub(super) fn actuator_of(gamepad: &web_sys::Gamepad) -> Option<GamepadHapticActuator> {
     gamepad
         .haptic_actuators()
         .iter()
         .find_map(|value| value.dyn_into::<GamepadHapticActuator>().ok())
+}
+
+/// The actuator a source buzzes with, if it has a gamepad and one on it.
+pub(super) fn actuator(source: &XrInputSource) -> Option<GamepadHapticActuator> {
+    actuator_of(&gamepad(source)?)
 }
 
 impl WebXrSession {
