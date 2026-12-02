@@ -39,7 +39,7 @@ pub(super) struct Space {
     pub(super) refused: bool,
     /// The `reset` handler, kept alive for as long as the space is: a closure the browser holds and this drops
     /// is a closure that stops being called. Nothing reads it - holding it is the work.
-    #[allow(dead_code)]
+    #[allow(dead_code, reason = "held for its lifetime, not for a call")]
     pub(super) on_reset: Option<Closure<dyn FnMut(Event)>>,
 }
 

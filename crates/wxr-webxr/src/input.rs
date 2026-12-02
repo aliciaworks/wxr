@@ -65,11 +65,11 @@ pub struct Events {
     /// The handlers, kept alive for as long as the session is: a closure the browser holds and this drops is a
     /// closure that stops being called. Nothing reads them - holding them *is* the work, which is what the
     /// allow says.
-    #[allow(dead_code)]
+    #[allow(dead_code, reason = "held for its lifetime, not for a call")]
     handlers: Vec<Closure<dyn FnMut(XrInputSourceEvent)>>,
     /// The handler for the set of inputs changing. It carries no source and so is a different type from the six
     /// above, and it is kept for the same reason.
-    #[allow(dead_code)]
+    #[allow(dead_code, reason = "held for its lifetime, not for a call")]
     changed: Option<Closure<dyn FnMut(Event)>>,
 }
 
