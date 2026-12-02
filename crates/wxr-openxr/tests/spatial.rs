@@ -1,3 +1,4 @@
+#![cfg(all(not(target_family = "wasm"), not(target_vendor = "apple")))]
 //! The four ways a runtime can say what the room is, asked of one and given a turn to answer.
 //!
 //! Split out of `runtime.rs` for the size rule, and kept as its own suite because it is the question the

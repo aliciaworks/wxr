@@ -1,3 +1,4 @@
+#![cfg(all(not(target_family = "wasm"), not(target_vendor = "apple")))]
 //! Connecting to whatever this machine has, for the suites that need a runtime.
 //!
 //! Every test in this directory asks the runtime the same question, so the asking lives here rather than

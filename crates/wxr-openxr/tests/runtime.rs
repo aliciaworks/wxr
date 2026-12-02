@@ -1,3 +1,4 @@
+#![cfg(all(not(target_family = "wasm"), not(target_vendor = "apple")))]
 //! This backend, against the runtime the machine actually has.
 //!
 //! Every other check in this workspace is a comparison of one reading of an API against another: the
