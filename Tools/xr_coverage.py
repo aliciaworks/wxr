@@ -539,6 +539,10 @@ OPENXR_RENAMES = {
     "xrDestroySwapchain": "create_swapchain",
     "xrDestroyActionSet": "create_action_set",
     "xrDestroyHandTrackerEXT": "create_hand_tracker",
+    # The action and the space go through the same Drop: an action is destroyed by the value the backend
+    # created, and a space by the reference space or action space it was made from.
+    "xrDestroyAction": "create_action",
+    "xrDestroySpace": "create_reference_space",
     # And the ones that drop a word of their own.
     "xrGetSystem": "system",
     "xrEnumerateInstanceExtensionProperties": "enumerate_extensions",
@@ -564,6 +568,11 @@ OPENXR_RENAMES = {
     "xrGetVisibilityMaskKHR": "get_visibility_mask_khr",
     # The crate drops the `get` and keeps the rest, which the derived name does not.
     "xrGetInputSourceLocalizedName": "input_source_localized_name",
+    "xrGetCurrentInteractionProfile": "current_interaction_profile",
+    "xrGetReferenceSpaceBoundsRect": "reference_space_bounds_rect",
+    # The feedback is applied through the action's own method, which the crate names after the effect the
+    # call asks for rather than after the command.
+    "xrApplyHapticFeedback": "apply_feedback",
 }
 
 
