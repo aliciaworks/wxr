@@ -414,8 +414,11 @@ mod features;
 mod frame;
 mod hits;
 mod model;
+mod quality;
 mod sources;
 mod spaces;
+
+pub use quality::RenderQuality;
 
 /// A Metal pixel format in the core's terms.
 ///
