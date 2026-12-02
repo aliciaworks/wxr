@@ -13,7 +13,7 @@
 
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
-use objc2_metal::{MTLTexture, MTLTextureType};
+use objc2_metal::{MTLRasterizationRateMap, MTLTexture, MTLTextureType};
 
 /// Wrap one of the compositor's textures as the renderer's.
 ///
@@ -28,6 +28,7 @@ pub unsafe fn texture(
     extent: wxr::Extent2d,
     layers: u32,
     raw: Retained<ProtocolObject<dyn MTLTexture>>,
+    rate_map: Option<Retained<ProtocolObject<dyn MTLRasterizationRateMap>>>,
 ) -> Option<wgpu::Texture> {
     // Checked, not used: a device that is not Metal is a device this cannot wrap for.
     unsafe { device.as_hal::<wgpu::hal::api::Metal>() }?;
@@ -41,7 +42,7 @@ pub unsafe fn texture(
     // wrapper's own: the hal texture owns it and releases it when wgpu drops the texture, which is correct,
     // because the compositor holds a reference of its own. There is nothing else to release, which is what
     // the empty drop callback says.
-    let hal_texture = unsafe {
+    let mut hal_texture = unsafe {
         wgpu::hal::metal::Device::texture_from_raw(
             raw,
             format,
@@ -61,6 +62,12 @@ pub unsafe fn texture(
             None,
         )
     };
+
+    // The distribution the compositor worked out for this eye, if it foveates: every pass that draws into this
+    // image is then given it, without the renderer asking and without the gaze ever being reported. A map with
+    // no pass to set it on is a picture drawn at full density - which is what a renderer that cannot foveate
+    // gets, and why the layer's own switch is off until one can.
+    hal_texture.set_rasterization_rate_map(rate_map);
 
     // SAFETY: the hal texture was just made from this device, and the wgpu descriptor below says the same
     // things about it - which is what `create_texture_from_hal` requires.

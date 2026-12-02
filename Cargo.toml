@@ -71,7 +71,10 @@ log = "0.4"
 # different crates, and this is what keeps them one. When upstream grows the field, the branch has nothing left
 # to carry.
 [patch.crates-io]
-wgpu = { git = "https://github.com/aliciaworks/wgpu", rev = "cd49dae62f799f455b8786a409abea6bd24c57bb" }
+# The consumer line of the fork: upstream 30.0.1 plus the WebXR adapter request, the cooperative-vector
+# work, and the rate map a foveated compositor hands over. Pinned by revision rather than branch because a
+# library should not build differently on two days without a commit.
+wgpu = { git = "https://github.com/aliciaworks/wgpu", rev = "a8a8f51a99db574281142066bc3e6818254b3f06" }
 
 # `objc2-ar-kit` is generated in a fork of `objc2`, and a generated crate carries the objc2 it was
 # built with - so the fork reaches the registry `objc2` too, as a patch, and one `objc2` is shared by

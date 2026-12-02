@@ -60,6 +60,7 @@ impl wxr_render::Import for Images {
                 meta.extent,
                 meta.layers,
                 image.color.clone(),
+                image.rate_map.clone(),
             )
         }
     }
@@ -83,6 +84,9 @@ impl wxr_render::Import for Images {
                 meta.extent,
                 meta.layers,
                 image.depth.clone(),
+                // The depth is the same image's other half: a pass that draws depth into a foveated eye needs
+                // the same distribution as the one that draws colour into it.
+                image.rate_map.clone(),
             )
         }
     }
