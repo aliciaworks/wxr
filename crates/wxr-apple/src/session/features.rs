@@ -4,6 +4,8 @@
 //! Delegated from `wxr::Session`, which gets one implementation per type: the body lives here so that the
 //! dispatch stays a list of answers rather than becoming the place every list is built.
 
+use objc2_compositor_services::cp_layer_renderer_configuration_t;
+
 use super::*;
 
 impl AppleSession {
