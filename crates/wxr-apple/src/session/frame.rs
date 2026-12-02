@@ -174,10 +174,15 @@ impl AppleSession {
             // knows the second case - and read after the set above, so the two agree when the app did say.
             let range = sys::cp_drawable_get_depth_range(self.drawable);
             self.depth_in_force = Some(depth_range(range.0));
+            // One map per image, and none at all unless the layer was configured to foveate: the count is the
+            // compositor's answer to "did you", which is why it is read rather than remembered.
+            let mapped = cp_drawable::rasterization_rate_map_count(self.drawable);
             for index in 0..cp_drawable::texture_count(self.drawable) {
                 self.textures.push(FrameImage {
                     color: cp_drawable::color_texture(self.drawable, index),
                     depth: cp_drawable::depth_texture(self.drawable, index),
+                    rate_map: (index < mapped)
+                        .then(|| cp_drawable::rasterization_rate_map(self.drawable, index)),
                 });
             }
         }

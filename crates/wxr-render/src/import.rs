@@ -5,6 +5,41 @@
 
 use wxr::ImageMeta;
 
+/// A compositor's rasterisation rate map, as an opaque handle.
+///
+/// The object is the platform's - an `MTLRasterizationRateMap` on visionOS - and what it means is the
+/// renderer's: it goes on a render pass that draws into the image the map came with, and an API with no
+/// field for one cannot be foveated however much the compositor wants it to be. A raw handle rather than a
+/// typed one for the same reason [`Import::texture`] returns a `wgpu::Texture`: this crate does not know
+/// what the renderer draws with.
+///
+/// The map is borrowed from the frame it came with and is valid only while that frame is in flight, which is
+/// the same window the image it belongs to is valid for.
+#[derive(Clone, Copy, Debug)]
+pub struct RateMap(*mut std::ffi::c_void);
+
+// The object lives on the compositor's frame, which is the caller's to keep alive; a handle to it crosses no
+// ownership and is only ever read.
+unsafe impl Send for RateMap {}
+unsafe impl Sync for RateMap {}
+
+impl RateMap {
+    /// A map from a backend's own handle.
+    ///
+    /// # Safety
+    ///
+    /// `raw` must be a live object of the backend's rate-map type for as long as the renderer uses this,
+    /// which is the frame the image was taken from.
+    pub unsafe fn from_raw(raw: *mut std::ffi::c_void) -> Self {
+        Self(raw)
+    }
+
+    /// The handle, for a renderer that knows what the backend's type is.
+    pub fn as_ptr(self) -> *mut std::ffi::c_void {
+        self.0
+    }
+}
+
 /// How a backend's images become wgpu textures.
 ///
 /// One call per image per *frame*, because a compositor's handle may be: a `CompositorServices` drawable's
@@ -74,6 +109,21 @@ pub trait Import {
         _meta: wxr::ImageMeta,
         _image: &Self::Image,
     ) -> Option<wgpu::Texture> {
+        None
+    }
+
+    /// The compositor's rasterisation rate map for one of its images, when it foveates.
+    ///
+    /// A rate map is how a GPU is told to draw fewer pixels where the wearer is not looking: the compositor
+    /// works the distribution out from the wearer's eyes and hands the app one object per image. The app is
+    /// never told the gaze, and for this it does not need to be - what it does need is to set the map on every
+    /// pass that draws into the image, which is why this hands the map over rather than applying it: the
+    /// renderer owns the passes.
+    ///
+    /// `None` - the default - is a session that does not foveate, or an image whose map was not handed out.
+    /// `Some` in a renderer that cannot set one - a wgpu pass descriptor has no such field today - is a
+    /// capability the compositor offered and the renderer turned down, and worth saying out loud once.
+    fn target_rate_map(&self, _image: &Self::Image) -> Option<RateMap> {
         None
     }
 

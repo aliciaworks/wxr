@@ -9,17 +9,38 @@
 //! [`Images`] is a type with no fields on purpose: see [`wxr_render::Import`] for why an importer is a value
 //! of its own rather than the session, which is a constraint the renderer's signature puts on it.
 
+use objc2::rc::Retained;
+
 use super::session::FrameImage;
 
 /// The compositor's images, as the renderer's importer.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Images;
 
+impl Images {
+    /// The map this image is to be drawn with, as the renderer's opaque handle.
+    ///
+    /// Borrowed from the frame: the compositor owns it and hands it out per image, and it is valid for exactly
+    /// as long as the image is - the same window the colour texture is wrapped in.
+    fn rate_map(image: &FrameImage) -> Option<wxr_render::RateMap> {
+        let map = image.rate_map.as_ref()?;
+        // SAFETY: the map belongs to the frame the image came from, and the renderer only sets it on passes
+        // that draw into that image.
+        Some(unsafe {
+            wxr_render::RateMap::from_raw(Retained::as_ptr(map) as *mut std::ffi::c_void)
+        })
+    }
+}
+
 impl wxr_render::Import for Images {
     /// The colour texture and the depth buffer the drawable gave with it, which are one image here.
     type Image = FrameImage;
     /// No depth to hand over.
     type EnvironmentDepth = ();
+
+    fn target_rate_map(&self, image: &Self::Image) -> Option<wxr_render::RateMap> {
+        Images::rate_map(image)
+    }
 
     fn texture(
         &self,

@@ -52,6 +52,50 @@ impl AppleSession {
         if self.controllers.has_haptics() {
             features = features.union(wxr::Features::HAPTICS);
         }
+        // Foveation is the one bit here that is neither a provider's nor a permission's: whether an eye is
+        // drawn with a rate map was decided once, in Swift, when the layer was configured - so this reads what
+        // the layer says rather than asking a framework whether it would allow it.
+        if foveation(&self.renderer) {
+            features = features.union(wxr::Features::FOVEATION);
+        }
         features
+    }
+}
+
+impl AppleSession {
+    /// Why the session cannot set a foveation level, said once.
+    ///
+    /// visionOS decides whether an eye is foveated when the layer is configured, in Swift, because the rate
+    /// maps the compositor hands out follow from it: there is no call that turns it on for a session already
+    /// running, and no level, because the distribution is the wearer's eyes and not a number. Once, since a
+    /// caller that set a level every frame would otherwise say it every frame.
+    pub(super) fn foveation_impl(&self, level: f32) {
+        static ONCE: std::sync::Once = std::sync::Once::new();
+        ONCE.call_once(|| {
+            log::info!(
+                "wxr-apple: foveation is the layer configuration's (isFoveationEnabled in Swift), not a \
+                 per-session level; {level} is unused"
+            );
+        });
+    }
+}
+
+/// Whether the layer was configured to foveate.
+///
+/// Read back from the configuration rather than remembered: the configuration is the app's, made in Swift, and
+/// the only thing that knows what it was told is the layer. The C call is one the bound crate predates - it
+/// has the rate map a drawable hands over and not the flag that says the layer asked for one - so it is
+/// declared beside its only use.
+fn foveation(renderer: &cp_layer_renderer_t) -> bool {
+    unsafe extern "C-unwind" {
+        fn cp_layer_renderer_configuration_get_foveation_enabled(
+            configuration: &cp_layer_renderer_configuration_t,
+        ) -> bool;
+    }
+    // SAFETY: the layer renderer is live, and its configuration is Apple's to hand out.
+    unsafe {
+        cp_layer_renderer_configuration_get_foveation_enabled(&cp_layer_renderer_get_configuration(
+            renderer,
+        ))
     }
 }

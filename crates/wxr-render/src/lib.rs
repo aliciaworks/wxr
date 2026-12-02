@@ -11,7 +11,7 @@
 
 mod import;
 mod layer;
-pub use import::Import;
+pub use import::{Import, RateMap};
 pub mod projection;
 pub mod scene;
 

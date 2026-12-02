@@ -34,12 +34,14 @@ impl wxr::Session for AppleSession {
         self.features_impl()
     }
 
-    /// Whether the platform let this session have `feature`, which on this backend is ARKit's authorization
-    /// for the provider that serves it - and the reason `features` can lose a bit after the query answers: a
-    /// wearer who refused the room leaves a provider up that never reports anything.
-    ///
-    /// A capability no provider of this session serves answers `Granted`: there is no permission to be
-    /// refused for something that is not here, and `features` is where an app reads that.
+    fn set_foveation(&mut self, level: f32) {
+        self.foveation_impl(level)
+    }
+
+    /// Whether the platform let this session have `feature`, which here is ARKit's authorization for the
+    /// provider that serves it - and the reason `features` can lose a bit after the query answers: a wearer
+    /// who refused the room leaves a provider up that never reports anything. A capability no provider serves
+    /// answers `Granted`, because there is nothing to refuse for something that is not here.
     fn authorization(&mut self, feature: wxr::Features) -> wxr::Authorization {
         self.arkit
             .as_ref()

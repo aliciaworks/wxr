@@ -72,6 +72,15 @@ impl Features {
     /// can track a room perfectly with its optics out of line, and a hint about that is all this can give.
     pub const DEVICE_FIT: Self = Self(1 << 14);
 
+    /// Whether the compositor foveates: it decides how densely each part of an eye is drawn from where the
+    /// wearer is looking, and hands the app a rate map per image to draw with - see
+    /// [`wxr_render::Import::target_rate_map`].
+    ///
+    /// The wearer's gaze is never reported and does not need to be: the map is the whole of the app's side.
+    /// The bit says the *layer* is configured for it, which on visionOS is a choice the app makes once, in
+    /// Swift, before this session exists.
+    pub const FOVEATION: Self = Self(1 << 15);
+
     /// Whether every bit of `other` is in this set.
     pub const fn contains(self, other: Self) -> bool {
         self.0 & other.0 == other.0

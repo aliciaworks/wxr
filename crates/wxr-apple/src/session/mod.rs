@@ -31,7 +31,10 @@ use objc2_compositor_services::{
     cp_layer_renderer_set_minimum_frame_repeat_count, cp_layer_renderer_set_render_quality,
     cp_layer_renderer_state, cp_layer_renderer_t, cp_time, cp_view, cp_view_texture_map,
 };
-use objc2_metal::{MTLCommandBuffer, MTLCommandQueue, MTLDevice, MTLPixelFormat, MTLTexture};
+use objc2_metal::{
+    MTLCommandBuffer, MTLCommandQueue, MTLDevice, MTLPixelFormat, MTLRasterizationRateMap,
+    MTLTexture,
+};
 
 use wxr::glam::Mat4;
 
@@ -100,6 +103,10 @@ impl wxr::Backend for AppleBackend {
 pub struct FrameImage {
     pub color: Retained<ProtocolObject<dyn MTLTexture>>,
     pub depth: Retained<ProtocolObject<dyn MTLTexture>>,
+    /// How densely this image is to be drawn, when the layer was configured to foveate: the compositor works
+    /// the distribution out from where the wearer is looking, and the app is never told the gaze because it
+    /// does not need it. Setting it on a pass is the renderer's - see [`wxr_render::Import::target_rate_map`].
+    pub rate_map: Option<Retained<ProtocolObject<dyn MTLRasterizationRateMap>>>,
 }
 
 /// A live session, with a compositor presenting what the renderer draws.
