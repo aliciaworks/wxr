@@ -19,6 +19,7 @@ mod performance;
 mod persistence;
 mod planes;
 mod presence;
+mod resolution;
 mod simultaneous;
 mod state;
 mod visibility;

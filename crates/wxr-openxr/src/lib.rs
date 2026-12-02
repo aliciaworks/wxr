@@ -35,6 +35,14 @@
 //! headset on the wearer's face rather than the room, so each view's mask is kept until the runtime's event
 //! drops it. A runtime without it draws every pixel it renders, which is a whole view and not a failure.
 //!
+//! **How big a layer should be is a question for the runtime.** `XR_META_recommended_layer_resolution`
+//! takes a layer and the frame's predicted display time and answers the pixel size the display would like
+//! it to have - a text panel moved closer needs more pixels for the same legibility, and the optics know
+//! the density. `OpenXrSession::recommended_layer_resolution` is inherent because the other two platforms
+//! have no per-layer question to answer, and it resizes nothing: the app reads the suggestion and decides.
+//! A runtime with no recommendation for a layer says so with `is_valid` false, which is `None`; one without
+//! the extension is `Unsupported`.
+//!
 //! **A controller's shape comes from the runtime.** `XR_FB_render_model` hands over the binary glTF the
 //! runtime uses for a connected device, at paths it enumerates - so a controller is drawn as the device the
 //! runtime knows rather than as a box this backend guessed. The bytes are a renderer's business, so the

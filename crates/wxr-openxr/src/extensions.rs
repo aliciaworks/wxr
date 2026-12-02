@@ -83,6 +83,10 @@ pub(crate) fn requested(supported: &xr::ExtensionSet) -> Requested {
     // rule again, and whether the session has a swapchain to give it is decided in
     // `session/depth_submission.rs`.
     extensions.khr_composition_layer_depth = supported.khr_composition_layer_depth;
+    // How many pixels one of those layers wants to have, which is one call rather than a capability a
+    // session runs without. Asked for like the rest - only from a runtime that lists it - and a runtime
+    // without it is one whose layer sizes are the app's to choose, which is where every app starts.
+    extensions.meta_recommended_layer_resolution = supported.meta_recommended_layer_resolution;
     // And the frame between two of ours: Meta's space warp, which needs the depth above as its pair. Only
     // from a runtime that lists it, like the rest.
     extensions.fb_space_warp = supported.fb_space_warp;
@@ -182,10 +186,12 @@ mod tests {
         supported.ext_debug_utils = true;
         supported.fb_eye_tracking_social = true;
         supported.ext_user_presence = true;
+        supported.meta_recommended_layer_resolution = true;
         let requested = requested(&supported);
         assert!(requested.extensions.meta_simultaneous_hands_and_controllers);
         assert!(requested.extensions.ext_debug_utils);
         assert!(requested.extensions.fb_eye_tracking_social);
         assert!(requested.extensions.ext_user_presence);
+        assert!(requested.extensions.meta_recommended_layer_resolution);
     }
 }

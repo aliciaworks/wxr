@@ -119,92 +119,18 @@ impl OpenXrSession {
                 .views(&views)
         });
 
-        // The app's layers, in the order they were made. Which struct one becomes is the extension it came
-        // from: a quad is a rectangle at a pose, a cylinder is wrapped around one, an equirect is a sphere, and
-        // a cube is a picture the app drew onto six faces. They are all built here and not kept, because a
-        // sub-image borrows the swapchain and this is the one place a frame is submitted.
+        // The app's layers, in the order they were made. `built` is the struct each one becomes, and a layer
+        // this frame took no image for is not submitted: nothing has been drawn into it, and its swapchain has
+        // no image for a sub-image to name.
         let built: Vec<Built<'_>> = self
             .layers
             .iter()
             .zip(&held)
-            .filter_map(|(layer, &held)| {
+            .filter_map(|(entry, &held)| {
                 if !held {
                     return None;
                 }
-                let layer = layer.as_ref()?;
-                let space = self.spaces.get(layer.space)?;
-                // The app's answer about its own alpha, kept since the layer was made: an opaque picture names
-                // no bit, which is a compositor that need not sample a channel that is always one.
-                let flags = super::layers::flags(layer.options);
-                let rect = xr::Rect2Di {
-                    offset: xr::Offset2Di { x: 0, y: 0 },
-                    extent: xr::Extent2Di {
-                        width: layer.extent.width as i32,
-                        height: layer.extent.height as i32,
-                    },
-                };
-                let sub_image = || {
-                    xr::SwapchainSubImage::new()
-                        .swapchain(&layer.swapchain)
-                        .image_array_index(0)
-                        .image_rect(rect)
-                };
-                Some(match layer.shape {
-                    wxr::LayerShape::Quad { width, height } => Built::Quad(
-                        xr::CompositionLayerQuad::new()
-                            .layer_flags(flags)
-                            .space(space)
-                            .eye_visibility(xr::EyeVisibility::BOTH)
-                            .pose(layer.pose)
-                            .size(xr::Extent2Df { width, height })
-                            .sub_image(sub_image()),
-                    ),
-                    wxr::LayerShape::Cylinder {
-                        radius,
-                        central_angle,
-                        aspect,
-                    } => Built::Cylinder(
-                        xr::CompositionLayerCylinderKHR::new()
-                            .layer_flags(flags)
-                            .space(space)
-                            .eye_visibility(xr::EyeVisibility::BOTH)
-                            .pose(layer.pose)
-                            .radius(radius)
-                            .central_angle(central_angle)
-                            .aspect_ratio(aspect)
-                            .sub_image(sub_image()),
-                    ),
-                    wxr::LayerShape::Equirect {
-                        radius,
-                        central_horizontal,
-                        upper_vertical,
-                        lower_vertical,
-                    } => Built::Equirect(
-                        xr::CompositionLayerEquirect2KHR::new()
-                            .layer_flags(flags)
-                            .space(space)
-                            .eye_visibility(xr::EyeVisibility::BOTH)
-                            .pose(layer.pose)
-                            .radius(radius)
-                            .central_horizontal_angle(central_horizontal)
-                            .upper_vertical_angle(upper_vertical)
-                            .lower_vertical_angle(lower_vertical)
-                            .sub_image(sub_image()),
-                    ),
-                    // A cube has no sub-image: the whole swapchain is the six faces, and which way it is
-                    // turned is the only thing left to say. A translation is in `placed`, which is a space at
-                    // that point in the layer's own space; the orientation stays here because it does not
-                    // need a space of its own.
-                    wxr::LayerShape::Cube => Built::Cube(
-                        xr::CompositionLayerCubeKHR::new()
-                            .layer_flags(flags)
-                            .space(layer.placed.as_ref().unwrap_or(space))
-                            .eye_visibility(xr::EyeVisibility::BOTH)
-                            .orientation(layer.pose.orientation)
-                            .swapchain(&layer.swapchain)
-                            .image_array_index(0),
-                    ),
-                })
+                built(&self.spaces, entry.as_ref()?)
             })
             .collect();
 
@@ -236,12 +162,94 @@ impl OpenXrSession {
     }
 }
 
+/// One layer as the struct the compositor reads, from the shape it was made with.
+///
+/// A quad is a rectangle at a pose, a cylinder is wrapped around one, an equirect is a sphere, and a cube
+/// is six faces in one swapchain with no sub-image at all. They are built here rather than kept because a
+/// sub-image borrows the swapchain; the frame that submits them and the call that asks what size they
+/// should be both read the same answer. `None` is a layer whose space is not in the table, which is a
+/// handle from another session or one released since.
+pub(super) fn built<'a>(spaces: &'a [xr::Space], layer: &'a Layer) -> Option<Built<'a>> {
+    let space = spaces.get(layer.space)?;
+    // The app's answer about its own alpha, kept since the layer was made: an opaque picture names no bit,
+    // which is a compositor that need not sample a channel that is always one.
+    let flags = super::layers::flags(layer.options);
+    let rect = xr::Rect2Di {
+        offset: xr::Offset2Di { x: 0, y: 0 },
+        extent: xr::Extent2Di {
+            width: layer.extent.width as i32,
+            height: layer.extent.height as i32,
+        },
+    };
+    let sub_image = || {
+        xr::SwapchainSubImage::new()
+            .swapchain(&layer.swapchain)
+            .image_array_index(0)
+            .image_rect(rect)
+    };
+    Some(match layer.shape {
+        wxr::LayerShape::Quad { width, height } => Built::Quad(
+            xr::CompositionLayerQuad::new()
+                .layer_flags(flags)
+                .space(space)
+                .eye_visibility(xr::EyeVisibility::BOTH)
+                .pose(layer.pose)
+                .size(xr::Extent2Df { width, height })
+                .sub_image(sub_image()),
+        ),
+        wxr::LayerShape::Cylinder {
+            radius,
+            central_angle,
+            aspect,
+        } => Built::Cylinder(
+            xr::CompositionLayerCylinderKHR::new()
+                .layer_flags(flags)
+                .space(space)
+                .eye_visibility(xr::EyeVisibility::BOTH)
+                .pose(layer.pose)
+                .radius(radius)
+                .central_angle(central_angle)
+                .aspect_ratio(aspect)
+                .sub_image(sub_image()),
+        ),
+        wxr::LayerShape::Equirect {
+            radius,
+            central_horizontal,
+            upper_vertical,
+            lower_vertical,
+        } => Built::Equirect(
+            xr::CompositionLayerEquirect2KHR::new()
+                .layer_flags(flags)
+                .space(space)
+                .eye_visibility(xr::EyeVisibility::BOTH)
+                .pose(layer.pose)
+                .radius(radius)
+                .central_horizontal_angle(central_horizontal)
+                .upper_vertical_angle(upper_vertical)
+                .lower_vertical_angle(lower_vertical)
+                .sub_image(sub_image()),
+        ),
+        // A cube has no sub-image: the whole swapchain is the six faces, and which way it is turned is
+        // the only thing left to say. A translation is in `placed`, which is a space at that point in the
+        // layer's own space; the orientation stays here because it does not need a space of its own.
+        wxr::LayerShape::Cube => Built::Cube(
+            xr::CompositionLayerCubeKHR::new()
+                .layer_flags(flags)
+                .space(layer.placed.as_ref().unwrap_or(space))
+                .eye_visibility(xr::EyeVisibility::BOTH)
+                .orientation(layer.pose.orientation)
+                .swapchain(&layer.swapchain)
+                .image_array_index(0),
+        ),
+    })
+}
+
 /// One of the app's layers, before it is handed to the runtime.
 ///
 /// They are four different structs because they are four different extensions, and the compositor is told
 /// which one it is getting by the type in the header - so the shape has to survive to this point, which is
 /// what [`wxr::LayerShape`] is for. `base` is the header and the chain, which is the part every layer has.
-enum Built<'a> {
+pub(super) enum Built<'a> {
     Quad(xr::CompositionLayerQuad<'a, xr::Vulkan>),
     Cylinder(xr::CompositionLayerCylinderKHR<'a, xr::Vulkan>),
     Equirect(xr::CompositionLayerEquirect2KHR<'a, xr::Vulkan>),
@@ -255,6 +263,20 @@ impl Built<'_> {
             Built::Cylinder(layer) => layer,
             Built::Equirect(layer) => layer,
             Built::Cube(layer) => layer,
+        }
+    }
+
+    /// The header the runtime reads the layer by, which is the struct's own first field.
+    ///
+    /// `XrCompositionLayerBaseHeader` is the common prefix every composition layer starts with, so each of
+    /// the four above is a base header as far as `xrGetRecommendedLayerResolutionMETA` is concerned - and a
+    /// cast is how the specification's own C union-shaped API is reached from Rust.
+    pub(super) fn header(&self) -> *const openxr_sys::CompositionLayerBaseHeader {
+        match self {
+            Built::Quad(layer) => layer.as_raw() as *const _ as *const _,
+            Built::Cylinder(layer) => layer.as_raw() as *const _ as *const _,
+            Built::Equirect(layer) => layer.as_raw() as *const _ as *const _,
+            Built::Cube(layer) => layer.as_raw() as *const _ as *const _,
         }
     }
 }

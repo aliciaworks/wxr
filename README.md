@@ -26,7 +26,7 @@ column only on a Mac, since that one counts the SDK's own headers rather than an
 
 | | WebXR | OpenXR | visionOS |
 | --- | ---: | ---: | ---: |
-| **Native API reached** - of each backend's own spec | 229/290 | 120/551 | 173/618 |
+| **Native API reached** - of each backend's own spec | 229/290 | 121/551 | 173/618 |
 | *as a percentage* | 79% | 22% | 28% |
 | **WebXR API reached** - of the whole API | 368/452 | 258/452 | 241/452 |
 | *as a percentage* | 81% | 57% | 53% |
@@ -449,4 +449,7 @@ that move this, and both are work.
   `XR_FB_eye_tracking_social` reports a pose, a confidence and a validity per eye, where WebXR has one gaze
   ray and visionOS exposes no gaze at all, so `OpenXrSession::eye_gazes` is a name on one backend rather than
   a type all three would have to answer for. A capability two of three cannot fill is not a widening; it is
-  named on the backend that has it, beside the method that fills it.
+  named on the backend that has it, beside the method that fills it. Presence and layer sizing sit on the same
+  line: `XR_EXT_user_presence` says whether anyone is wearing the device, where the core's visibility says
+  only that the session is on a display, and `XR_META_recommended_layer_resolution` says how many pixels a
+  layer should have, where the other two platforms have no per-layer question an app can ask.
