@@ -61,6 +61,16 @@ unsafe extern "C" {
     fn wxr_ar_camera_frame_parameters_get_intrinsics(parameters: *const c_void, out: *mut f32);
     /// Writes a camera frame's extrinsics into `out`.
     fn wxr_ar_camera_frame_parameters_get_extrinsics(parameters: *const c_void, out: *mut f32);
+    /// Writes a scanned object's bounding box centre into `out`.
+    fn wxr_ar_object_axis_aligned_bounding_box_get_center(
+        bounding_box: *const c_void,
+        out: *mut f32,
+    );
+    /// Writes a scanned object's bounding box extent into `out`.
+    fn wxr_ar_object_axis_aligned_bounding_box_get_extent(
+        bounding_box: *const c_void,
+        out: *mut f32,
+    );
 }
 
 /// The transform from an anchor's space to the origin's - for a device anchor, where the head is in the
@@ -347,4 +357,34 @@ pub unsafe fn ar_camera_frame_parameters_get_extrinsics(parameters: *const c_voi
     // SAFETY: the caller's contract is the shim's, and `out` is sixteen contiguous `f32`s.
     unsafe { wxr_ar_camera_frame_parameters_get_extrinsics(parameters, out.as_mut_ptr()) };
     Float4x4(out)
+}
+
+/// The centre of a scanned object's bounding box, in the anchor's frame and in metres.
+///
+/// # Safety
+///
+/// `bounding_box` must be a live `ar_object_axis_aligned_bounding_box_t` from the generated crate, which
+/// is to say one an object anchor answered with while that anchor was alive.
+pub unsafe fn ar_object_axis_aligned_bounding_box_get_center(
+    bounding_box: *const c_void,
+) -> [f32; 3] {
+    let mut out = [0.0f32; 3];
+    // SAFETY: the caller's contract is the shim's, and `out` is three contiguous `f32`s - the size a
+    // `simd_float3` writes.
+    unsafe { wxr_ar_object_axis_aligned_bounding_box_get_center(bounding_box, out.as_mut_ptr()) };
+    out
+}
+
+/// How big a scanned object's bounding box is along the anchor's three axes, in metres.
+///
+/// # Safety
+///
+/// `bounding_box` must be a live `ar_object_axis_aligned_bounding_box_t` from the generated crate.
+pub unsafe fn ar_object_axis_aligned_bounding_box_get_extent(
+    bounding_box: *const c_void,
+) -> [f32; 3] {
+    let mut out = [0.0f32; 3];
+    // SAFETY: the caller's contract is the shim's, and `out` is three contiguous `f32`s.
+    unsafe { wxr_ar_object_axis_aligned_bounding_box_get_extent(bounding_box, out.as_mut_ptr()) };
+    out
 }

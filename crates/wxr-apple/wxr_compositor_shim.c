@@ -171,3 +171,21 @@ void wxr_ar_camera_frame_parameters_get_extrinsics(
     simd_float4x4 extrinsics = ar_camera_frame_parameters_get_extrinsics(parameters);
     memcpy(out, &extrinsics, sizeof(extrinsics));
 }
+
+// Writes a scanned object's bounding box centre into `out`.
+//
+// The box is axis-aligned in the anchor's own frame - the frame whose centre and axes the reference was
+// scanned around - so the centre and extent below are what a caller needs to size and place a model, and
+// the corners are centre plus or minus half the extent.
+void wxr_ar_object_axis_aligned_bounding_box_get_center(
+    ar_object_axis_aligned_bounding_box_t box, float out[3]) {
+    simd_float3 center = ar_object_axis_aligned_bounding_box_get_center(box);
+    memcpy(out, &center, sizeof(center));
+}
+
+// Writes a scanned object's bounding box extent into `out`, in metres along the anchor's three axes.
+void wxr_ar_object_axis_aligned_bounding_box_get_extent(
+    ar_object_axis_aligned_bounding_box_t box, float out[3]) {
+    simd_float3 extent = ar_object_axis_aligned_bounding_box_get_extent(box);
+    memcpy(out, &extent, sizeof(extent));
+}

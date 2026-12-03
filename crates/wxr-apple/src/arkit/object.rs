@@ -2,8 +2,11 @@
 //!
 //! The image tracker finds a picture it was shown; this finds a *thing* it was shown a scan of. The two are
 //! the same shape of provider - references loaded before the session runs, anchors pulled once a frame - but
-//! an object is three-dimensional, so there is no authored size and no estimated scale: the scanner baked
-//! the object's size into the reference, and ARKit answers with the anchor's place and identity.
+//! an object is three-dimensional, so there is no estimated scale the way an image has one: the scanner
+//! baked the object's size into the reference, and ARKit answers with the anchor's place, identity, and the
+//! size of the box it was scanned in. The box is axis-aligned in the anchor's own frame, which is why it is
+//! reported as a centre and an extent rather than eight corners: a caller that draws a model composes the
+//! anchor's pose with the centre, and one that sizes it uses the extent.
 //!
 //! **Reference objects load asynchronously, so the provider is made on the frame that can name them.** A
 //! bundle load answers on ARKit's queue, and an object tracking configuration names its references at
@@ -33,7 +36,7 @@ use objc2_ar_kit::{
     ar_reference_objects_t, ar_session_t,
 };
 use objc2_core_foundation::CFBundle;
-use wxr::glam::Mat4;
+use wxr::glam::{Mat4, Vec3};
 
 use super::as_data_provider;
 use crate::sys;
@@ -47,6 +50,13 @@ pub struct TrackedObject {
     pub name: Option<String>,
     /// Where the object is in ARKit's world, which is the core's [`wxr::SpaceKind::Local`].
     pub pose: wxr::Pose,
+    /// The centre of the object's bounding box, in the anchor's own frame and in metres.
+    ///
+    /// The anchor's origin is the reference's centre, so this is usually near zero - but not always, because
+    /// what was scanned is the object and not necessarily the box around it.
+    pub center: Vec3,
+    /// How far the bounding box reaches along each of the anchor's axes, in metres.
+    pub extent: Vec3,
     /// Whether ARKit is tracking it this frame, as opposed to remembering where it last saw it.
     pub tracked: bool,
     /// When ARKit last changed the anchor, on the session's clock.
@@ -234,6 +244,10 @@ unsafe fn read(anchor: &ar_object_anchor_t) -> TrackedObject {
         let (_, orientation, position) =
             Mat4::from_cols_array(&transform.0).to_scale_rotation_translation();
         let reference = ar_object_anchor_t::reference_object(anchor);
+        let bounds = ar_object_anchor_t::bounding_box(anchor);
+        let bounds_ptr = Retained::as_ptr(&bounds).cast::<c_void>();
+        let center = sys::ar_object_axis_aligned_bounding_box_get_center(bounds_ptr);
+        let extent = sys::ar_object_axis_aligned_bounding_box_get_extent(bounds_ptr);
         TrackedObject {
             identifier: identifier(anchor),
             name: reference_name(&reference),
@@ -241,6 +255,8 @@ unsafe fn read(anchor: &ar_object_anchor_t) -> TrackedObject {
                 position,
                 orientation,
             },
+            center: Vec3::from_array(center),
+            extent: Vec3::from_array(extent),
             tracked: ar_object_anchor_t::is_tracked(anchor),
             // The runtime's clock, in seconds - the same number and the same meaning as a plane's, because
             // ARKit timestamps the anchor and not what it says.
