@@ -1,11 +1,11 @@
 //! The read-only answers a session gives that are not a `Session` method.
 //!
-//! The core has no word for "is the origin fixed" or for a barcode, so these are backend-inherent and live
-//! here rather than in the trait. They are `&self` reads - questions a frame asks that change no state -
+//! The core has no word for "is the origin fixed", for a barcode or for a room, so these are
+//! backend-inherent and live here rather than in the trait. They are `&self` reads - questions a frame asks that change no state -
 //! and they are in a file of their own because `session` is at the size limit, not because they are a layer.
 
 use super::AppleSession;
-use crate::arkit::{ArKit, Barcode};
+use crate::arkit::{ArKit, Barcode, Room};
 
 impl AppleSession {
     /// Whether ARKit gave this session a world to put things in, as opposed to one that follows the wearer.
@@ -24,5 +24,23 @@ impl AppleSession {
     /// is a rectangle drawn where the label used to be.
     pub fn barcodes(&self) -> Vec<Barcode> {
         self.arkit.as_ref().map_or_else(Vec::new, ArKit::barcodes)
+    }
+
+    /// Whether room tracking came up, which is a property of the device and not of a frame.
+    pub fn has_rooms(&self) -> bool {
+        self.arkit.as_ref().is_some_and(ArKit::has_rooms)
+    }
+
+    /// Every room ARKit has traced, or an empty list on a device without room tracking.
+    ///
+    /// A copy like [`Self::barcodes`]: a room is re-traced as ARKit learns more about it, and a stale copy
+    /// of a wall that moved is a room drawn where it is not.
+    pub fn rooms(&self) -> Vec<Room> {
+        self.arkit.as_ref().map_or_else(Vec::new, ArKit::rooms)
+    }
+
+    /// The room the wearer is inside, or `None` when ARKit is not tracking one as current.
+    pub fn current_room(&self) -> Option<Room> {
+        self.arkit.as_ref().and_then(ArKit::current_room)
     }
 }

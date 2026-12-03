@@ -88,6 +88,7 @@ mod light;
 mod mesh;
 mod persistence;
 mod plane;
+mod room;
 mod skeleton;
 mod world;
 
@@ -99,10 +100,12 @@ use light::Lights;
 use mesh::collect_mesh;
 use persistence::{Listing, Waiting};
 use plane::collect_plane;
+use room::Rooms;
 pub use world::Device;
 use world::World;
 
 pub use barcode::{Barcode, Symbologies};
+pub use room::Room;
 
 /// Reinterpret a concrete provider as the `ar_data_provider_t` a collection takes.
 ///
@@ -200,6 +203,9 @@ pub struct ArKit {
     /// session runs and never grows afterwards: a configuration names the symbologies to look for, and the
     /// answer is every one the binding knows.
     barcodes: Option<Barcodes>,
+    /// The rooms ARKit has traced, which group the planes and meshes above by the room they are in. Made
+    /// before the session runs like the barcodes, and read on demand rather than pushed.
+    rooms: Option<Rooms>,
     /// What ARKit says this app is allowed to see, which is not the same question as which providers came
     /// up: a wearer who refused the room's permission leaves a provider in place that never answers.
     permissions: Permissions,
@@ -237,7 +243,8 @@ impl ArKit {
             let fidelity = Fidelity::start(&providers);
             let accessories = Accessories::start();
             let barcodes = Barcodes::start(&providers);
-            // None of the eight is the only way there is no session. A device that can see the room or its
+            let rooms = Rooms::start(&providers);
+            // None of the nine is the only way there is no session. A device that can see the room or its
             // light but not track a head still has something to describe, and dropping the session because
             // the two providers this backend happens to need for a pose failed would throw that away too.
             if world.is_none()
@@ -248,6 +255,7 @@ impl ArKit {
                 && fidelity.is_none()
                 && accessories.is_none()
                 && barcodes.is_none()
+                && rooms.is_none()
             {
                 return None;
             }
@@ -268,6 +276,7 @@ impl ArKit {
                 fidelity,
                 accessories,
                 barcodes,
+                rooms,
                 permissions,
                 anchors: HashMap::new(),
                 next_anchor: 0,

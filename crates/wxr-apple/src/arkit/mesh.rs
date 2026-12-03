@@ -55,21 +55,46 @@ unsafe fn mesh_of(anchor: &ar_mesh_anchor_t) -> wxr::Mesh {
         );
         let (_, orientation, position) =
             Mat4::from_cols_array(&transform.0).to_scale_rotation_translation();
-        let geometry = ar_mesh_anchor_t::geometry(anchor);
-        wxr::Mesh {
-            // The anchor's UUID folded to the name the core carries, the same fold `planes` makes: the same
-            // 32 bits for as long as the anchor lives, which is what a stable id has to be.
-            id: u32::from_le_bytes([identifier[0], identifier[1], identifier[2], identifier[3]]),
-            pose: wxr::Pose {
+        read_mesh(
+            &ar_mesh_anchor_t::geometry(anchor),
+            wxr::Pose {
                 position,
                 orientation,
             },
-            vertices: read_vectors(&ar_mesh_geometry_t::vertices(&geometry)),
-            indices: read_indices(&ar_mesh_geometry_t::faces(&geometry)),
-            kind: kind_of(&geometry),
+            // The anchor's UUID folded to the name the core carries, the same fold `planes` makes: the same
+            // 32 bits for as long as the anchor lives, which is what a stable id has to be.
+            u32::from_le_bytes([identifier[0], identifier[1], identifier[2], identifier[3]]),
             // The runtime's own clock, in seconds - the same kind of number the draft's `lastChangedTime` is:
             // when this patch of the room last changed, as the runtime counts time.
-            last_changed: Duration::from_secs_f64(ar_mesh_anchor_t::timestamp(anchor).max(0.0)),
+            Duration::from_secs_f64(ar_mesh_anchor_t::timestamp(anchor).max(0.0)),
+        )
+    }
+}
+
+/// One mesh geometry, placed by `pose`, as the core's [`wxr::Mesh`].
+///
+/// Shared with the room reader, whose geometry is the same structure in the same buffers as a mesh anchor's -
+/// the difference is where it comes from, not how it is read. The id and the clock are the caller's because
+/// a room and a mesh anchor name and timestamp themselves differently.
+///
+/// # Safety
+///
+/// `geometry` must be a live mesh geometry whose buffers outlive the read.
+pub(super) unsafe fn read_mesh(
+    geometry: &ar_mesh_geometry_t,
+    pose: wxr::Pose,
+    id: u32,
+    last_changed: Duration,
+) -> wxr::Mesh {
+    // SAFETY: the caller guarantees the geometry is live.
+    unsafe {
+        wxr::Mesh {
+            id,
+            pose,
+            vertices: read_vectors(&ar_mesh_geometry_t::vertices(geometry)),
+            indices: read_indices(&ar_mesh_geometry_t::faces(geometry)),
+            kind: kind_of(geometry),
+            last_changed,
         }
     }
 }
