@@ -3,9 +3,10 @@
 //! ARKit's fourth tracker of the room, and the one that reads something a person printed rather than a
 //! surface: the plane and scene-reconstruction providers describe the shape of the room, and this one
 //! answers with the barcodes in it - a symbology, the payload, and the anchor a renderer draws over.
-//! Image tracking is the other half of the same idea and is not here: a reference image has to be made from
-//! a pixel buffer or a `CGImage` first, which is a dependency this backend does not otherwise need, while a
-//! barcode configuration is a bitmask and nothing else.
+//! Image tracking is the other half of the same idea, and it is in `image`: a reference image can be made
+//! from a pixel buffer or a `CGImage`, but it does not have to be - a resource group of images the app already
+//! ships is loaded by name, which is the path that module takes - while a barcode configuration is a bitmask
+//! and nothing else.
 //!
 //! **The set of symbologies is every one the binding knows.** A configuration is read when the provider is
 //! made, before the session runs, and the core has no word for asking an app which symbologies it wants - so

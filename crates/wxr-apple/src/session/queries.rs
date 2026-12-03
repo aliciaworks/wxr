@@ -5,7 +5,7 @@
 //! and they are in a file of their own because `session` is at the size limit, not because they are a layer.
 
 use super::AppleSession;
-use crate::arkit::{ArKit, Barcode, Room};
+use crate::arkit::{ArKit, Barcode, Room, TrackedImage};
 
 impl AppleSession {
     /// Whether ARKit gave this session a world to put things in, as opposed to one that follows the wearer.
@@ -24,6 +24,22 @@ impl AppleSession {
     /// is a rectangle drawn where the label used to be.
     pub fn barcodes(&self) -> Vec<Barcode> {
         self.arkit.as_ref().map_or_else(Vec::new, ArKit::barcodes)
+    }
+
+    /// Whether image tracking came up, which is a property of the device and of the app's resource group
+    /// rather than of a frame.
+    pub fn has_image_tracking(&self) -> bool {
+        self.arkit.as_ref().is_some_and(ArKit::has_image_tracking)
+    }
+
+    /// The images ARKit recognises this frame, or an empty list on a session that tracks none.
+    ///
+    /// A copy like [`Self::barcodes`]: the pose moves with the head, and a stale copy of a poster is a model
+    /// drawn where the poster used to be.
+    pub fn tracked_images(&self) -> Vec<TrackedImage> {
+        self.arkit
+            .as_ref()
+            .map_or_else(Vec::new, ArKit::tracked_images)
     }
 
     /// Whether room tracking came up, which is a property of the device and not of a frame.

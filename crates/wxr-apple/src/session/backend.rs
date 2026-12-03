@@ -1,0 +1,89 @@
+//! The backend handle: what the app makes from the layer renderer, and what it hands to a session.
+//!
+//! The layer is made by the app, in Swift, and the renderer it hands to Rust is everything this backend
+//! starts from. This file is the small surface around it - the queue to draw on, the device wgpu adopts, and
+//! the choices that have to be made before a session exists, such as the resource group whose reference
+//! images ARKit should track. The session itself is the module above.
+
+use objc2::rc::Retained;
+use objc2::runtime::ProtocolObject;
+use objc2_compositor_services::cp_layer_renderer_t;
+use objc2_metal::MTLDevice;
+
+use super::AppleSession;
+
+/// The layer renderer, which is everything a session is made from.
+///
+/// The layer is made by the app, in Swift: an immersive space presented with `CompositorLayer` hands the
+/// renderer to a closure, and the closure is where Rust is entered. That is three lines of Swift that
+/// belong to the app rather than a shim this backend needs - there is nothing to translate in them.
+pub struct AppleBackend {
+    renderer: Retained<cp_layer_renderer_t>,
+    /// The resource group whose reference images the session should track, when the app named one.
+    image_group: Option<String>,
+}
+
+impl AppleBackend {
+    pub fn new(renderer: Retained<cp_layer_renderer_t>) -> Self {
+        Self {
+            renderer,
+            image_group: None,
+        }
+    }
+
+    /// Track the reference images in a resource group, by the name the app gave the group.
+    ///
+    /// This is a choice made before the session exists because ARKit's providers are named in the
+    /// configuration the session runs with: a provider added afterwards is not one the session was started
+    /// with. The group is loaded from the main bundle; an app that ships its images in a framework of its
+    /// own needs a call this builder does not make.
+    ///
+    /// A session without this tracks no images, which is the default because there is no group name this
+    /// backend could guess.
+    pub fn with_reference_images(mut self, group: impl Into<String>) -> Self {
+        self.image_group = Some(group.into());
+        self
+    }
+
+    /// The Metal device the layer draws with, which is the device wgpu must be given.
+    ///
+    /// This is the core's device story from the other side, and it is worth naming: the renderer is supposed
+    /// to make the device and tell the session, but on visionOS the compositor owns the device, because the
+    /// textures it hands out belong to one. So the app takes this and makes wgpu adopt it, and what the
+    /// renderer hands to [`connect`](wxr::Backend::connect) is the queue it draws on - which the session
+    /// needs, because presenting is committing a command buffer on that same queue.
+    ///
+    /// Handing it to wgpu is a step this crate cannot take for the app, and what is known about it is worth
+    /// writing down rather than leaving to be rediscovered. wgpu's Metal backend enumerates devices with
+    /// `MTLCopyAllDevices`, so on a device with one - which visionOS is - an ordinary `request_adapter` lands
+    /// on this same device and nothing needs adopting. A caller that wants to be certain has
+    /// `wgpu-hal`'s `metal::Adapter::new(&device)`, which is public, and then
+    /// `Instance::create_adapter_from_hal` - which needs a whole `ExposedAdapter`, and the function that
+    /// builds one properly (`AdapterShared::expose`) is private, so its `AdapterInfo` has to be assembled by
+    /// hand. That field is for reporting; the device is the part that matters, and it is the one being handed
+    /// over here.
+    pub fn device(&self) -> Retained<ProtocolObject<dyn MTLDevice>> {
+        // SAFETY: the layer renderer is live and this crate holds a reference to it.
+        unsafe { objc2_compositor_services::cp_layer_renderer_get_device(&self.renderer) }
+    }
+}
+
+impl wxr::Backend for AppleBackend {
+    /// The renderer's queue. See [`AppleBackend::device`] for why it is not a device.
+    type Device = wgpu::Queue;
+    type Session = AppleSession;
+
+    /// The immersive space's style is the app's choice in its own language, and `set_blend` is how it reaches
+    /// this session afterwards - so there is no mode to ask for here either.
+    fn connect(
+        &self,
+        queue: wgpu::Queue,
+        _mode: wxr::SessionMode,
+    ) -> Result<AppleSession, wxr::Error> {
+        Ok(AppleSession::new(
+            self.renderer.clone(),
+            queue,
+            self.image_group.as_deref(),
+        ))
+    }
+}

@@ -32,8 +32,7 @@ use objc2_compositor_services::{
     cp_layer_renderer_state, cp_layer_renderer_t, cp_time, cp_view, cp_view_texture_map,
 };
 use objc2_metal::{
-    MTLCommandBuffer, MTLCommandQueue, MTLDevice, MTLPixelFormat, MTLRasterizationRateMap,
-    MTLTexture,
+    MTLCommandBuffer, MTLCommandQueue, MTLPixelFormat, MTLRasterizationRateMap, MTLTexture,
 };
 
 use wxr::glam::Mat4;
@@ -41,59 +40,6 @@ use wxr::glam::Mat4;
 use crate::arkit::ArKit;
 use crate::gamecontroller::GameControllers;
 use crate::sys;
-
-/// The layer renderer, which is everything a session is made from.
-///
-/// The layer is made by the app, in Swift: an immersive space presented with `CompositorLayer` hands the
-/// renderer to a closure, and the closure is where Rust is entered. That is three lines of Swift that
-/// belong to the app rather than a shim this backend needs - there is nothing to translate in them.
-pub struct AppleBackend {
-    renderer: Retained<cp_layer_renderer_t>,
-}
-
-impl AppleBackend {
-    pub fn new(renderer: Retained<cp_layer_renderer_t>) -> Self {
-        Self { renderer }
-    }
-
-    /// The Metal device the layer draws with, which is the device wgpu must be given.
-    ///
-    /// This is the core's device story from the other side, and it is worth naming: the renderer is supposed
-    /// to make the device and tell the session, but on visionOS the compositor owns the device, because the
-    /// textures it hands out belong to one. So the app takes this and makes wgpu adopt it, and what the
-    /// renderer hands to [`connect`](wxr::Backend::connect) is the queue it draws on - which the session
-    /// needs, because presenting is committing a command buffer on that same queue.
-    ///
-    /// Handing it to wgpu is a step this crate cannot take for the app, and what is known about it is worth
-    /// writing down rather than leaving to be rediscovered. wgpu's Metal backend enumerates devices with
-    /// `MTLCopyAllDevices`, so on a device with one - which visionOS is - an ordinary `request_adapter` lands
-    /// on this same device and nothing needs adopting. A caller that wants to be certain has
-    /// `wgpu-hal`'s `metal::Adapter::new(&device)`, which is public, and then
-    /// `Instance::create_adapter_from_hal` - which needs a whole `ExposedAdapter`, and the function that
-    /// builds one properly (`AdapterShared::expose`) is private, so its `AdapterInfo` has to be assembled by
-    /// hand. That field is for reporting; the device is the part that matters, and it is the one being handed
-    /// over here.
-    pub fn device(&self) -> Retained<ProtocolObject<dyn MTLDevice>> {
-        // SAFETY: the layer renderer is live and this crate holds a reference to it.
-        unsafe { objc2_compositor_services::cp_layer_renderer_get_device(&self.renderer) }
-    }
-}
-
-impl wxr::Backend for AppleBackend {
-    /// The renderer's queue. See [`AppleBackend::device`] for why it is not a device.
-    type Device = wgpu::Queue;
-    type Session = AppleSession;
-
-    /// The immersive space's style is the app's choice in its own language, and `set_blend` is how it reaches
-    /// this session afterwards - so there is no mode to ask for here either.
-    fn connect(
-        &self,
-        queue: wgpu::Queue,
-        _mode: wxr::SessionMode,
-    ) -> Result<AppleSession, wxr::Error> {
-        Ok(AppleSession::new(self.renderer.clone(), queue))
-    }
-}
 
 /// One of the frame's images: the colour texture, and the depth buffer the compositor gave with it.
 ///
@@ -189,7 +135,11 @@ pub struct AppleSession {
 }
 
 impl AppleSession {
-    fn new(renderer: Retained<cp_layer_renderer_t>, queue: wgpu::Queue) -> Self {
+    fn new(
+        renderer: Retained<cp_layer_renderer_t>,
+        queue: wgpu::Queue,
+        image_group: Option<&str>,
+    ) -> Self {
         // SAFETY: the layer renderer is live, and the configuration is Apple's to hand out - it is the one the
         // app asked for when it made the immersive space.
         let configured = unsafe {
@@ -209,7 +159,7 @@ impl AppleSession {
             depth_in_force: None,
             blend: wxr::Blend::Opaque,
             // Tracking that will not start is a head-locked scene, not a session that failed.
-            arkit: ArKit::new(),
+            arkit: ArKit::new(image_group),
             controllers: GameControllers::new(),
             configured,
             origin: None,
@@ -411,6 +361,7 @@ impl AppleSession {
     }
 }
 
+mod backend;
 mod configuration;
 mod dispatch;
 mod features;
@@ -422,6 +373,7 @@ mod queries;
 mod sources;
 mod spaces;
 
+pub use backend::AppleBackend;
 pub use configuration::{LayerConfiguration, LayerLayout, LayerProperties};
 pub use quality::RenderQuality;
 

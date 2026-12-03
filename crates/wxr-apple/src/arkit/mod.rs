@@ -66,14 +66,12 @@
 //! refused provider stops counting towards [`wxr::Session::features`] once it does.
 
 use std::collections::{HashMap, HashSet};
-use std::ffi::c_void;
 use std::sync::Mutex;
 
 use objc2::rc::Retained;
 use objc2_ar_kit::{
     ar_data_provider_t, ar_data_providers_t, ar_hand_anchor_t, ar_hand_tracking_configuration_t,
-    ar_hand_tracking_provider_t, ar_mesh_anchors_t, ar_plane_anchors_t,
-    ar_plane_detection_configuration_t, ar_plane_detection_provider_t,
+    ar_hand_tracking_provider_t, ar_plane_detection_configuration_t, ar_plane_detection_provider_t,
     ar_scene_reconstruction_configuration_t, ar_scene_reconstruction_provider_t, ar_session_t,
     ar_trackable_anchor_t, ar_world_anchor_t,
 };
@@ -84,10 +82,12 @@ mod authorization;
 mod barcode;
 mod fidelity;
 mod hit;
+mod image;
 mod light;
 mod mesh;
 mod persistence;
 mod plane;
+mod queries;
 mod room;
 mod skeleton;
 mod world;
@@ -96,15 +96,15 @@ use accessory::Accessories;
 use authorization::Permissions;
 use barcode::Barcodes;
 use fidelity::Fidelity;
+use image::Images;
 use light::Lights;
-use mesh::collect_mesh;
 use persistence::{Listing, Waiting};
-use plane::collect_plane;
 use room::Rooms;
 pub use world::Device;
 use world::World;
 
 pub use barcode::{Barcode, Symbologies};
+pub use image::TrackedImage;
 pub use room::Room;
 
 /// Reinterpret a concrete provider as the `ar_data_provider_t` a collection takes.
@@ -206,6 +206,9 @@ pub struct ArKit {
     /// The rooms ARKit has traced, which group the planes and meshes above by the room they are in. Made
     /// before the session runs like the barcodes, and read on demand rather than pushed.
     rooms: Option<Rooms>,
+    /// The reference images ARKit recognises, when the app named the resource group they are shipped in. Made
+    /// before the session runs like the barcodes and the rooms, and read on demand rather than pushed.
+    images: Option<Images>,
     /// What ARKit says this app is allowed to see, which is not the same question as which providers came
     /// up: a wearer who refused the room's permission leaves a provider in place that never answers.
     permissions: Permissions,
@@ -228,7 +231,10 @@ pub struct ArKit {
 
 impl ArKit {
     /// Start a session with the providers this device supports, or `None` if it gave none of them.
-    pub fn new() -> Option<Self> {
+    ///
+    /// `image_group` is the resource group the app's reference images are in, or `None` for a session that
+    /// does not track images. There is no default: a group name is the app's to choose.
+    pub fn new(image_group: Option<&str>) -> Option<Self> {
         // SAFETY: each `new` returns a `Retained` - ARKit's creators are non-null by the header - and the
         // providers are handed to the session, which retains them.
         unsafe {
@@ -244,7 +250,8 @@ impl ArKit {
             let accessories = Accessories::start();
             let barcodes = Barcodes::start(&providers);
             let rooms = Rooms::start(&providers);
-            // None of the nine is the only way there is no session. A device that can see the room or its
+            let images = image_group.and_then(|group| Images::start(&providers, group));
+            // None of the ten is the only way there is no session. A device that can see the room or its
             // light but not track a head still has something to describe, and dropping the session because
             // the two providers this backend happens to need for a pose failed would throw that away too.
             if world.is_none()
@@ -256,6 +263,7 @@ impl ArKit {
                 && accessories.is_none()
                 && barcodes.is_none()
                 && rooms.is_none()
+                && images.is_none()
             {
                 return None;
             }
@@ -277,6 +285,7 @@ impl ArKit {
                 accessories,
                 barcodes,
                 rooms,
+                images,
                 permissions,
                 anchors: HashMap::new(),
                 next_anchor: 0,
@@ -374,111 +383,6 @@ impl ArKit {
     /// would make an app that reads the set once watch it flicker.
     fn permits(&self, feature: wxr::Features) -> bool {
         self.authorization(feature) != wxr::Authorization::Denied
-    }
-
-    /// Whether a plane provider came up and the room's permission was not refused, which is what `features`
-    /// asks.
-    pub fn has_planes(&self) -> bool {
-        self.planes.is_some() && self.permits(wxr::Features::PLANES)
-    }
-
-    /// The surfaces ARKit is tracking, which is where `planes` gets them.
-    ///
-    /// A copy and not a cache: the anchors are read fresh each call, because a plane is re-tracked as ARKit
-    /// learns more about the room and a stale copy is the one thing the core's `Plane` is meant not to be.
-    pub fn planes(&self) -> Vec<wxr::Plane> {
-        let Some(planes) = &self.planes else {
-            return Vec::new();
-        };
-        // SAFETY: the provider is live, and the enumerator only reads the anchors it is handed.
-        unsafe {
-            let anchors = ar_plane_detection_provider_t::all_plane_anchors(&planes.provider);
-            let mut out = Vec::new();
-            let context = std::ptr::from_mut(&mut out).cast::<c_void>();
-            ar_plane_anchors_t::enumerate_anchors_f(&anchors, context, collect_plane);
-            out
-        }
-    }
-
-    /// Whether scene reconstruction came up and the room's permission was not refused, which is what
-    /// `features` asks and what `meshes` answers with.
-    pub fn has_meshes(&self) -> bool {
-        self.meshes.is_some() && self.permits(wxr::Features::MESH)
-    }
-
-    /// The room's triangles, which is where `meshes` gets them.
-    ///
-    /// A copy and not a cache, for the same reason `planes` is one: ARKit re-traces a room as it learns more
-    /// about it, and a stale copy of a wall that moved is the one thing a mesh is meant not to be.
-    pub fn meshes(&self) -> Vec<wxr::Mesh> {
-        let Some(meshes) = &self.meshes else {
-            return Vec::new();
-        };
-        // SAFETY: the provider is live, and the enumerator only reads the anchors it is handed.
-        unsafe {
-            let anchors = ar_scene_reconstruction_provider_t::all_mesh_anchors(&meshes.provider);
-            let mut out = Vec::new();
-            let context = std::ptr::from_mut(&mut out).cast::<c_void>();
-            ar_mesh_anchors_t::enumerate_anchors_f(&anchors, context, collect_mesh);
-            out
-        }
-    }
-
-    /// Whether the room's light can be estimated: the provider is up, its permission was not refused, and
-    /// it is not a promise of a photograph - a room ARKit cannot see well enough to light answers with no
-    /// intensity and zero harmonics.
-    pub fn has_light(&self) -> bool {
-        self.lights.is_some() && self.permits(wxr::Features::LIGHT_ESTIMATION)
-    }
-
-    /// What the room's light is, or `None` for the frames before ARKit has seen a lit one.
-    ///
-    /// A copy, like every other read here, and the cheapest thing in this file to call: the projection
-    /// happened on ARKit's queue when the photograph arrived, and all this does is take a lock.
-    pub fn light(&self) -> Option<wxr::LightEstimate> {
-        self.lights.as_ref()?.estimate()
-    }
-
-    /// Where the probe that produced that estimate is, in ARKit's world, or `None` when there is no estimate.
-    ///
-    /// The space the light is in, and not an extra reading: [`ArKit::light`] and this are two halves of one
-    /// photograph, so a session that has one has the other. A caller turns the direction with it, which is
-    /// what makes a directional light usable in a scene ARKit's world origin is not the frame of.
-    pub fn light_probe_pose(&self) -> Option<wxr::Pose> {
-        self.lights.as_ref()?.probe_pose()
-    }
-
-    /// Whether the provider for device fit came up, which is what `features` asks and what `device_fit`
-    /// answers.
-    ///
-    /// No permission is consulted, and this is the one bit here that is not: the provider has a required
-    /// authorization type of its own, but asking for it is another visionOS 27 call that a system without
-    /// the provider would not survive - and a refused provider reports nothing, which the core's `Unknown`
-    /// already means.
-    pub fn has_device_fit(&self) -> bool {
-        self.fidelity.is_some()
-    }
-
-    /// Where the wearer's eyes sit in the display's range, or `Unknown` for a system that cannot say.
-    pub fn device_fit(&self) -> wxr::DeviceFit {
-        self.fidelity
-            .as_ref()
-            .map_or(wxr::DeviceFit::Unknown, Fidelity::fit)
-    }
-
-    /// Whether barcode detection came up, which is a question about the device rather than about a frame:
-    /// the provider is made once and stays.
-    pub fn has_barcodes(&self) -> bool {
-        self.barcodes.is_some()
-    }
-
-    /// The barcodes ARKit can see, read fresh each call.
-    ///
-    /// A copy like [`planes`](ArKit::planes) and [`meshes`](ArKit::meshes), but from a set this backend keeps
-    /// rather than a provider it asks: barcode detection pushes its anchors through an update handler and has
-    /// no "all anchors" call, so the handler is where the set comes from and this is the frame's copy of it.
-    pub fn barcodes(&self) -> Vec<Barcode> {
-        self.barcodes.as_ref().map_or_else(Vec::new, Barcodes::all)
     }
 }
 
