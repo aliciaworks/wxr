@@ -27,6 +27,11 @@
 //! frame replaces an older one that was never read, and the replacement releases the older buffer - a frame
 //! the app did not look at is one this backend does not keep.
 //!
+//! **One sample is the frame's own.** ARKit marks a primary sample, the one the frame's pose belongs to, and
+//! [`CameraFrame::primary`] finds it by asking ARKit whether each enumerated sample is that one rather than
+//! guessing a side. An app that wants the picture the pose is for, and not merely the left one, reads it
+//! there.
+//!
 //! **The parameters are per sample, because exposure is per camera.** Capture time, mid-exposure time,
 //! exposure duration, colour temperature and which camera it was all come from
 //! `ar_camera_frame_sample_get_camera_frame_parameters`; the sample is the unit, not the frame.
@@ -85,12 +90,26 @@ pub struct CameraSample {
     pub intrinsics: Mat3,
     /// The camera's extrinsics: the 4x4 transform Apple reports beside the intrinsics, in ARKit's world.
     pub extrinsics: Mat4,
+    /// Whether this is the sample the frame's pose belongs to - ARKit's primary sample, exactly one per
+    /// frame.
+    pub primary: bool,
 }
 
 /// One frame: every camera sample ARKit delivered together.
 pub struct CameraFrame {
     /// The samples in the order ARKit enumerated them, usually one per camera.
     pub samples: Vec<CameraSample>,
+}
+
+impl CameraFrame {
+    /// The sample the frame's pose belongs to, which ARKit calls the primary one.
+    ///
+    /// `None` only if ARKit answered with a primary sample that is not among the ones it enumerated - the
+    /// two lists are the same frame, so that should not happen, and an answer of `None` is still better than
+    /// picking a camera by position and calling it primary.
+    pub fn primary(&self) -> Option<&CameraSample> {
+        self.samples.iter().find(|sample| sample.primary)
+    }
 }
 
 /// The camera: the provider, the format it was set up with, and the newest frame that was not read.
@@ -128,6 +147,7 @@ struct RawSample {
     color_temperature: u32,
     intrinsics: Mat3,
     extrinsics: Mat4,
+    primary: bool,
 }
 
 impl Camera {
@@ -212,7 +232,7 @@ impl RawSample {
     /// # Safety
     ///
     /// `sample` must be live.
-    unsafe fn of(sample: &ar_camera_frame_sample_t) -> Self {
+    unsafe fn of(sample: &ar_camera_frame_sample_t, primary: bool) -> Self {
         // SAFETY: the sample is live, and the parameters and pixel buffer are owned by it for the call.
         unsafe {
             let parameters = ar_camera_frame_sample_t::camera_frame_parameters(sample);
@@ -240,6 +260,7 @@ impl RawSample {
                 extrinsics: Mat4::from_cols_array(
                     &sys::ar_camera_frame_parameters_get_extrinsics(parameters_ptr).0,
                 ),
+                primary,
             }
         }
     }
@@ -269,6 +290,7 @@ impl RawSample {
             color_temperature: this.color_temperature,
             intrinsics: this.intrinsics,
             extrinsics: this.extrinsics,
+            primary: this.primary,
         }
     }
 }
@@ -323,32 +345,55 @@ unsafe extern "C-unwind" fn updated(context: *mut c_void, frame: &ar_camera_fram
 ///
 /// `frame` must be live.
 unsafe fn read(frame: &ar_camera_frame_t) -> Snapshot {
-    // SAFETY: the frame is live, and the collection it answers with is `+1` and owned by `samples` until
-    // this function returns.
+    // SAFETY: the frame is live, and the two collections it answers with are `+1` and owned by `samples`
+    // and `primary` until this function returns.
     unsafe {
         let samples = ar_camera_frame_t::frame_samples(frame);
-        let mut out = Vec::with_capacity(ar_camera_frame_samples_t::count(&samples));
+        let primary = ar_camera_frame_t::primary_frame_sample(frame);
+        let mut state = Collecting {
+            samples: Vec::with_capacity(ar_camera_frame_samples_t::count(&samples)),
+            // The primary outlives the enumeration through this binding, so a raw pointer is enough.
+            primary: Retained::as_ptr(&primary),
+        };
         ar_camera_frame_samples_t::enumerate_frame_samples_f(
             &samples,
-            std::ptr::from_mut(&mut out).cast::<c_void>(),
+            std::ptr::from_mut(&mut state).cast::<c_void>(),
             collect,
         );
-        Snapshot { samples: out }
+        Snapshot {
+            samples: state.samples,
+        }
     }
+}
+
+/// The vector an enumeration fills, and the primary sample every one of them is compared against.
+struct Collecting {
+    samples: Vec<RawSample>,
+    /// Borrowed from the `+1` the caller of `read` holds for the length of the enumeration.
+    primary: *const ar_camera_frame_sample_t,
 }
 
 /// ARKit's sample enumerator: copy one sample's answer into the vector the call made.
 ///
 /// # Safety
 ///
-/// Called by ARKit with the context of the `Vec` the enumeration is filling, and a live sample.
+/// Called by ARKit with the context of the `Collecting` the enumeration is filling, and a live sample.
 unsafe extern "C-unwind" fn collect(
     context: *mut c_void,
     sample: &ar_camera_frame_sample_t,
 ) -> bool {
-    // SAFETY: the context is the vector the enumeration was given for this call.
-    let out = unsafe { &mut *context.cast::<Vec<RawSample>>() };
-    // SAFETY: the sample is live for the call, and `RawSample::of` copies everything out of it.
-    out.push(unsafe { RawSample::of(sample) });
+    // SAFETY: the context is the `Collecting` the enumeration was given for this call.
+    let state = unsafe { &mut *context.cast::<Collecting>() };
+    // SAFETY: the primary is the live `+1` the caller of `read` holds, and the sample is live for the call.
+    let primary = unsafe {
+        ar_camera_frame_sample_t::is_equal_to_camera_frame_sample(
+            Some(&*state.primary),
+            Some(sample),
+        )
+    };
+    // SAFETY: as above, and `RawSample::of` copies everything out of the sample.
+    state
+        .samples
+        .push(unsafe { RawSample::of(sample, primary) });
     true
 }
