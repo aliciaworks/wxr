@@ -144,3 +144,13 @@ void wxr_ar_accessory_anchor_get_anchor_from_location_transform_with_correction(
 const char *wxr_ar_accessory_get_name(ar_accessory_t accessory) {
     return ar_accessory_get_name(accessory);
 }
+
+// Writes a barcode's physical size in metres into `out`: width first, then height, then the depth of the
+// surface it is printed on.
+//
+// Three floats and not `sizeof(simd_float3)`, for the same reason as the accessory velocities above: the
+// SIMD type is sixteen bytes wide with a fourth lane that is padding.
+void wxr_ar_barcode_anchor_get_extent(ar_barcode_anchor_t anchor, float out[3]) {
+    simd_float3 extent = ar_barcode_anchor_get_extent(anchor);
+    memcpy(out, &extent, 3 * sizeof(float));
+}

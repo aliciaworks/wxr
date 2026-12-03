@@ -81,6 +81,7 @@ use objc2_ar_kit::{
 pub(crate) mod accessory;
 mod anchor;
 mod authorization;
+mod barcode;
 mod fidelity;
 mod hit;
 mod light;
@@ -92,6 +93,7 @@ mod world;
 
 use accessory::Accessories;
 use authorization::Permissions;
+use barcode::Barcodes;
 use fidelity::Fidelity;
 use light::Lights;
 use mesh::collect_mesh;
@@ -99,6 +101,8 @@ use persistence::{Listing, Waiting};
 use plane::collect_plane;
 pub use world::Device;
 use world::World;
+
+pub use barcode::{Barcode, Symbologies};
 
 /// Reinterpret a concrete provider as the `ar_data_provider_t` a collection takes.
 ///
@@ -192,6 +196,10 @@ pub struct ArKit {
     /// Where the controllers are. Unlike every other provider this one is made once a controller has
     /// loaded, because its configuration names the accessories it tracks.
     accessories: Option<Accessories>,
+    /// What the room's barcodes say and where they are. Unlike the accessories this one is made before the
+    /// session runs and never grows afterwards: a configuration names the symbologies to look for, and the
+    /// answer is every one the binding knows.
+    barcodes: Option<Barcodes>,
     /// What ARKit says this app is allowed to see, which is not the same question as which providers came
     /// up: a wearer who refused the room's permission leaves a provider in place that never answers.
     permissions: Permissions,
@@ -228,7 +236,8 @@ impl ArKit {
             let lights = Lights::start(&providers);
             let fidelity = Fidelity::start(&providers);
             let accessories = Accessories::start();
-            // None of the seven is the only way there is no session. A device that can see the room or its
+            let barcodes = Barcodes::start(&providers);
+            // None of the eight is the only way there is no session. A device that can see the room or its
             // light but not track a head still has something to describe, and dropping the session because
             // the two providers this backend happens to need for a pose failed would throw that away too.
             if world.is_none()
@@ -238,6 +247,7 @@ impl ArKit {
                 && lights.is_none()
                 && fidelity.is_none()
                 && accessories.is_none()
+                && barcodes.is_none()
             {
                 return None;
             }
@@ -257,6 +267,7 @@ impl ArKit {
                 lights,
                 fidelity,
                 accessories,
+                barcodes,
                 permissions,
                 anchors: HashMap::new(),
                 next_anchor: 0,
@@ -444,6 +455,21 @@ impl ArKit {
         self.fidelity
             .as_ref()
             .map_or(wxr::DeviceFit::Unknown, Fidelity::fit)
+    }
+
+    /// Whether barcode detection came up, which is a question about the device rather than about a frame:
+    /// the provider is made once and stays.
+    pub fn has_barcodes(&self) -> bool {
+        self.barcodes.is_some()
+    }
+
+    /// The barcodes ARKit can see, read fresh each call.
+    ///
+    /// A copy like [`planes`](ArKit::planes) and [`meshes`](ArKit::meshes), but from a set this backend keeps
+    /// rather than a provider it asks: barcode detection pushes its anchors through an update handler and has
+    /// no "all anchors" call, so the handler is where the set comes from and this is the frame's copy of it.
+    pub fn barcodes(&self) -> Vec<Barcode> {
+        self.barcodes.as_ref().map_or_else(Vec::new, Barcodes::all)
     }
 }
 

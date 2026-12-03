@@ -251,11 +251,6 @@ impl AppleSession {
         Ok(())
     }
 
-    /// Whether ARKit gave this session a world to put things in, as opposed to one that follows the wearer.
-    pub fn is_world_tracked(&self) -> bool {
-        self.arkit.as_ref().is_some_and(ArKit::is_world_tracked)
-    }
-
     /// The depth convention a pass drawn into this session's images has to use.
     ///
     /// Reverse-Z, because that is the only depth a `CompositorServices` drawable accepts - it is what the
@@ -423,6 +418,7 @@ mod frame;
 mod hits;
 mod model;
 mod quality;
+mod queries;
 mod sources;
 mod spaces;
 
