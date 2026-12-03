@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use openxr as xr;
 
+mod aim;
 mod anchors;
 mod color;
 mod debug;
@@ -35,6 +36,7 @@ use visibility::VisibilityMasks;
 
 pub(crate) use state::{HapticExtensions, InputExtensions, LayerExtensions, SpatialExtensions};
 
+pub use aim::{HandAim, Pinching};
 pub use color::ColorSpace;
 pub(crate) use color::native_color_space;
 pub use depth::EnvironmentDepthImage;

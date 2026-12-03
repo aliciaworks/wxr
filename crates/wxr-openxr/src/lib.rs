@@ -56,6 +56,12 @@
 //! about the hands. A runtime without the extension, or one whose system has no keyboard to track, is
 //! `Unsupported`; a runtime with it and nothing being typed on is `None`.
 //!
+//! **A hand has an aim as well as joints.** `XR_FB_hand_tracking_aim` writes an aim pose, the per-finger
+//! pinch flags and the four strengths into a structure chained onto the hand joints' own locate call - so
+//! `OpenXrSession::hand_aims` makes that call itself and reads the answer. It is inherent for the reason
+//! `eye_gazes` is: WebXR has a joint space per finger and no aim, and visionOS reports joints and no discrete
+//! pinch, so a core type would be one two backends could never fill.
+//!
 //! **The eyes have two extensions here, and both are reached.** `XR_EXT_eye_gaze_interaction` is one
 //! combined ray - the shape WebXR has, and the core's `InputSource` with `TargetRayMode::Gaze`, in
 //! `input/gaze.rs`. `XR_FB_eye_tracking_social` is a pose, a confidence and a validity per eye, which no
@@ -122,9 +128,9 @@ mod session;
 pub use error::Error;
 pub use import::{Images, SwapchainImage};
 pub use session::{
-    ColorSpace, EnvironmentDepthImage, EyeGaze, Keyboard, Metric, MetricUnit, MetricValue,
-    OpenXrSession, PerformanceDomain, PerformanceLevel, RenderModel, ThermalLevel, ThermalTrend,
-    UserPresence,
+    ColorSpace, EnvironmentDepthImage, EyeGaze, HandAim, Keyboard, Metric, MetricUnit, MetricValue,
+    OpenXrSession, PerformanceDomain, PerformanceLevel, Pinching, RenderModel, ThermalLevel,
+    ThermalTrend, UserPresence,
 };
 pub(crate) use session::{HapticExtensions, InputExtensions, LayerExtensions, SpatialExtensions};
 

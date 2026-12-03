@@ -48,6 +48,10 @@ pub(crate) fn requested(supported: &xr::ExtensionSet) -> Requested {
     // Hand tracking is asked for the same way: a session with no skeleton is a session, and an instance the
     // runtime refuses is not.
     extensions.ext_hand_tracking = supported.ext_hand_tracking;
+    // A hand's aim is a structure chained into the joint locations above, so it is only ever enabled beside
+    // hand tracking: a runtime that lists it without the tracker has nowhere to write it, and the pair is
+    // asked for together. A runtime without it is a hand with joints and no aim, which the method reports.
+    extensions.fb_hand_tracking_aim = supported.fb_hand_tracking_aim && supported.ext_hand_tracking;
     // The two hand-interaction profiles, which are a second story about hands: tracking is where the
     // fingers are, and these are how a pinch and a grasp become a button. Each profile belongs to its own
     // extension and is only a path the runtime knows while that extension is enabled, so the two are
@@ -192,6 +196,8 @@ mod tests {
         supported.ext_user_presence = true;
         supported.meta_recommended_layer_resolution = true;
         supported.fb_keyboard_tracking = true;
+        supported.ext_hand_tracking = true;
+        supported.fb_hand_tracking_aim = true;
         let requested = requested(&supported);
         assert!(requested.extensions.meta_simultaneous_hands_and_controllers);
         assert!(requested.extensions.ext_debug_utils);
@@ -199,5 +205,6 @@ mod tests {
         assert!(requested.extensions.ext_user_presence);
         assert!(requested.extensions.meta_recommended_layer_resolution);
         assert!(requested.extensions.fb_keyboard_tracking);
+        assert!(requested.extensions.fb_hand_tracking_aim);
     }
 }

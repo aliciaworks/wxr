@@ -456,6 +456,19 @@ impl Hands {
         self.hands.iter().any(|hand| hand.tracker.is_some())
     }
 
+    /// Every hand with a tracker, as which hand it is and the tracker itself.
+    ///
+    /// For a caller that has to make its own `xrLocateHandJointsEXT` call - the aim state is a structure
+    /// chained into the locations, which the crate's safe wrapper has no room for - so the raw tracker and
+    /// the hand it belongs to are the two things that call needs from here.
+    pub(super) fn trackers(
+        &self,
+    ) -> impl Iterator<Item = (wxr::Handedness, &xr::HandTracker)> + '_ {
+        self.hands
+            .iter()
+            .filter_map(|hand| Some((hand.handedness, hand.tracker.as_ref()?)))
+    }
+
     /// A press or a squeeze the last frame made an edge of, oldest first.
     ///
     /// Read from here rather than returned by `read`, because a frame's snapshot and a session's events are two
