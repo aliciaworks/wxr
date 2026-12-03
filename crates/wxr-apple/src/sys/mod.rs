@@ -52,6 +52,23 @@ use objc2_compositor_services::{cp_axis_direction_convention, cp_drawable_t, cp_
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Float4x4(pub [f32; 16]);
 
+/// `simd_float3x3`: three columns of three floats in a sixteen-byte lane, sixteen-byte aligned.
+///
+/// The fourth lane of each column is padding, so this is twelve floats rather than nine - the same reason
+/// `simd_float3` crosses the shim as three and not four. `Float3x3::columns` drops the padding for a
+/// `Mat3`.
+#[repr(C, align(16))]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Float3x3(pub [f32; 12]);
+
+impl Float3x3 {
+    /// The nine values a `Mat3` takes, with each column's padding lane removed.
+    pub fn columns(self) -> [f32; 9] {
+        let c = self.0;
+        [c[0], c[1], c[2], c[4], c[5], c[6], c[8], c[9], c[10]]
+    }
+}
+
 /// `simd_float2`: two floats, eight-byte aligned.
 #[repr(C, align(8))]
 #[derive(Clone, Copy, Debug, PartialEq)]

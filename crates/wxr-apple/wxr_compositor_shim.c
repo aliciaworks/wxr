@@ -154,3 +154,20 @@ void wxr_ar_barcode_anchor_get_extent(ar_barcode_anchor_t anchor, float out[3]) 
     simd_float3 extent = ar_barcode_anchor_get_extent(anchor);
     memcpy(out, &extent, 3 * sizeof(float));
 }
+
+// Writes a camera frame's intrinsics into `out`.
+//
+// Twelve floats, not nine: `simd_float3x3` stores each three-float column in a four-float lane, so the
+// padding is part of the value the caller must leave room for.
+void wxr_ar_camera_frame_parameters_get_intrinsics(
+    ar_camera_frame_parameters_t parameters, float out[12]) {
+    simd_float3x3 intrinsics = ar_camera_frame_parameters_get_intrinsics(parameters);
+    memcpy(out, &intrinsics, sizeof(intrinsics));
+}
+
+// Writes a camera frame's extrinsics into `out`.
+void wxr_ar_camera_frame_parameters_get_extrinsics(
+    ar_camera_frame_parameters_t parameters, float out[16]) {
+    simd_float4x4 extrinsics = ar_camera_frame_parameters_get_extrinsics(parameters);
+    memcpy(out, &extrinsics, sizeof(extrinsics));
+}

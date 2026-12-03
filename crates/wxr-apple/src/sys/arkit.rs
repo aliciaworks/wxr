@@ -6,7 +6,7 @@
 
 use std::ffi::c_void;
 
-use super::{ArWorldAnchor, Float4x4};
+use super::{ArWorldAnchor, Float3x3, Float4x4};
 
 // The shim's ARKit half, declared once here rather than in the parent module's block.
 unsafe extern "C" {
@@ -57,6 +57,10 @@ unsafe extern "C" {
     fn wxr_ar_accessory_get_name(accessory: *const c_void) -> *const std::ffi::c_char;
     /// Writes a barcode's physical size into `out`, width first.
     fn wxr_ar_barcode_anchor_get_extent(anchor: *const c_void, out: *mut f32);
+    /// Writes a camera frame's intrinsics into `out`, columns padded to four floats.
+    fn wxr_ar_camera_frame_parameters_get_intrinsics(parameters: *const c_void, out: *mut f32);
+    /// Writes a camera frame's extrinsics into `out`.
+    fn wxr_ar_camera_frame_parameters_get_extrinsics(parameters: *const c_void, out: *mut f32);
 }
 
 /// The transform from an anchor's space to the origin's - for a device anchor, where the head is in the
@@ -317,4 +321,30 @@ pub unsafe fn ar_barcode_anchor_get_extent(anchor: *const c_void) -> [f32; 3] {
     // SAFETY: the caller's contract is the shim's, and `out` is three contiguous `f32`s.
     unsafe { wxr_ar_barcode_anchor_get_extent(anchor, out.as_mut_ptr()) };
     out
+}
+
+/// A camera frame's intrinsics: the pixel-space matrix that maps a point in front of the lens onto the
+/// image, with the focal lengths on the diagonal and the principal point in the last column.
+///
+/// # Safety
+///
+/// `parameters` must be a live `ar_camera_frame_parameters_t` from the generated crate.
+pub unsafe fn ar_camera_frame_parameters_get_intrinsics(parameters: *const c_void) -> Float3x3 {
+    let mut out = [0.0f32; 12];
+    // SAFETY: the caller's contract is the shim's, and `out` is twelve contiguous `f32`s - the size the
+    // padded `simd_float3x3` writes.
+    unsafe { wxr_ar_camera_frame_parameters_get_intrinsics(parameters, out.as_mut_ptr()) };
+    Float3x3(out)
+}
+
+/// A camera frame's extrinsics: the transform Apple reports beside the intrinsics, in ARKit's world.
+///
+/// # Safety
+///
+/// `parameters` must be a live `ar_camera_frame_parameters_t` from the generated crate.
+pub unsafe fn ar_camera_frame_parameters_get_extrinsics(parameters: *const c_void) -> Float4x4 {
+    let mut out = [0.0f32; 16];
+    // SAFETY: the caller's contract is the shim's, and `out` is sixteen contiguous `f32`s.
+    unsafe { wxr_ar_camera_frame_parameters_get_extrinsics(parameters, out.as_mut_ptr()) };
+    Float4x4(out)
 }

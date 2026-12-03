@@ -24,6 +24,12 @@
 //! **The parameters are per sample, because exposure is per camera.** Capture time, mid-exposure time,
 //! exposure duration, colour temperature and which camera it was all come from
 //! `ar_camera_frame_sample_get_camera_frame_parameters`; the sample is the unit, not the frame.
+//!
+//! **The intrinsics and extrinsics cross the shim, not the generated binding.** Both are `simd` values
+//! returned by value, which `objc2`'s translator cannot express - the same reason every transform in the
+//! backend goes through `crate::sys`. The intrinsics are a `simd_float3x3` whose columns are padded to four
+//! floats, so the shim writes twelve and `Float3x3::columns` drops the padding; the extrinsics are the
+//! usual 4x4. Without them a `CVPixelBuffer` is a picture, and with them it is a measurement.
 
 use std::ffi::c_void;
 use std::ptr::NonNull;
@@ -38,8 +44,10 @@ use objc2_ar_kit::{
 };
 use objc2_core_foundation::CFRetained;
 use objc2_core_video::CVPixelBuffer;
+use wxr::glam::{Mat3, Mat4};
 
 use super::as_data_provider;
+use crate::sys;
 
 /// Which camera produced a sample.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,6 +79,10 @@ pub struct CameraSample {
     pub exposure_duration: f64,
     /// The white balance's correlated colour temperature, in kelvin.
     pub color_temperature: u32,
+    /// The camera's intrinsics: focal lengths and principal point, in pixels.
+    pub intrinsics: Mat3,
+    /// The camera's extrinsics: the 4x4 transform Apple reports beside the intrinsics, in ARKit's world.
+    pub extrinsics: Mat4,
 }
 
 /// One frame: every camera sample ARKit delivered together.
@@ -110,6 +122,8 @@ struct RawSample {
     mid_exposure_timestamp: f64,
     exposure_duration: f64,
     color_temperature: u32,
+    intrinsics: Mat3,
+    extrinsics: Mat4,
 }
 
 impl Camera {
@@ -191,6 +205,7 @@ impl RawSample {
         // SAFETY: the sample is live, and the parameters and pixel buffer are owned by it for the call.
         unsafe {
             let parameters = ar_camera_frame_sample_t::camera_frame_parameters(sample);
+            let parameters_ptr = Retained::as_ptr(&parameters).cast::<c_void>();
             let buffer = ar_camera_frame_sample_t::pixel_buffer(sample);
             let width = buffer.width();
             let height = buffer.height();
@@ -208,6 +223,12 @@ impl RawSample {
                 ),
                 exposure_duration: ar_camera_frame_parameters_t::exposure_duration(&parameters),
                 color_temperature: ar_camera_frame_parameters_t::color_temperature(&parameters),
+                intrinsics: Mat3::from_cols_array(
+                    &sys::ar_camera_frame_parameters_get_intrinsics(parameters_ptr).columns(),
+                ),
+                extrinsics: Mat4::from_cols_array(
+                    &sys::ar_camera_frame_parameters_get_extrinsics(parameters_ptr).0,
+                ),
             }
         }
     }
@@ -235,6 +256,8 @@ impl RawSample {
             mid_exposure_timestamp: this.mid_exposure_timestamp,
             exposure_duration: this.exposure_duration,
             color_temperature: this.color_temperature,
+            intrinsics: this.intrinsics,
+            extrinsics: this.extrinsics,
         }
     }
 }
