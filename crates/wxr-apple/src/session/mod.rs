@@ -426,7 +426,7 @@ mod quality;
 mod sources;
 mod spaces;
 
-pub use configuration::{LayerConfiguration, LayerLayout};
+pub use configuration::{LayerConfiguration, LayerLayout, LayerProperties};
 pub use quality::RenderQuality;
 
 /// A Metal pixel format in the core's terms.

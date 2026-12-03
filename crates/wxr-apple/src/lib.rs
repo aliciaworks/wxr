@@ -96,4 +96,6 @@ pub use compositor::Compositor;
 pub use entry::run;
 pub use import::Images;
 pub use metalfx::SpatialScaler;
-pub use session::{AppleBackend, AppleSession, LayerConfiguration, LayerLayout, RenderQuality};
+pub use session::{
+    AppleBackend, AppleSession, LayerConfiguration, LayerLayout, LayerProperties, RenderQuality,
+};

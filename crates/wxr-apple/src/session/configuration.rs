@@ -1,4 +1,4 @@
-//! What the layer was configured to hand out, read back from its configuration.
+//! What the layer will hand out, read back from its configuration and its properties.
 //!
 //! A layer is made in Swift, with a configuration the app writes before this session exists: the pixel
 //! formats of the textures the compositor will make, whether those textures are one per eye or one array,
@@ -23,7 +23,11 @@ use objc2_compositor_services::{
     cp_layer_renderer_configuration_get_layout,
     cp_layer_renderer_configuration_get_tracking_areas_format,
     cp_layer_renderer_configuration_get_tracking_areas_usage, cp_layer_renderer_get_configuration,
-    cp_layer_renderer_layout,
+    cp_layer_renderer_get_properties, cp_layer_renderer_layout,
+    cp_layer_renderer_properties_get_texture_topology,
+    cp_layer_renderer_properties_get_texture_topology_count,
+    cp_layer_renderer_properties_get_tracking_areas_max_value,
+    cp_layer_renderer_properties_get_view_count, cp_texture_topology,
 };
 use objc2_metal::{MTLPixelFormat, MTLTextureUsage};
 
@@ -80,6 +84,25 @@ pub struct LayerConfiguration {
     pub flipped_rate_maps: bool,
 }
 
+/// What the layer will hand out, which its configuration decides and its properties answer.
+///
+/// A configuration is a request and a property is what came of it: the same layer, asked what it will
+/// actually make. A renderer that builds its pipelines before the first drawable arrives needs the view
+/// count and how many array slices each texture has, because those decide the attachment and the shader
+/// that reads it - and the frame cannot be asked before there is one.
+#[derive(Clone, PartialEq, Debug)]
+pub struct LayerProperties {
+    /// How many views each drawable has, which is the number of eyes unless the layer was made otherwise.
+    pub view_count: usize,
+    /// The array length of each texture the compositor makes, in the order the drawables index them.
+    ///
+    /// One for a plain 2D texture and more for an array, which is what a layered layout hands out: the
+    /// length is how many slices a drawable carries, and it is the texture's and not the view count's.
+    pub textures: Vec<u64>,
+    /// The largest tracking-area render value, zero when the layer has no tracking areas.
+    pub tracking_areas_max_value: u16,
+}
+
 impl AppleSession {
     /// The configuration the layer was made with, read back from the layer.
     ///
@@ -118,6 +141,32 @@ impl AppleSession {
                     cp_layer_renderer_configuration_get_generate_flipped_rasterization_rate_maps(
                         &configuration,
                     ),
+            }
+        }
+    }
+
+    /// What the layer will hand out, read from the properties it derives from its configuration.
+    ///
+    /// The properties are a value of their own rather than a query per call: the layer makes one when it is
+    /// configured, and every question below is asked of that one.
+    pub fn layer_properties(&self) -> LayerProperties {
+        // SAFETY: the layer renderer is live for as long as this session is, the properties are Apple's
+        // to hand out for a layer that exists, and each topology is live for as long as the properties.
+        unsafe {
+            let properties = cp_layer_renderer_get_properties(&self.renderer);
+            let count = cp_layer_renderer_properties_get_texture_topology_count(&properties);
+            let mut textures = Vec::with_capacity(count);
+            for index in 0..count {
+                let topology =
+                    cp_layer_renderer_properties_get_texture_topology(&properties, index);
+                textures.push(cp_texture_topology::array_length(topology));
+            }
+            LayerProperties {
+                view_count: cp_layer_renderer_properties_get_view_count(&properties),
+                textures,
+                tracking_areas_max_value: cp_layer_renderer_properties_get_tracking_areas_max_value(
+                    &properties,
+                ),
             }
         }
     }
