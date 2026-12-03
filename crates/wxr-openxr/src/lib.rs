@@ -49,6 +49,13 @@
 //! capability is an inherent method on the session rather than a core type: `OpenXrSession::render_model` is
 //! where they come from, and a runtime without the extension is `Unsupported`.
 //!
+//! **The keyboard can be placed too.** `XR_FB_keyboard_tracking` says whether a physical keyboard is being
+//! tracked, its size and which kind it is, and makes a space for it - so a scene can draw the keyboard where
+//! the wearer's hands are typing rather than where a guess put it. `OpenXrSession::keyboard` is inherent for
+//! the same reason `render_model` is: a keyboard is a fact about the device, and the core's `InputSource` is
+//! about the hands. A runtime without the extension, or one whose system has no keyboard to track, is
+//! `Unsupported`; a runtime with it and nothing being typed on is `None`.
+//!
 //! **The eyes have two extensions here, and both are reached.** `XR_EXT_eye_gaze_interaction` is one
 //! combined ray - the shape WebXR has, and the core's `InputSource` with `TargetRayMode::Gaze`, in
 //! `input/gaze.rs`. `XR_FB_eye_tracking_social` is a pose, a confidence and a validity per eye, which no
@@ -115,8 +122,9 @@ mod session;
 pub use error::Error;
 pub use import::{Images, SwapchainImage};
 pub use session::{
-    ColorSpace, EnvironmentDepthImage, EyeGaze, Metric, MetricUnit, MetricValue, OpenXrSession,
-    PerformanceDomain, PerformanceLevel, RenderModel, ThermalLevel, ThermalTrend, UserPresence,
+    ColorSpace, EnvironmentDepthImage, EyeGaze, Keyboard, Metric, MetricUnit, MetricValue,
+    OpenXrSession, PerformanceDomain, PerformanceLevel, RenderModel, ThermalLevel, ThermalTrend,
+    UserPresence,
 };
 pub(crate) use session::{HapticExtensions, InputExtensions, LayerExtensions, SpatialExtensions};
 
@@ -180,6 +188,9 @@ pub struct OpenXr {
     /// Whether the instance was made with `XR_EXT_user_presence` and the system can detect a wearer. Fixed
     /// at `xrCreateInstance`, and read by the capability query and by the event `poll` watches for.
     user_presence: bool,
+    /// Whether the instance was made with `XR_FB_keyboard_tracking` and the system has a keyboard to track.
+    /// Fixed at `xrCreateInstance`, and read by `OpenXrSession::keyboard`.
+    keyboard_tracking: bool,
     /// Whether the instance was made with `XR_KHR_visibility_mask`, which is how a runtime says which part of
     /// each eye's view is worth drawing. Fixed at `xrCreateInstance`, like the rest, and read by the capability
     /// bit and the one call.
@@ -345,6 +356,11 @@ impl OpenXr {
         let user_presence =
             extensions.ext_user_presence && session::user_presence_supported(&instance, system);
 
+        // Keyboard tracking is the same pair: the extension says the runtime has the calls, and the system
+        // property says whether this device has a keyboard to find.
+        let keyboard_tracking =
+            extensions.fb_keyboard_tracking && session::keyboard_supported(&instance, system);
+
         Ok(Self {
             _debug: debug,
             instance,
@@ -361,6 +377,7 @@ impl OpenXr {
             spatial,
             input,
             user_presence,
+            keyboard_tracking,
             visibility_mask: extensions.khr_visibility_mask,
         })
     }

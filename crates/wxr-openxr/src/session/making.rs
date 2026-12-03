@@ -207,6 +207,7 @@ impl OpenXrSession {
             openxr_state: xr::SessionState::IDLE,
             presence_supported: backend.user_presence,
             user_presence: None,
+            keyboard_supported: backend.keyboard_tracking,
             predicted: xr::Time::from_nanos(0),
             held: None,
             begun: false,

@@ -102,6 +102,10 @@ pub(crate) fn requested(supported: &xr::ExtensionSet) -> Requested {
     // is `XR_FB_render_model`. Asked for the same way - only from a runtime that lists it - and a runtime
     // without it has no model to give, which `render_model` reports rather than a startup that fails.
     extensions.fb_render_model = supported.fb_render_model;
+    // Where the keyboard a person is typing on actually is. The render model above can draw one, but only
+    // this extension says which keyboard it is and where it sits - so it is asked for the same way, only
+    // from a runtime that lists it, and a runtime without it is a session whose keyboard is the app's guess.
+    extensions.fb_keyboard_tracking = supported.fb_keyboard_tracking;
     // What the hardware can be asked to do, and how close it is to throttling. Both halves are asked for
     // the same way - only from a runtime that lists them - and a runtime with neither is one whose
     // hardware the app cannot ask about, which the two calls report rather than a startup that fails.
@@ -187,11 +191,13 @@ mod tests {
         supported.fb_eye_tracking_social = true;
         supported.ext_user_presence = true;
         supported.meta_recommended_layer_resolution = true;
+        supported.fb_keyboard_tracking = true;
         let requested = requested(&supported);
         assert!(requested.extensions.meta_simultaneous_hands_and_controllers);
         assert!(requested.extensions.ext_debug_utils);
         assert!(requested.extensions.fb_eye_tracking_social);
         assert!(requested.extensions.ext_user_presence);
         assert!(requested.extensions.meta_recommended_layer_resolution);
+        assert!(requested.extensions.fb_keyboard_tracking);
     }
 }

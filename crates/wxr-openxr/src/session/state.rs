@@ -71,6 +71,9 @@ pub struct OpenXrSession {
     /// What the last presence event said. `None` until the runtime says - the extension queues a value when
     /// the session starts running as well as whenever presence changes, so a begun session has one.
     pub(super) user_presence: Option<presence::UserPresence>,
+    /// Whether the instance has `XR_FB_keyboard_tracking` and the system has a keyboard for it to track.
+    /// Fixed at `xrCreateInstance`, like the rest, and read by `OpenXrSession::keyboard`.
+    pub(super) keyboard_supported: bool,
     pub(super) predicted: xr::Time,
     /// Which image the frame took, until it is given back.
     pub(super) held: Option<u32>,
