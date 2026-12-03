@@ -336,3 +336,14 @@ index 51e7414b6..12445672b 100644
  mod command;
  pub mod conv;
  mod descriptor;
+diff --git a/wgpu-hal/Cargo.toml b/wgpu-hal/Cargo.toml
+--- a/wgpu-hal/Cargo.toml
++++ b/wgpu-hal/Cargo.toml
+@@ -449,6 +449,7 @@
+     "MTLLibrary",
+     "MTLPipeline",
+     "MTLPixelFormat",
++    "MTLRasterizationRate",
+     "MTLRenderCommandEncoder",
+     "MTLRenderPass",
+     "MTLRenderPipeline",
