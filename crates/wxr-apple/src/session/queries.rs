@@ -5,7 +5,7 @@
 //! and they are in a file of their own because `session` is at the size limit, not because they are a layer.
 
 use super::AppleSession;
-use crate::arkit::{ArKit, Barcode, CameraFrame, Room, TrackedImage, TrackedObject};
+use crate::arkit::{ArKit, Barcode, CameraFormat, CameraFrame, Room, TrackedImage, TrackedObject};
 
 impl AppleSession {
     /// Whether ARKit gave this session a world to put things in, as opposed to one that follows the wearer.
@@ -45,6 +45,14 @@ impl AppleSession {
     /// Whether the camera stream came up, which is a property of the device and the app's entitlement.
     pub fn has_camera(&self) -> bool {
         self.arkit.as_ref().is_some_and(ArKit::has_camera)
+    }
+
+    /// The format the camera provider was set up with, or `None` when the camera did not come up.
+    ///
+    /// Read once at start and copied since: the device's list is what chose it, so this is how an app learns
+    /// the size, rate and pixel format it is being handed.
+    pub fn camera_format(&self) -> Option<CameraFormat> {
+        self.arkit.as_ref()?.camera_format()
     }
 
     /// The newest camera frame, or `None` when none has arrived since the last call.

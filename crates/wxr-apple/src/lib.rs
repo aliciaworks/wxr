@@ -92,8 +92,8 @@ pub mod sys;
 mod gamecontroller;
 
 pub use arkit::{
-    ArKit, Barcode, CameraFrame, CameraPosition, CameraSample, Room, Symbologies, TrackedImage,
-    TrackedObject,
+    ArKit, Barcode, CameraFormat, CameraFrame, CameraPosition, CameraSample, CameraType,
+    Rectification, Room, Symbologies, TrackedImage, TrackedObject,
 };
 pub use compositor::Compositor;
 pub use entry::run;

@@ -16,7 +16,8 @@ use objc2_ar_kit::{
 use super::mesh::collect_mesh;
 use super::plane::collect_plane;
 use super::{
-    ArKit, Barcode, Barcodes, CameraFrame, Fidelity, Images, Objects, TrackedImage, TrackedObject,
+    ArKit, Barcode, Barcodes, Camera, CameraFormat, CameraFrame, Fidelity, Images, Objects,
+    TrackedImage, TrackedObject,
 };
 
 impl ArKit {
@@ -134,6 +135,14 @@ impl ArKit {
     /// Whether the camera stream came up, which is a question about the device and the app's entitlement.
     pub fn has_camera(&self) -> bool {
         self.camera.is_some()
+    }
+
+    /// The format the camera provider was set up with, or `None` when the camera did not come up.
+    ///
+    /// The format is chosen from the device's own list, so this is the only way an app can know the size and
+    /// rate it will get: asking for a particular one is not something this backend offers.
+    pub fn camera_format(&self) -> Option<CameraFormat> {
+        self.camera.as_ref().map(Camera::format)
     }
 
     /// The newest camera frame, or `None` when none has arrived since the last call.

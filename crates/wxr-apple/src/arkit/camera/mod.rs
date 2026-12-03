@@ -10,6 +10,12 @@
 //! backend whose job is to say where the frames come from, and it keeps the platform's own list as the only
 //! list - a format written down here would be a claim about hardware this crate cannot see.
 //!
+//! **What the device gave is read back, because it was not chosen here.** An app that gets a `BGRA` buffer at
+//! half the resolution it expected has to be able to see that, so the size, the frame duration range, the
+//! pixel format, the camera and the rectification are copied out once and answered as a [`CameraFormat`].
+//! The rectification getter is a visionOS 26 symbol; on an older system the answer is `Unknown`, which is
+//! true rather than a guess.
+//!
 //! **An enterprise entitlement is required, and its absence is not an error.** The header says so on every
 //! call: without the entitlement the provider is created and never reports a frame. That is exactly the
 //! `None` a session without the provider would answer, so an app reads `camera_frame` and gets nothing rather
@@ -49,14 +55,10 @@ use wxr::glam::{Mat3, Mat4};
 use super::as_data_provider;
 use crate::sys;
 
-/// Which camera produced a sample.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CameraPosition {
-    Left,
-    Right,
-    /// ARKit reported a position this binding does not name.
-    Unknown,
-}
+mod format;
+
+use format::position_of;
+pub use format::{CameraFormat, CameraPosition, CameraType, Rectification};
 
 /// One camera's picture at one instant, and what the camera was doing when it took it.
 pub struct CameraSample {
@@ -97,8 +99,10 @@ pub(super) struct Camera {
     /// session.
     _provider: Retained<ar_camera_frame_provider_t>,
     /// Held because the update handler is registered for this format, and the format must outlive the
-    /// registration.
+    /// registration. The description below is read out of it once, because none of it changes.
     _format: Retained<ar_camera_video_format_t>,
+    /// What the format is, read from ARKit at start.
+    format: CameraFormat,
     /// Held because the handler's queue must outlive the handler.
     _queue: DispatchRetained<DispatchQueue>,
     /// Leaked, like every handler context here: ARKit may call the handler after the session is dropped.
@@ -152,6 +156,7 @@ impl Camera {
                 first_format,
             );
             let format = first?;
+            let description = CameraFormat::of(&format);
             let provider = ar_camera_frame_provider_t::new();
             ar_data_providers_t::add_data_provider(providers, as_data_provider(&provider));
             // A queue of this backend's own, and not `NULL`: the main queue is where an app waits for
@@ -168,10 +173,16 @@ impl Camera {
             Some(Self {
                 _provider: provider,
                 _format: format,
+                format: description,
                 _queue: queue,
                 latest,
             })
         }
+    }
+
+    /// The format the provider was set up with.
+    pub(super) fn format(&self) -> CameraFormat {
+        self.format
     }
 
     /// The newest frame, taken out of the mailbox, or `None` if none has arrived since the last call.
@@ -273,17 +284,6 @@ impl Drop for RawSample {
     }
 }
 
-/// The camera's position as this backend's name for it.
-fn position_of(position: ar_camera_position_t) -> CameraPosition {
-    if position == ar_camera_position_t::left {
-        CameraPosition::Left
-    } else if position == ar_camera_position_t::right {
-        CameraPosition::Right
-    } else {
-        CameraPosition::Unknown
-    }
-}
-
 /// The format enumerator: keep the first one, which is the choice this backend makes.
 ///
 /// # Safety
@@ -351,25 +351,4 @@ unsafe extern "C-unwind" fn collect(
     // SAFETY: the sample is live for the call, and `RawSample::of` copies everything out of it.
     out.push(unsafe { RawSample::of(sample) });
     true
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_camera_position_is_named_or_unknown() {
-        assert_eq!(
-            position_of(ar_camera_position_t::left),
-            CameraPosition::Left
-        );
-        assert_eq!(
-            position_of(ar_camera_position_t::right),
-            CameraPosition::Right
-        );
-        assert_eq!(
-            position_of(ar_camera_position_t::left | ar_camera_position_t::right),
-            CameraPosition::Unknown
-        );
-    }
 }

@@ -115,7 +115,9 @@ pub use world::Device;
 use world::World;
 
 pub use barcode::{Barcode, Symbologies};
-pub use camera::{CameraFrame, CameraPosition, CameraSample};
+pub use camera::{
+    CameraFormat, CameraFrame, CameraPosition, CameraSample, CameraType, Rectification,
+};
 pub use image::TrackedImage;
 pub use object::TrackedObject;
 pub use room::Room;
