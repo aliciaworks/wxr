@@ -62,6 +62,13 @@
 //! `eye_gazes` is: WebXR has a joint space per finger and no aim, and visionOS reports joints and no discrete
 //! pinch, so a core type would be one two backends could never fill.
 //!
+//! **A hand has a surface as well as joints.** `XR_FB_hand_tracking_mesh` is the skinned mesh over the same
+//! skeleton - vertices, normals, texture coordinates, the four joints and weights per vertex, and the bind
+//! pose and radius of each joint. `OpenXrSession::hand_meshes` makes the extension's two calls and answers
+//! with it. It is inherent for the same reason: WebXR has joints and no mesh, and a core `Mesh` is a patch of
+//! room with an identity and a clock, which a hand is not. The mesh is constant for the life of the instance,
+//! so it is fetched once and kept; only the joints move.
+//!
 //! **The eyes have two extensions here, and both are reached.** `XR_EXT_eye_gaze_interaction` is one
 //! combined ray - the shape WebXR has, and the core's `InputSource` with `TargetRayMode::Gaze`, in
 //! `input/gaze.rs`. `XR_FB_eye_tracking_social` is a pose, a confidence and a validity per eye, which no
@@ -128,9 +135,9 @@ mod session;
 pub use error::Error;
 pub use import::{Images, SwapchainImage};
 pub use session::{
-    ColorSpace, EnvironmentDepthImage, EyeGaze, HandAim, Keyboard, Metric, MetricUnit, MetricValue,
-    OpenXrSession, PerformanceDomain, PerformanceLevel, Pinching, RenderModel, ThermalLevel,
-    ThermalTrend, UserPresence,
+    ColorSpace, EnvironmentDepthImage, EyeGaze, HandAim, HandBone, HandMesh, HandVertex, Keyboard,
+    Metric, MetricUnit, MetricValue, OpenXrSession, PerformanceDomain, PerformanceLevel, Pinching,
+    RenderModel, ThermalLevel, ThermalTrend, UserPresence,
 };
 pub(crate) use session::{HapticExtensions, InputExtensions, LayerExtensions, SpatialExtensions};
 
