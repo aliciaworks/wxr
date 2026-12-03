@@ -87,6 +87,7 @@ pub(crate) mod accessory;
 mod anchor;
 mod authorization;
 mod barcode;
+mod camera;
 mod fidelity;
 mod hit;
 mod image;
@@ -103,6 +104,7 @@ mod world;
 use accessory::Accessories;
 use authorization::Permissions;
 use barcode::Barcodes;
+use camera::Camera;
 use fidelity::Fidelity;
 use image::Images;
 use light::Lights;
@@ -113,6 +115,7 @@ pub use world::Device;
 use world::World;
 
 pub use barcode::{Barcode, Symbologies};
+pub use camera::{CameraFrame, CameraPosition, CameraSample};
 pub use image::TrackedImage;
 pub use object::TrackedObject;
 pub use room::Room;
@@ -222,6 +225,8 @@ pub struct ArKit {
     /// The scanned objects ARKit recognises, when the app named the reference objects it ships. The loads are
     /// asynchronous, so the provider is made on the first query after the last one answers.
     objects: Option<Objects>,
+    /// The camera, when the app asked for it. A push provider, read through the mailbox its handler fills.
+    camera: Option<Camera>,
     /// What ARKit says this app is allowed to see, which is not the same question as which providers came
     /// up: a wearer who refused the room's permission leaves a provider in place that never answers.
     permissions: Permissions,
@@ -247,8 +252,9 @@ impl ArKit {
     ///
     /// `image_group` is the resource group the app's reference images are in, or `None` for a session that
     /// does not track images. There is no default: a group name is the app's to choose. `objects` is the names
-    /// of the reference objects to load, or an empty slice for a session that tracks none.
-    pub fn new(image_group: Option<&str>, objects: &[String]) -> Option<Self> {
+    /// of the reference objects to load, or an empty slice for a session that tracks none. `camera` asks for the
+    /// camera frame provider, which needs an enterprise entitlement to deliver anything.
+    pub fn new(image_group: Option<&str>, objects: &[String], camera: bool) -> Option<Self> {
         // SAFETY: each `new` returns a `Retained` - ARKit's creators are non-null by the header - and the
         // providers are handed to the session, which retains them.
         unsafe {
@@ -266,7 +272,12 @@ impl ArKit {
             let rooms = Rooms::start(&providers);
             let images = image_group.and_then(|group| Images::start(&providers, group));
             let objects = Objects::start(objects);
-            // None of the eleven is the only way there is no session. A device that can see the room or its
+            let camera = if camera {
+                Camera::start(&providers)
+            } else {
+                None
+            };
+            // None of the twelve is the only way there is no session. A device that can see the room or its
             // light but not track a head still has something to describe, and dropping the session because
             // the two providers this backend happens to need for a pose failed would throw that away too.
             if world.is_none()
@@ -280,6 +291,7 @@ impl ArKit {
                 && rooms.is_none()
                 && images.is_none()
                 && objects.is_none()
+                && camera.is_none()
             {
                 return None;
             }
@@ -303,6 +315,7 @@ impl ArKit {
                 rooms,
                 images,
                 objects,
+                camera,
                 permissions,
                 anchors: HashMap::new(),
                 next_anchor: 0,

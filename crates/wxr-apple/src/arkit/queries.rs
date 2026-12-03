@@ -15,7 +15,9 @@ use objc2_ar_kit::{
 
 use super::mesh::collect_mesh;
 use super::plane::collect_plane;
-use super::{ArKit, Barcode, Barcodes, Fidelity, Images, Objects, TrackedImage, TrackedObject};
+use super::{
+    ArKit, Barcode, Barcodes, CameraFrame, Fidelity, Images, Objects, TrackedImage, TrackedObject,
+};
 
 impl ArKit {
     /// Whether a plane provider came up and the room's permission was not refused, which is what `features`
@@ -127,6 +129,19 @@ impl ArKit {
     /// rather than about a frame: the provider is made once and stays.
     pub fn has_image_tracking(&self) -> bool {
         self.images.is_some()
+    }
+
+    /// Whether the camera stream came up, which is a question about the device and the app's entitlement.
+    pub fn has_camera(&self) -> bool {
+        self.camera.is_some()
+    }
+
+    /// The newest camera frame, or `None` when none has arrived since the last call.
+    ///
+    /// A take rather than a copy: the buffer is handed to the caller, and a frame nobody read is dropped
+    /// when the next one arrives rather than kept.
+    pub fn camera_frame(&self) -> Option<CameraFrame> {
+        self.camera.as_ref()?.frame()
     }
 
     /// Whether the object tracker's provider has been made, which happens after the asynchronous reference

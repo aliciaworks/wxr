@@ -23,6 +23,8 @@ pub struct AppleBackend {
     image_group: Option<String>,
     /// The reference objects the session should load, by the names the app shipped them under.
     objects: Vec<String>,
+    /// Whether the session should ask for the camera stream.
+    camera: bool,
 }
 
 impl AppleBackend {
@@ -31,6 +33,7 @@ impl AppleBackend {
             renderer,
             image_group: None,
             objects: Vec::new(),
+            camera: false,
         }
     }
 
@@ -62,6 +65,16 @@ impl AppleBackend {
         S: Into<String>,
     {
         self.objects = objects.into_iter().map(Into::into).collect();
+        self
+    }
+
+    /// Ask for the camera stream.
+    ///
+    /// ARKit delivers frames only to an app with the camera entitlement; without it the provider is made and
+    /// never answers, which `AppleSession::camera_frame` reads as no frame. A session without this does not
+    /// ask, which is the default because a camera nobody wanted should not be opened.
+    pub fn with_camera(mut self) -> Self {
+        self.camera = true;
         self
     }
 
@@ -105,6 +118,7 @@ impl wxr::Backend for AppleBackend {
             queue,
             self.image_group.as_deref(),
             &self.objects,
+            self.camera,
         ))
     }
 }
