@@ -15,7 +15,7 @@ use objc2_ar_kit::{
 
 use super::mesh::collect_mesh;
 use super::plane::collect_plane;
-use super::{ArKit, Barcode, Barcodes, Fidelity, Images, TrackedImage};
+use super::{ArKit, Barcode, Barcodes, Fidelity, Images, Objects, TrackedImage, TrackedObject};
 
 impl ArKit {
     /// Whether a plane provider came up and the room's permission was not refused, which is what `features`
@@ -127,6 +127,26 @@ impl ArKit {
     /// rather than about a frame: the provider is made once and stays.
     pub fn has_image_tracking(&self) -> bool {
         self.images.is_some()
+    }
+
+    /// Whether the object tracker's provider has been made, which happens after the asynchronous reference
+    /// loads have all answered.
+    pub fn has_object_tracking(&self) -> bool {
+        self.objects.as_ref().is_some_and(Objects::is_running)
+    }
+
+    /// The reference objects ARKit recognises, read fresh each call.
+    ///
+    /// `&mut self` because the provider is made here: a configuration names its references at creation, so
+    /// the first call after the loads finish builds it and runs the session with it.
+    pub fn tracked_objects(&mut self) -> Vec<TrackedObject> {
+        let Some(objects) = &mut self.objects else {
+            return Vec::new();
+        };
+        let Some(provider) = objects.provider(&self._session, &self._providers) else {
+            return Vec::new();
+        };
+        Objects::all(provider)
     }
 
     /// The images ARKit recognises, read fresh each call.

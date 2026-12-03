@@ -26,6 +26,9 @@ objc2-compositor-services = "0.3"
 # `objc2-core-foundation` is for one call: `ar_accessory_get_usdz_file_path` answers with a `CFURL`,
 # and a path cannot be read out of it without the type that owns that call.
 objc2-ar-kit = { git = "https://github.com/aliciaworks/objc2", rev = "5830107141eb819d0df01c1ead2b43ee54637a0b", features = ["objc2-core-foundation"] }
+# Named directly for one signature: a reference object's load completion receives the bundle it was asked
+# for, and writing that C function pointer needs the `CFBundle` type rather than inferring it.
+objc2-core-foundation = { git = "https://github.com/aliciaworks/objc2", rev = "5830107141eb819d0df01c1ead2b43ee54637a0b", features = ["CFBundle"] }
 # Controllers, and the haptics they can be asked for. Both come from the same fork as ARKit, and the reason
 # the foundation above is a second entry rather than this one: a git dependency is a *different crate* from
 # the crates.io one with the same name, so the `NSArray` inside `GCController::controllers()` is the fork's

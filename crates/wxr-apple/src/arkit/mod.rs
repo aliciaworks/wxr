@@ -42,6 +42,13 @@
 //! answers with the nearest, which is [`wxr::Session::hit_test_source`] served without a provider - at the
 //! cost of the room being as it was last traced rather than as it is this instant.
 //!
+//! **Three trackers read marks rather than shapes.** Barcodes read what a label says ([`ArKit::barcodes`]),
+//! images find a printed picture by name ([`ArKit::tracked_images`]), and reference objects find a scanned
+//! thing ([`ArKit::tracked_objects`]). The first two are providers made before the session runs, like the
+//! room's; the third loads its references asynchronously and makes its provider on the first frame that can
+//! name them. None of the three has a word in the core, so all are backend-inherent - and all three answer
+//! where the thing is, not what it means.
+//!
 //! **The room's light is a third description of it, and the only one here that is not a shape.** ARKit's
 //! environment probe photographs the room as a cubemap and pushes it over on a queue of its own; the core
 //! asks for nine spherical harmonics and a brightest direction once a frame. [`ArKit::light`] is that
@@ -85,6 +92,7 @@ mod hit;
 mod image;
 mod light;
 mod mesh;
+mod object;
 mod persistence;
 mod plane;
 mod queries;
@@ -98,6 +106,7 @@ use barcode::Barcodes;
 use fidelity::Fidelity;
 use image::Images;
 use light::Lights;
+use object::Objects;
 use persistence::{Listing, Waiting};
 use room::Rooms;
 pub use world::Device;
@@ -105,6 +114,7 @@ use world::World;
 
 pub use barcode::{Barcode, Symbologies};
 pub use image::TrackedImage;
+pub use object::TrackedObject;
 pub use room::Room;
 
 /// Reinterpret a concrete provider as the `ar_data_provider_t` a collection takes.
@@ -209,6 +219,9 @@ pub struct ArKit {
     /// The reference images ARKit recognises, when the app named the resource group they are shipped in. Made
     /// before the session runs like the barcodes and the rooms, and read on demand rather than pushed.
     images: Option<Images>,
+    /// The scanned objects ARKit recognises, when the app named the reference objects it ships. The loads are
+    /// asynchronous, so the provider is made on the first query after the last one answers.
+    objects: Option<Objects>,
     /// What ARKit says this app is allowed to see, which is not the same question as which providers came
     /// up: a wearer who refused the room's permission leaves a provider in place that never answers.
     permissions: Permissions,
@@ -233,8 +246,9 @@ impl ArKit {
     /// Start a session with the providers this device supports, or `None` if it gave none of them.
     ///
     /// `image_group` is the resource group the app's reference images are in, or `None` for a session that
-    /// does not track images. There is no default: a group name is the app's to choose.
-    pub fn new(image_group: Option<&str>) -> Option<Self> {
+    /// does not track images. There is no default: a group name is the app's to choose. `objects` is the names
+    /// of the reference objects to load, or an empty slice for a session that tracks none.
+    pub fn new(image_group: Option<&str>, objects: &[String]) -> Option<Self> {
         // SAFETY: each `new` returns a `Retained` - ARKit's creators are non-null by the header - and the
         // providers are handed to the session, which retains them.
         unsafe {
@@ -251,7 +265,8 @@ impl ArKit {
             let barcodes = Barcodes::start(&providers);
             let rooms = Rooms::start(&providers);
             let images = image_group.and_then(|group| Images::start(&providers, group));
-            // None of the ten is the only way there is no session. A device that can see the room or its
+            let objects = Objects::start(objects);
+            // None of the eleven is the only way there is no session. A device that can see the room or its
             // light but not track a head still has something to describe, and dropping the session because
             // the two providers this backend happens to need for a pose failed would throw that away too.
             if world.is_none()
@@ -264,6 +279,7 @@ impl ArKit {
                 && barcodes.is_none()
                 && rooms.is_none()
                 && images.is_none()
+                && objects.is_none()
             {
                 return None;
             }
@@ -286,6 +302,7 @@ impl ArKit {
                 barcodes,
                 rooms,
                 images,
+                objects,
                 permissions,
                 anchors: HashMap::new(),
                 next_anchor: 0,

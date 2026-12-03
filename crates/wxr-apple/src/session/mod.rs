@@ -139,6 +139,7 @@ impl AppleSession {
         renderer: Retained<cp_layer_renderer_t>,
         queue: wgpu::Queue,
         image_group: Option<&str>,
+        objects: &[String],
     ) -> Self {
         // SAFETY: the layer renderer is live, and the configuration is Apple's to hand out - it is the one the
         // app asked for when it made the immersive space.
@@ -159,7 +160,7 @@ impl AppleSession {
             depth_in_force: None,
             blend: wxr::Blend::Opaque,
             // Tracking that will not start is a head-locked scene, not a session that failed.
-            arkit: ArKit::new(image_group),
+            arkit: ArKit::new(image_group, objects),
             controllers: GameControllers::new(),
             configured,
             origin: None,

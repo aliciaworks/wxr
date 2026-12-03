@@ -21,6 +21,8 @@ pub struct AppleBackend {
     renderer: Retained<cp_layer_renderer_t>,
     /// The resource group whose reference images the session should track, when the app named one.
     image_group: Option<String>,
+    /// The reference objects the session should load, by the names the app shipped them under.
+    objects: Vec<String>,
 }
 
 impl AppleBackend {
@@ -28,6 +30,7 @@ impl AppleBackend {
         Self {
             renderer,
             image_group: None,
+            objects: Vec::new(),
         }
     }
 
@@ -42,6 +45,23 @@ impl AppleBackend {
     /// backend could guess.
     pub fn with_reference_images(mut self, group: impl Into<String>) -> Self {
         self.image_group = Some(group.into());
+        self
+    }
+
+    /// Track the reference objects the app ships, by the names each was loaded under.
+    ///
+    /// An object is a scan rather than a picture: there is no resource group to name and no authored size to
+    /// lean on, so every name is a load of its own. The loads are asynchronous, and the provider is made on
+    /// the first query after the last of them answers - see `arkit::object`.
+    ///
+    /// A name that does not load is logged and left out; a session without this tracks no objects, which is
+    /// the default because there is no object this backend could guess.
+    pub fn with_reference_objects<I, S>(mut self, objects: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.objects = objects.into_iter().map(Into::into).collect();
         self
     }
 
@@ -84,6 +104,7 @@ impl wxr::Backend for AppleBackend {
             self.renderer.clone(),
             queue,
             self.image_group.as_deref(),
+            &self.objects,
         ))
     }
 }
