@@ -1,5 +1,17 @@
+diff --git a/wgpu-hal/Cargo.toml b/wgpu-hal/Cargo.toml
+index 67f6541..8a4a4d1 100644
+--- a/wgpu-hal/Cargo.toml
++++ b/wgpu-hal/Cargo.toml
+@@ -449,6 +449,7 @@ features = [
+     "MTLLibrary",
+     "MTLPipeline",
+     "MTLPixelFormat",
++    "MTLRasterizationRate",
+     "MTLRenderCommandEncoder",
+     "MTLRenderPass",
+     "MTLRenderPipeline",
 diff --git a/wgpu-hal/src/metal/command.rs b/wgpu-hal/src/metal/command.rs
-index ba41a6312..71a60582d 100644
+index ba41a63..71a6058 100644
 --- a/wgpu-hal/src/metal/command.rs
 +++ b/wgpu-hal/src/metal/command.rs
 @@ -903,12 +903,18 @@ impl crate::CommandEncoder for super::CommandEncoder {
@@ -43,7 +55,7 @@ index ba41a6312..71a60582d 100644
              let mut next_sba_descriptor = || {
                  let sba_descriptor = unsafe {
 diff --git a/wgpu-hal/src/metal/device.rs b/wgpu-hal/src/metal/device.rs
-index d7287b977..3d71d3c27 100644
+index d7287b9..3d71d3c 100644
 --- a/wgpu-hal/src/metal/device.rs
 +++ b/wgpu-hal/src/metal/device.rs
 @@ -428,6 +428,7 @@ impl super::Device {
@@ -78,7 +90,7 @@ index d7287b977..3d71d3c27 100644
  
      unsafe fn destroy_texture_view(&self, _view: super::TextureView) {
 diff --git a/wgpu-hal/src/metal/mod.rs b/wgpu-hal/src/metal/mod.rs
-index e227590e5..b58ece0bd 100644
+index e227590..b58ece0 100644
 --- a/wgpu-hal/src/metal/mod.rs
 +++ b/wgpu-hal/src/metal/mod.rs
 @@ -50,7 +50,7 @@ use objc2_metal::{
@@ -133,7 +145,7 @@ index e227590e5..b58ece0bd 100644
  
  impl crate::DynTextureView for TextureView {}
 diff --git a/wgpu-hal/src/metal/surface.rs b/wgpu-hal/src/metal/surface.rs
-index f8028a4f3..3b50a93cf 100644
+index f8028a4..3b50a93 100644
 --- a/wgpu-hal/src/metal/surface.rs
 +++ b/wgpu-hal/src/metal/surface.rs
 @@ -393,6 +393,8 @@ impl crate::Surface for super::Surface {
@@ -146,204 +158,14 @@ index f8028a4f3..3b50a93cf 100644
              },
              drawable: ProtocolObject::from_retained(drawable),
 diff --git a/wgpu-hal/src/vulkan/adapter.rs b/wgpu-hal/src/vulkan/adapter.rs
-index 196daf4c5..918ff1680 100644
+index 196daf4..e09e401 100644
 --- a/wgpu-hal/src/vulkan/adapter.rs
 +++ b/wgpu-hal/src/vulkan/adapter.rs
-@@ -6,6 +6,7 @@ use parking_lot::Mutex;
- 
- use crate::{vulkan::semaphore_list::SemaphoreList, AllocationSizes};
- 
-+use super::cooperative_vector;
- use super::semaphore_list::SemaphoreListMode;
- 
- fn depth_stencil_required_flags() -> vk::FormatFeatureFlags {
-@@ -142,6 +143,13 @@ pub struct PhysicalDeviceFeatures {
-     /// Features provided by `VK_KHR_cooperative_matrix`
-     cooperative_matrix: Option<vk::PhysicalDeviceCooperativeMatrixFeaturesKHR<'static>>,
- 
-+    /// Features provided by `VK_NV_cooperative_vector`.
-+    ///
-+    /// Hand-bound, because ash has no bindings for the extension at all - see `cooperative_vector.rs`. a
-+    /// consequence is that it cannot go through `push_next` with the rest: its `p_next` is linked by hand
-+    /// below.
-+    cooperative_vector: Option<cooperative_vector::CooperativeVectorFeaturesNV>,
-+
-     /// Features provided by `VK_KHR_vulkan_memory_model`, promoted to Vulkan 1.2
-     vulkan_memory_model: Option<vk::PhysicalDeviceVulkanMemoryModelFeaturesKHR<'static>>,
- 
-@@ -231,6 +239,14 @@ impl PhysicalDeviceFeatures {
-         if let Some(ref mut feature) = self.cooperative_matrix {
-             info = info.push_next(feature);
-         }
-+        // By hand rather than with `push_next`: `push_next` is generic over ash's `ExtendsDeviceCreateInfo`,
-+        // and ash cannot implement it for a structure whose `StructureType` variant it does not have. `self`
-+        // outlives the `vkCreateDevice` call this feeds, which is what makes the pointer safe.
-+        if let Some(ref mut feature) = self.cooperative_vector {
-+            feature.s_type = cooperative_vector::S_TYPE_FEATURES_NV;
-+            feature.p_next = info.p_next;
-+            info.p_next = core::ptr::from_mut(feature) as *const core::ffi::c_void;
-+        }
-         if let Some(ref mut feature) = self.vulkan_memory_model {
-             info = info.push_next(feature);
-         }
-@@ -340,6 +356,16 @@ impl PhysicalDeviceFeatures {
-                 )
-                 //.shader_image_gather_extended(
-                 //.shader_storage_image_extended_formats(
-+                // `VK_NV_cooperative_vector` inference reads and writes *unformatted* storage images: the
-+                // format lives in the shader rather than in the binding, which is what the SPIR-V says with
-+                // `format = Unknown`, and what wgpu issue 6797 is about. This is the hal half of it - the
-+                // device can do it when the driver can, which anything able to run the inference can.
-+                .shader_storage_image_write_without_format(
-+                    phd_features.core.shader_storage_image_write_without_format != 0,
-+                )
-+                .shader_storage_image_read_without_format(
-+                    phd_features.core.shader_storage_image_read_without_format != 0,
-+                )
-                 .shader_uniform_buffer_array_dynamic_indexing(
-                     requested_features.contains(wgt::Features::BUFFER_BINDING_ARRAY),
-                 )
-@@ -621,6 +647,15 @@ impl PhysicalDeviceFeatures {
-             } else {
-                 None
-             },
-+            cooperative_vector: if enabled_extensions
-+                .contains(&cooperative_vector::NV_COOPERATIVE_VECTOR_NAME)
-+            {
-+                let needed =
-+                    requested_features.contains(wgt::Features::EXPERIMENTAL_COOPERATIVE_VECTOR);
-+                Some(cooperative_vector::CooperativeVectorFeaturesNV::new(needed))
-+            } else {
-+                None
-+            },
-             vulkan_memory_model: if device_api_version >= vk::API_VERSION_1_2
-                 || enabled_extensions.contains(&khr::vulkan_memory_model::NAME)
-             {
-@@ -1098,6 +1133,15 @@ impl PhysicalDeviceFeatures {
+@@ -1098,7 +1098,6 @@ impl PhysicalDeviceFeatures {
                          && m.vulkan_memory_model_device_scope == vk::TRUE
                  }),
          );
-+        // Cooperative vector has no properties structure this crate can ask through ash, so the capability is
-+        // the extension being advertised at all. How wide a vector a shader may use is
-+        // `VkPhysicalDeviceCooperativeVectorPropertiesNV::maxCooperativeVectorComponents`, and reading it is
-+        // the next step rather than this one - enabling the extension is what a shader needs before that
-+        // question is answerable.
-+        features.set(
-+            F::EXPERIMENTAL_COOPERATIVE_VECTOR,
-+            caps.supports_extension(cooperative_vector::NV_COOPERATIVE_VECTOR_NAME),
-+        );
- 
+-
          features.set(
              F::SHADER_DRAW_INDEX,
-@@ -1380,6 +1424,15 @@ impl PhysicalDeviceProperties {
-             extensions.push(khr::buffer_device_address::NAME);
-         }
- 
-+        // Require `VK_KHR_buffer_device_address` for the cooperative-vector weight conversion: NTC converts
-+        // the raw weights into the layout the inference hardware wants by handing the driver buffer
-+        // addresses, so the device has to be able to name them. Enabled with the cooperative-vector feature
-+        // rather than on its own, because that is the only thing here that needs it - and asking for the
-+        // feature without the extension would leave the conversion without an address to give.
-+        if requested_features.contains(wgt::Features::EXPERIMENTAL_COOPERATIVE_VECTOR) {
-+            extensions.push(khr::buffer_device_address::NAME);
-+        }
-+
-         // Require `VK_KHR_ray_query` if `EXPERIMENTAL_RAY_QUERY` was requested
-         if requested_features.contains(wgt::Features::EXPERIMENTAL_RAY_QUERY) {
-             extensions.push(khr::ray_query::NAME);
-@@ -1447,6 +1500,13 @@ impl PhysicalDeviceProperties {
-             extensions.push(khr::cooperative_matrix::NAME);
-         }
- 
-+        // And `VK_NV_cooperative_vector` for its own feature. The extension was ratified for Vulkan 1.3-era
-+        // drivers and is what NTC's on-sample decoding needs; without it a cooperative-vector shader cannot be
-+        // compiled, let alone run.
-+        if requested_features.contains(wgt::Features::EXPERIMENTAL_COOPERATIVE_VECTOR) {
-+            extensions.push(cooperative_vector::NV_COOPERATIVE_VECTOR_NAME);
-+        }
-+
-         extensions
-     }
- 
-diff --git a/wgpu-hal/src/vulkan/cooperative_vector.rs b/wgpu-hal/src/vulkan/cooperative_vector.rs
-new file mode 100644
-index 000000000..87235c01c
---- /dev/null
-+++ b/wgpu-hal/src/vulkan/cooperative_vector.rs
-@@ -0,0 +1,53 @@
-+//! `VK_NV_cooperative_vector`, bound by hand.
-+//!
-+//! ash 0.38 has no bindings for this extension: no `StructureType` variant, no `ExtendsDeviceCreateInfo`
-+//! impl, and no command wrappers. So the one structure a device needs to *enable* it is declared here, its
-+//! values are taken from the registry rather than guessed, and its `p_next` link is built by hand at the call
-+//! site - because `push_next` is exactly the ash machinery that does not exist for it.
-+//!
-+//! From `vulkan_core.h`, `VK_NV_cooperative_vector` spec version 4:
-+//!
-+//! ```text
-+//! VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_VECTOR_FEATURES_NV = 1000491000
-+//! ```
-+//!
-+//! The matching `..._PROPERTIES_NV` (1000491001) carries `maxCooperativeVectorComponents` and the supported
-+//! stages. Reading it needs `vkGetPhysicalDeviceProperties2` with our own struct, which is the next step
-+//! rather than this one: enabling the extension is what a renderer needs before it can compile a
-+//! cooperative-vector shader at all, and the width it may use is a question asked after that.
-+
-+use core::ffi::c_void;
-+
-+/// `VK_NV_COOPERATIVE_VECTOR_EXTENSION_NAME`.
-+pub const NV_COOPERATIVE_VECTOR_NAME: &core::ffi::CStr = c"VK_NV_cooperative_vector";
-+
-+/// `VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_VECTOR_FEATURES_NV`.
-+pub const S_TYPE_FEATURES_NV: i32 = 1_000_491_000;
-+
-+/// `VkPhysicalDeviceCooperativeVectorFeaturesNV`, mirrored field for field.
-+#[repr(C)]
-+#[derive(Debug)]
-+pub struct CooperativeVectorFeaturesNV {
-+    pub s_type: i32,
-+    pub p_next: *const c_void,
-+    /// What a shader needs to run the NTC inference: the sampling side.
-+    pub cooperative_vector: u32,
-+    /// Training from a shader, which nothing here does. Part of the struct, so it is named.
-+    pub cooperative_vector_training: u32,
-+}
-+
-+// The pointer is `p_next`, which is a link in a chain that lives for one `vkCreateDevice` call. ash marks its
-+// own structures the same way, for the same reason: the pointer is not shared state, it is a link.
-+unsafe impl Send for CooperativeVectorFeaturesNV {}
-+unsafe impl Sync for CooperativeVectorFeaturesNV {}
-+
-+impl CooperativeVectorFeaturesNV {
-+    pub fn new(cooperative_vector: bool) -> Self {
-+        Self {
-+            s_type: S_TYPE_FEATURES_NV,
-+            p_next: core::ptr::null(),
-+            cooperative_vector: cooperative_vector as u32,
-+            cooperative_vector_training: 0,
-+        }
-+    }
-+}
-diff --git a/wgpu-hal/src/vulkan/mod.rs b/wgpu-hal/src/vulkan/mod.rs
-index 51e7414b6..12445672b 100644
---- a/wgpu-hal/src/vulkan/mod.rs
-+++ b/wgpu-hal/src/vulkan/mod.rs
-@@ -25,6 +25,7 @@ Otherwise, we manage a pool of `VkFence` objects behind each `hal::Fence`.
- !*/
- 
- mod adapter;
-+mod cooperative_vector;
- mod command;
- pub mod conv;
- mod descriptor;
-diff --git a/wgpu-hal/Cargo.toml b/wgpu-hal/Cargo.toml
---- a/wgpu-hal/Cargo.toml
-+++ b/wgpu-hal/Cargo.toml
-@@ -449,6 +449,7 @@
-     "MTLLibrary",
-     "MTLPipeline",
-     "MTLPixelFormat",
-+    "MTLRasterizationRate",
-     "MTLRenderCommandEncoder",
-     "MTLRenderPass",
-     "MTLRenderPipeline",
+             self.shader_draw_parameters

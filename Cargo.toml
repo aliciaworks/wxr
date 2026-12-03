@@ -75,8 +75,7 @@ log = "0.4"
 # Tools/patch-deps.sh unpacks the release each patch was written against into target/forks and applies
 # patches/<crate>.patch there; these paths are that result, and target/ is not checked in.
 #
-# wgpu: upstream 30.0.1 plus the WebXR adapter request, the cooperative-vector work, and the rate map a
-# foveated compositor hands over.
+# wgpu: upstream 30.0.1 plus the WebXR adapter request and the rate map a foveated compositor hands over.
 wgpu = { path = "target/forks/wgpu" }
 wgpu-core = { path = "target/forks/wgpu-core" }
 wgpu-hal = { path = "target/forks/wgpu-hal" }
