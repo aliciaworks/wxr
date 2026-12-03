@@ -416,6 +416,7 @@ impl AppleSession {
     }
 }
 
+mod configuration;
 mod dispatch;
 mod features;
 mod frame;
@@ -425,6 +426,7 @@ mod quality;
 mod sources;
 mod spaces;
 
+pub use configuration::{LayerConfiguration, LayerLayout};
 pub use quality::RenderQuality;
 
 /// A Metal pixel format in the core's terms.
