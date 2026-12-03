@@ -13,7 +13,7 @@
 //! is the real path, which is what makes this the example that says whether the core's shape is workable
 //! rather than merely consistent.
 
-#[cfg(not(target_family = "wasm"))]
+#[cfg(all(not(target_family = "wasm"), not(target_vendor = "apple")))]
 mod native {
     use std::time::{Duration, Instant};
 
@@ -125,9 +125,12 @@ mod native {
 }
 
 fn main() {
-    #[cfg(not(target_family = "wasm"))]
+    #[cfg(all(not(target_family = "wasm"), not(target_vendor = "apple")))]
     native::run().expect("the example failed");
     // The OpenXR backend is native-only, so on a browser there is nothing here to run.
     #[cfg(target_family = "wasm")]
     println!("wxr-openxr: native only; the WebXR backend is `wxr-webxr`");
+    // OpenXR has no Apple runtime; the Apple backend is `wxr-apple`.
+    #[cfg(all(not(target_family = "wasm"), target_vendor = "apple"))]
+    println!("wxr-openxr: OpenXR has no Apple runtime; the Apple backend is `wxr-apple`");
 }

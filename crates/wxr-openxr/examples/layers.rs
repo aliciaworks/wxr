@@ -10,7 +10,7 @@
 //! What it does *not* prove is a layer on a display: that is `xrEndFrame` with a quad in the list, and it needs
 //! a session that is visible. It is written down here so the gap is a known one.
 
-#[cfg(not(target_family = "wasm"))]
+#[cfg(all(not(target_family = "wasm"), not(target_vendor = "apple")))]
 mod native {
     use std::time::Duration;
 
@@ -122,8 +122,11 @@ mod native {
 }
 
 fn main() {
-    #[cfg(not(target_family = "wasm"))]
+    #[cfg(all(not(target_family = "wasm"), not(target_vendor = "apple")))]
     native::run().expect("the example failed");
     #[cfg(target_family = "wasm")]
     println!("wxr-openxr: native only; the WebXR backend is `wxr-webxr`");
+    // OpenXR has no Apple runtime; the Apple backend is `wxr-apple`.
+    #[cfg(all(not(target_family = "wasm"), target_vendor = "apple"))]
+    println!("wxr-openxr: OpenXR has no Apple runtime; the Apple backend is `wxr-apple`");
 }
