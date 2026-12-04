@@ -107,13 +107,17 @@ impl AppleSession {
                 (0, std::ptr::null_mut())
             } else {
                 // The array holds one drawable per display target - what the wearer sees, and a capture one
-                // for streaming - and it is the built-in one that a person is looking at.
+                // for streaming - and it is the built-in one that a person is looking at. It also has to be
+                // one the compositor has let go: `cp_drawable_get_state` is the header's answer to whether a
+                // drawable is ready for drawing, and one it still owns is a frame to wait another for rather
+                // than memory to draw into.
                 let count = cp_drawable_array::count(array);
                 let found = (0..count)
                     .map(|index| cp_drawable_array::drawable(array, index))
                     .find(|drawable| {
                         !drawable.is_null()
                             && cp_drawable::target(*drawable) == cp_drawable_target::built_in
+                            && cp_drawable::state(*drawable) == cp_drawable_state::rendering
                     })
                     .unwrap_or(std::ptr::null_mut());
                 (count, found)
@@ -144,8 +148,9 @@ impl AppleSession {
             return Ok(());
         }
         if self.drawable.is_null() {
-            // A frame with no drawable is discarded, but the update window it opened still has to close
-            // before the frame is given back: `views` is not reached for a frame that is not rendered.
+            // A frame with no drawable ready is discarded - the array had none, or the built-in one is one the
+            // compositor is still holding - but the update window it opened still has to close before the
+            // frame is given back: `views` is not reached for a frame that is not rendered.
             // SAFETY: the frame is begun above and has not been given back.
             unsafe { cp_frame::end_update(self.frame) };
             self.release();

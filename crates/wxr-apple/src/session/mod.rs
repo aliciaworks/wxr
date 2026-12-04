@@ -29,7 +29,7 @@ use std::time::Duration;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_compositor_services::{
-    cp_axis_direction_convention, cp_drawable, cp_drawable_array, cp_drawable_t,
+    cp_axis_direction_convention, cp_drawable, cp_drawable_array, cp_drawable_state, cp_drawable_t,
     cp_drawable_target, cp_frame, cp_frame_t, cp_frame_timing,
     cp_layer_renderer_configuration_get_color_format, cp_layer_renderer_get_configuration,
     cp_layer_renderer_get_state, cp_layer_renderer_query_next_frame,
