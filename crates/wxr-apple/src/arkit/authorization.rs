@@ -6,10 +6,17 @@
 //! difference - `ar_authorization_status_t` is `not_determined`, `allowed` or `denied` - so this asks it, and
 //! [`wxr::Authorization`] is where the answer goes.
 //!
-//! **Two directions, one slot.** The query at startup answers on an arbitrary queue, and the update handler
-//! fires when the wearer changes their mind in the settings app; both write into one leaked mutex, for the
-//! reason the light estimate beside this does - ARKit holds a context for as long as it likes, and a frame
-//! reads the slot as a lock and a copy rather than waiting on a provider.
+//! **Three directions, one slot.** The query at startup, the request an app makes when it needs a
+//! capability now, and the update handler that fires when the wearer changes their mind in the settings
+//! app all answer on a queue of ARKit's choosing; all three write into one leaked mutex, for the reason the
+//! light estimate beside this does - ARKit holds a context for as long as it likes, and a frame reads the
+//! slot as a lock and a copy rather than waiting on a provider.
+//!
+//! **A query reads and a request asks.** A query is not a prompt: it reports what ARKit has already decided
+//! and leaves a `not_determined` capability untouched. An app that needs hand tracking now calls
+//! [`Permissions::request`], which puts the system's question up, and the same slot is filled when the
+//! answer arrives - so [`Permissions::of`] is one answer whichever direction it came from. A decision the
+//! wearer already made is not put again: the handler is called without a prompt, and a refusal stays one.
 //!
 //! **Which permission a capability needs is ARKit's answer, not this crate's.** Every provider names one -
 //! `required_authorization_type` - so [`required`] asks them instead of repeating what today's headers say,
@@ -80,6 +87,33 @@ impl Permissions {
         }
     }
 
+    /// Ask ARKit to put the permission question up for `feature`, if it has not been answered yet.
+    ///
+    /// The answer arrives on ARKit's queue and is written into the slot [`Permissions::of`] reads, so this
+    /// returns without waiting and an app reads [`wxr::Session::authorization`] afterwards. A feature no
+    /// provider names asks nothing, because there is no permission for it to grant; one the wearer already
+    /// allowed or denied is answered again without a prompt, which is what keeps a refusal from becoming a
+    /// loop of dialogs.
+    ///
+    /// The request is `API_UNAVAILABLE(macos)` while a query is not, so a host build answers here without
+    /// asking anything - the same build is the one that cannot put a prompt on a headset's display anyway.
+    pub(super) fn request(&self, session: &ar_session_t, feature: wxr::Features) {
+        let Some(permission) = wanted(feature) else {
+            return;
+        };
+        let context = self.held as *const _ as *mut c_void;
+        #[cfg(target_os = "visionos")]
+        // SAFETY: the session is live, the context is the leaked slot `start` made which lives as long as
+        // the process does, and the handler only takes that lock and records what ARKit reports.
+        unsafe {
+            ar_session_t::request_authorization_f(session, permission, context, queried);
+        }
+        #[cfg(not(target_os = "visionos"))]
+        {
+            let _ = (session, permission, context);
+        }
+    }
+
     /// What ARKit has said about `feature`, and about every permission it needs.
     ///
     /// A set answers for all of it, and the cautious answer wins: one refusal in a set is a refusal, and one
@@ -141,6 +175,29 @@ fn slot(permission: ar_authorization_type_t) -> Option<usize> {
     ASKED.iter().position(|asked| *asked == permission)
 }
 
+/// The permission types a request for `feature` has to ask about, or `None` when it needs none.
+fn wanted(feature: wxr::Features) -> Option<ar_authorization_type_t> {
+    wanted_from(feature, &required())
+}
+
+/// [`wanted`] against a table, so the union can be tested without asking the framework.
+///
+/// Two features can name one permission - planes and hit tests both need world sensing - and a request
+/// takes a mask, so the answer is the union rather than the first match. A feature the table does not name
+/// asks nothing: no permission is a refusal waiting to happen, and ARKit would only be told an empty mask.
+fn wanted_from(
+    feature: wxr::Features,
+    required: &[(wxr::Features, ar_authorization_type_t)],
+) -> Option<ar_authorization_type_t> {
+    let mut mask = ar_authorization_type_t::none.0;
+    for (bit, permission) in required {
+        if feature.contains(*bit) {
+            mask |= permission.0;
+        }
+    }
+    (mask != ar_authorization_type_t::none.0).then_some(ar_authorization_type_t(mask))
+}
+
 /// Every type in [`ASKED`] at once, which is what the query takes.
 fn asked() -> ar_authorization_type_t {
     let mut mask = ar_authorization_type_t::none.0;
@@ -186,7 +243,7 @@ fn record(held: &mut Held, result: &ar_authorization_result_t) {
     }
 }
 
-/// The query's answer, one entry at a time.
+/// The answer to a query or a request, one entry at a time.
 unsafe extern "C-unwind" fn queried(
     context: *mut c_void,
     results: &ar_authorization_results_t,
@@ -257,6 +314,36 @@ mod tests {
             status(ar_authorization_status_t::not_determined),
             NotDetermined
         );
+    }
+
+    #[test]
+    fn a_request_asks_for_the_permissions_its_features_need_and_no_others() {
+        use ar_authorization_type_t as permission;
+        use wxr::Features;
+        let table = [
+            (Features::PLANES, permission::world_sensing),
+            (Features::HIT_TEST, permission::world_sensing),
+            (Features::HAND_TRACKING, permission::hand_tracking),
+        ];
+        assert_eq!(
+            wanted_from(Features::PLANES, &table),
+            Some(permission::world_sensing)
+        );
+        // Two features that need one permission ask for it once.
+        assert_eq!(
+            wanted_from(Features::PLANES.union(Features::HIT_TEST), &table),
+            Some(permission::world_sensing)
+        );
+        // Two different permissions become one mask, which is what a request takes.
+        assert_eq!(
+            wanted_from(Features::PLANES.union(Features::HAND_TRACKING), &table),
+            Some(ar_authorization_type_t(
+                permission::world_sensing.0 | permission::hand_tracking.0
+            ))
+        );
+        // A capability no provider gates asks nothing, and neither does an empty set.
+        assert_eq!(wanted_from(Features::REFRESH_RATE, &table), None);
+        assert_eq!(wanted_from(Features::NONE, &table), None);
     }
 
     #[test]

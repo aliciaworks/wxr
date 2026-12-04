@@ -443,6 +443,17 @@ impl ArKit {
         self.permissions.of(feature)
     }
 
+    /// Ask ARKit to put its permission question up for `feature`, which is what an app does when
+    /// [`ArKit::authorization`] says `NotDetermined` and it needs the capability now.
+    ///
+    /// The answer is not returned: it arrives on a queue of ARKit's own and lands in the slot
+    /// [`ArKit::authorization`] reads, so a frame loop sees the change without waiting. A feature no
+    /// provider gates asks nothing, and an answer the wearer already gave is reported again without a
+    /// second prompt.
+    pub fn request_authorization(&self, feature: wxr::Features) {
+        self.permissions.request(&self._session, feature);
+    }
+
     /// Whether this session's providers for `feature` are worth counting: they came up and the wearer has
     /// not refused them.
     ///

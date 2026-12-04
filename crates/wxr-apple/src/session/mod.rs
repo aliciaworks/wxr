@@ -383,6 +383,7 @@ impl AppleSession {
     }
 }
 
+mod authorization;
 mod backend;
 mod configuration;
 mod dispatch;
