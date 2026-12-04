@@ -98,6 +98,17 @@ ar_world_anchor_t wxr_ar_world_anchor_create_with_origin_from_anchor_transform(c
     return ar_world_anchor_create_with_origin_from_anchor_transform(transform);
 }
 
+// Returns a camera region anchor watching the rectangle the transform names, sized in metres.
+ar_camera_region_anchor_t wxr_ar_camera_region_anchor_create_with_parameters(const float in[16],
+                                                                             float width,
+                                                                             float height,
+                                                                             intptr_t enhancement) {
+    simd_float4x4 transform;
+    memcpy(&transform, in, sizeof(transform));
+    return ar_camera_region_anchor_create_with_parameters(
+        transform, width, height, (ar_camera_region_camera_enhancement_t)enhancement);
+}
+
 // Writes where a world anchor is now into `out`.
 void wxr_ar_world_anchor_get_origin_from_anchor_transform(ar_world_anchor_t anchor, float out[16]) {
     simd_float4x4 transform = ar_world_anchor_get_origin_from_anchor_transform(anchor);

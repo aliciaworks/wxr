@@ -81,6 +81,9 @@ pub type ArDeviceAnchor = *mut c_void;
 /// A world anchor the same way, for the two calls that create one and place it.
 pub type ArWorldAnchor = *mut c_void;
 
+/// A camera region anchor the same way, for the call that creates one from a transform and a size.
+pub type ArCameraRegionAnchor = *mut c_void;
+
 mod arkit;
 pub use arkit::*;
 

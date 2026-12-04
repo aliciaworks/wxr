@@ -15,9 +15,10 @@ use objc2_ar_kit::{
 
 use super::mesh::collect_mesh;
 use super::plane::collect_plane;
+use super::region::Regions;
 use super::{
-    ArKit, Barcode, Barcodes, Camera, CameraFormat, CameraFrame, Fidelity, Images, Objects,
-    TrackedImage, TrackedObject,
+    ArKit, Barcode, Barcodes, Camera, CameraFormat, CameraFrame, CameraRegion, CameraRegionError,
+    Fidelity, Images, Objects, TrackedImage, TrackedObject,
 };
 
 impl ArKit {
@@ -151,6 +152,26 @@ impl ArKit {
     /// when the next one arrives rather than kept.
     pub fn camera_frame(&self) -> Option<CameraFrame> {
         self.camera.as_ref()?.frame()
+    }
+
+    /// Whether the camera region provider came up, which is a question about the device and the app's
+    /// entitlement rather than about a frame.
+    pub fn has_camera_regions(&self) -> bool {
+        self.regions.is_some()
+    }
+
+    /// The rectangles the camera is watching, with whatever picture has arrived, in id order.
+    ///
+    /// A take like [`ArKit::camera_frame`]: a picture handed out here is one the next call does not answer
+    /// again, and a picture nobody read is released when the next one arrives. A region whose add ARKit
+    /// refused is left out; [`ArKit::camera_region_error`] is where its reason is.
+    pub fn camera_regions(&self) -> Vec<CameraRegion> {
+        self.regions.as_ref().map_or_else(Vec::new, Regions::all)
+    }
+
+    /// Why ARKit refused a region, or `None` when it did not.
+    pub fn camera_region_error(&self, id: u32) -> Option<CameraRegionError> {
+        self.regions.as_ref()?.error(id)
     }
 
     /// Whether the object tracker's provider has been made, which happens after the asynchronous reference

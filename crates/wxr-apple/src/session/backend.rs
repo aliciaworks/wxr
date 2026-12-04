@@ -71,8 +71,10 @@ impl AppleBackend {
     /// Ask for the camera stream.
     ///
     /// ARKit delivers frames only to an app with the camera entitlement; without it the provider is made and
-    /// never answers, which `AppleSession::camera_frame` reads as no frame. A session without this does not
-    /// ask, which is the default because a camera nobody wanted should not be opened.
+    /// never answers, which `AppleSession::camera_frame` reads as no frame. The same entitlement and the same
+    /// request bring up the camera region provider, which watches rectangles of the room on request and does
+    /// nothing until one is added. A session without this does not ask, which is the default because a camera
+    /// nobody wanted should not be opened.
     pub fn with_camera(mut self) -> Self {
         self.camera = true;
         self

@@ -6,7 +6,7 @@
 
 use std::ffi::c_void;
 
-use super::{ArWorldAnchor, Float3x3, Float4x4};
+use super::{ArCameraRegionAnchor, ArWorldAnchor, Float3x3, Float4x4};
 
 // The shim's ARKit half, declared once here rather than in the parent module's block.
 unsafe extern "C" {
@@ -35,6 +35,13 @@ unsafe extern "C" {
     ) -> ArWorldAnchor;
     /// Writes where a world anchor is now into `out`.
     fn wxr_ar_world_anchor_get_origin_from_anchor_transform(anchor: *const c_void, out: *mut f32);
+    /// Returns a camera region anchor watching the rectangle `transform` names, sized in metres.
+    fn wxr_ar_camera_region_anchor_create_with_parameters(
+        transform: *const f32,
+        width: f32,
+        height: f32,
+        enhancement: isize,
+    ) -> ArCameraRegionAnchor;
 
     /// Writes an accessory's estimated velocity, in metres per second, into `out`.
     fn wxr_ar_accessory_anchor_get_velocity(anchor: *const c_void, out: *mut f32);
@@ -184,6 +191,33 @@ pub unsafe fn ar_world_anchor_create_with_origin_from_anchor_transform(
     unsafe {
         wxr_ar_world_anchor_create_with_origin_from_anchor_transform(
             origin_from_anchor_transform.0.as_ptr(),
+        )
+    }
+}
+
+/// A camera region anchor watching a rectangle of the room.
+///
+/// The transform is the anchor's own `origin from anchor` - the rectangle's centre and turn - and the size
+/// is in metres along the anchor's X and Y. The call is here rather than in the generated crate because it
+/// takes a `simd_float4x4` by value, which is the one signature `objc2` cannot express.
+///
+/// # Safety
+///
+/// `origin_from_anchor_transform` is used only for its sixteen floats, and the object it returns is `+1`
+/// like every other `ar_*`.
+pub unsafe fn ar_camera_region_anchor_create_with_parameters(
+    origin_from_anchor_transform: Float4x4,
+    width: f32,
+    height: f32,
+    enhancement: isize,
+) -> ArCameraRegionAnchor {
+    // SAFETY: the caller's contract is the shim's, and the array is sixteen contiguous `f32`s.
+    unsafe {
+        wxr_ar_camera_region_anchor_create_with_parameters(
+            origin_from_anchor_transform.0.as_ptr(),
+            width,
+            height,
+            enhancement,
         )
     }
 }

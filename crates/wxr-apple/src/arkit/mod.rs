@@ -97,6 +97,7 @@ mod object;
 mod persistence;
 mod plane;
 mod queries;
+mod region;
 mod room;
 mod skeleton;
 mod world;
@@ -110,6 +111,7 @@ use image::Images;
 use light::Lights;
 use object::Objects;
 use persistence::{Listing, Waiting};
+use region::Regions;
 use room::Rooms;
 pub use world::Device;
 use world::World;
@@ -120,6 +122,7 @@ pub use camera::{
 };
 pub use image::TrackedImage;
 pub use object::TrackedObject;
+pub use region::{CameraEnhancement, CameraRegion, CameraRegionError, CameraRegionImage};
 pub use room::Room;
 
 /// Reinterpret a concrete provider as the `ar_data_provider_t` a collection takes.
@@ -229,6 +232,9 @@ pub struct ArKit {
     objects: Option<Objects>,
     /// The camera, when the app asked for it. A push provider, read through the mailbox its handler fills.
     camera: Option<Camera>,
+    /// The rectangles of the room the camera is watching. Made beside the camera and on the same request,
+    /// because they share its entitlement and because a region does nothing until one is added.
+    regions: Option<Regions>,
     /// What ARKit says this app is allowed to see, which is not the same question as which providers came
     /// up: a wearer who refused the room's permission leaves a provider in place that never answers.
     permissions: Permissions,
@@ -255,7 +261,9 @@ impl ArKit {
     /// `image_group` is the resource group the app's reference images are in, or `None` for a session that
     /// does not track images. There is no default: a group name is the app's to choose. `objects` is the names
     /// of the reference objects to load, or an empty slice for a session that tracks none. `camera` asks for the
-    /// camera frame provider, which needs an enterprise entitlement to deliver anything.
+    /// camera frame provider, which needs an enterprise entitlement to deliver anything, and brings up the
+    /// region provider on the same entitlement - it watches rectangles of the room on request and does
+    /// nothing until one is added.
     pub fn new(image_group: Option<&str>, objects: &[String], camera: bool) -> Option<Self> {
         // SAFETY: each `new` returns a `Retained` - ARKit's creators are non-null by the header - and the
         // providers are handed to the session, which retains them.
@@ -274,12 +282,12 @@ impl ArKit {
             let rooms = Rooms::start(&providers);
             let images = image_group.and_then(|group| Images::start(&providers, group));
             let objects = Objects::start(objects);
-            let camera = if camera {
-                Camera::start(&providers)
+            let (camera, regions) = if camera {
+                (Camera::start(&providers), Regions::start(&providers))
             } else {
-                None
+                (None, None)
             };
-            // None of the twelve is the only way there is no session. A device that can see the room or its
+            // None of the thirteen is the only way there is no session. A device that can see the room or its
             // light but not track a head still has something to describe, and dropping the session because
             // the two providers this backend happens to need for a pose failed would throw that away too.
             if world.is_none()
@@ -294,6 +302,7 @@ impl ArKit {
                 && images.is_none()
                 && objects.is_none()
                 && camera.is_none()
+                && regions.is_none()
             {
                 return None;
             }
@@ -318,6 +327,7 @@ impl ArKit {
                 images,
                 objects,
                 camera,
+                regions,
                 permissions,
                 anchors: HashMap::new(),
                 next_anchor: 0,

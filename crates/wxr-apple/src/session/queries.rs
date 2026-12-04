@@ -4,8 +4,13 @@
 //! backend-inherent and live here rather than in the trait. They are `&self` reads - questions a frame asks that change no state -
 //! and they are in a file of their own because `session` is at the size limit, not because they are a layer.
 
+use wxr::glam::Vec2;
+
 use super::AppleSession;
-use crate::arkit::{ArKit, Barcode, CameraFormat, CameraFrame, Room, TrackedImage, TrackedObject};
+use crate::arkit::{
+    ArKit, Barcode, CameraEnhancement, CameraFormat, CameraFrame, CameraRegion, CameraRegionError,
+    Room, TrackedImage, TrackedObject,
+};
 
 impl AppleSession {
     /// Whether ARKit gave this session a world to put things in, as opposed to one that follows the wearer.
@@ -61,6 +66,51 @@ impl AppleSession {
     /// arrives.
     pub fn camera_frame(&self) -> Option<CameraFrame> {
         self.arkit.as_ref()?.camera_frame()
+    }
+
+    /// Whether the camera region provider came up, which is a property of the device and the app's
+    /// entitlement rather than of a frame.
+    pub fn has_camera_regions(&self) -> bool {
+        self.arkit.as_ref().is_some_and(ArKit::has_camera_regions)
+    }
+
+    /// The rectangles the camera is watching, with whatever picture has arrived.
+    ///
+    /// A take like [`Self::camera_frame`]: a picture handed out here is one the next call does not answer
+    /// again, and one nobody read is released when the next arrives.
+    pub fn camera_regions(&self) -> Vec<CameraRegion> {
+        self.arkit
+            .as_ref()
+            .map_or_else(Vec::new, ArKit::camera_regions)
+    }
+
+    /// Why ARKit refused a camera region, or `None` when it did not.
+    pub fn camera_region_error(&self, id: u32) -> Option<CameraRegionError> {
+        self.arkit.as_ref()?.camera_region_error(id)
+    }
+
+    /// Ask the camera to watch a rectangle of the room, or `None` when this session has no region provider.
+    ///
+    /// `pose` is the rectangle's centre and turn, `extent` its width and height in metres along the
+    /// anchor's X and Y, and `enhancement` what ARKit should do to the picture. The add is asynchronous:
+    /// the id is returned before ARKit has answered, and a refusal is what [`Self::camera_region_error`]
+    /// reports for it.
+    pub fn add_camera_region(
+        &mut self,
+        pose: wxr::Pose,
+        extent: Vec2,
+        enhancement: CameraEnhancement,
+    ) -> Option<u32> {
+        self.arkit
+            .as_mut()?
+            .add_camera_region(pose, extent, enhancement)
+    }
+
+    /// Stop watching a camera region. An id that is not watching anything is ignored.
+    pub fn remove_camera_region(&mut self, id: u32) {
+        if let Some(arkit) = &mut self.arkit {
+            arkit.remove_camera_region(id);
+        }
     }
 
     /// Whether the object tracker's provider exists, which is a frame or two after the session if reference

@@ -5143,6 +5143,7 @@ dependencies = [
 name = "wxr-apple"
 version = "0.1.0"
 dependencies = [
+ "block2 0.6.2 (git+https://github.com/aliciaworks/objc2?rev=5830107141eb819d0df01c1ead2b43ee54637a0b)",
  "dispatch2 0.3.1 (git+https://github.com/aliciaworks/objc2?rev=5830107141eb819d0df01c1ead2b43ee54637a0b)",
  "log",
  "objc2",
