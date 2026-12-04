@@ -10,6 +10,8 @@ use objc2::runtime::ProtocolObject;
 use objc2_compositor_services::cp_layer_renderer_t;
 use objc2_metal::MTLDevice;
 
+use crate::arkit::FieldOfView;
+
 use super::AppleSession;
 
 /// The layer renderer, which is everything a session is made from.
@@ -25,6 +27,8 @@ pub struct AppleBackend {
     objects: Vec<String>,
     /// Whether the session should ask for the camera stream.
     camera: bool,
+    /// The region of the display the app promises it will show, when it promises one.
+    field_of_view: Option<FieldOfView>,
 }
 
 impl AppleBackend {
@@ -34,6 +38,7 @@ impl AppleBackend {
             image_group: None,
             objects: Vec::new(),
             camera: false,
+            field_of_view: None,
         }
     }
 
@@ -80,6 +85,20 @@ impl AppleBackend {
         self
     }
 
+    /// Promise that the picture covers `field_of_view`, which the fidelity provider then checks.
+    ///
+    /// The promise is part of the configuration the provider is made from, so it has to be made here,
+    /// before the session exists. ARKit reports, with the device-fit measurement, whether the promised
+    /// region was seen in full and, when it is checking one, the boundary each eye actually had - see
+    /// [`AppleSession::field_of_view_valid`] and [`AppleSession::field_of_view_anchor`].
+    ///
+    /// A session without this promises nothing and is asked nothing: it still reports the fit, but
+    /// `field_of_view_valid` answers `None` because there is no promise to have kept.
+    pub fn with_field_of_view(mut self, field_of_view: FieldOfView) -> Self {
+        self.field_of_view = Some(field_of_view);
+        self
+    }
+
     /// The Metal device the layer draws with, which is the device wgpu must be given.
     ///
     /// This is the core's device story from the other side, and it is worth naming: the renderer is supposed
@@ -121,6 +140,7 @@ impl wxr::Backend for AppleBackend {
             self.image_group.as_deref(),
             &self.objects,
             self.camera,
+            self.field_of_view.as_ref(),
         ))
     }
 }

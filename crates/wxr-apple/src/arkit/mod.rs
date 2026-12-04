@@ -95,6 +95,7 @@ mod authorization;
 mod barcode;
 mod camera;
 mod fidelity;
+mod fov;
 mod hit;
 mod image;
 mod light;
@@ -113,6 +114,8 @@ use accessory::Accessories;
 use authorization::Permissions;
 use barcode::Barcodes;
 use camera::Camera;
+pub use fov::{FieldOfView, FieldOfViewAnchor, Preset};
+
 use fidelity::Fidelity;
 use image::Images;
 use light::Lights;
@@ -275,8 +278,14 @@ impl ArKit {
     /// of the reference objects to load, or an empty slice for a session that tracks none. `camera` asks for the
     /// camera frame provider, which needs an enterprise entitlement to deliver anything, and brings up the
     /// region provider on the same entitlement - it watches rectangles of the room on request and does
-    /// nothing until one is added.
-    pub fn new(image_group: Option<&str>, objects: &[String], camera: bool) -> Option<Self> {
+    /// nothing until one is added. `field_of_view` is the region the app promises its display shows, which
+    /// the fidelity provider checks against the optics; `None` promises nothing and asks only about the fit.
+    pub fn new(
+        image_group: Option<&str>,
+        objects: &[String],
+        camera: bool,
+        field_of_view: Option<&FieldOfView>,
+    ) -> Option<Self> {
         // SAFETY: each `new` returns a `Retained` - ARKit's creators are non-null by the header - and the
         // providers are handed to the session, which retains them.
         unsafe {
@@ -288,7 +297,7 @@ impl ArKit {
             let planes = Self::start_planes(&providers);
             let meshes = Self::start_meshes(&providers);
             let lights = Lights::start(&providers);
-            let fidelity = Fidelity::start(&providers);
+            let fidelity = Fidelity::start(&providers, field_of_view);
             let accessories = Accessories::start();
             let barcodes = Barcodes::start(&providers);
             let rooms = Rooms::start(&providers);

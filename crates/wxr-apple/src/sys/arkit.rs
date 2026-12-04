@@ -6,7 +6,7 @@
 
 use std::ffi::c_void;
 
-use super::{ArCameraRegionAnchor, ArWorldAnchor, Float3x3, Float4x4};
+use super::{ArCameraRegionAnchor, ArWorldAnchor, Float2, Float3x3, Float4x4};
 
 // The shim's ARKit half, declared once here rather than in the parent module's block.
 unsafe extern "C" {
@@ -92,6 +92,27 @@ unsafe extern "C" {
         properties: *const c_void,
         out: *mut f32,
     );
+    /// Writes where a field-of-view anchor is in ARKit's world into `out`.
+    fn wxr_ar_field_of_view_anchor_get_origin_from_anchor_transform(
+        anchor: *const c_void,
+        out: *mut f32,
+    );
+    /// Adds one point, given as its two tangents, to a polygon.
+    fn wxr_ar_polygon_points_add_point(polygon_points: *mut c_void, u: f32, v: f32);
+    /// Writes one polygon point into `out`, `u` first.
+    fn wxr_ar_polygon_points_get_point_at_index(
+        polygon_points: *const c_void,
+        index: usize,
+        out: *mut f32,
+    );
+}
+
+// One ARKit call whose singular form crosses the shim but whose plural form does not: a `simd_float2` is
+// eight bytes with an eight-byte alignment, which is exactly `Float2`, so an array of them is a pointer
+// whose pointee layout both sides already agree on.
+unsafe extern "C" {
+    #[link_name = "ar_polygon_points_add_points"]
+    fn add_points(polygon_points: *mut c_void, points: *const Float2, point_count: usize);
 }
 
 /// Where a room anchor is in ARKit's world, which is the transform that places the room's own mesh.
@@ -497,5 +518,65 @@ pub unsafe fn ar_object_axis_aligned_bounding_box_get_extent(
     let mut out = [0.0f32; 3];
     // SAFETY: the caller's contract is the shim's, and `out` is three contiguous `f32`s.
     unsafe { wxr_ar_object_axis_aligned_bounding_box_get_extent(bounding_box, out.as_mut_ptr()) };
+    out
+}
+
+/// Where a field-of-view anchor's boundary polygon sits in ARKit's world.
+///
+/// The polygon points a field-of-view anchor answers with are expressed in this anchor's own frame, so this
+/// is what places them in the room. It is the plain call, which is the rendering-corrected answer the rest
+/// of this crate reads; the `_with_correction` sibling is not bound, and a boundary drawn where it looks
+/// right is what a boundary is for.
+///
+/// # Safety
+///
+/// `anchor` must be a live `ar_field_of_view_anchor_t` from the generated crate.
+pub unsafe fn ar_field_of_view_anchor_get_origin_from_anchor_transform(
+    anchor: *const c_void,
+) -> Float4x4 {
+    let mut out = [0.0f32; 16];
+    // SAFETY: the caller's contract is the shim's, and `out` is sixteen contiguous `f32`s.
+    unsafe {
+        wxr_ar_field_of_view_anchor_get_origin_from_anchor_transform(anchor, out.as_mut_ptr())
+    };
+    Float4x4(out)
+}
+
+/// Add one point to a polygon, as the two tangents ARKit's header defines.
+///
+/// The coordinates are tangents of the field angles rather than degrees: `1.0` is 45 degrees to the side,
+/// and `(0, 0)` is straight ahead. The header's own frame, so this adds no convention of its own.
+///
+/// # Safety
+///
+/// `polygon_points` must be a live `ar_polygon_points_t` from the generated crate.
+pub unsafe fn ar_polygon_points_add_point(polygon_points: *mut c_void, u: f32, v: f32) {
+    // SAFETY: the caller's contract is the shim's.
+    unsafe { wxr_ar_polygon_points_add_point(polygon_points, u, v) }
+}
+
+/// Add a slice of points to a polygon in one call.
+///
+/// # Safety
+///
+/// `polygon_points` must be a live `ar_polygon_points_t` from the generated crate.
+pub unsafe fn ar_polygon_points_add_points(polygon_points: *mut c_void, points: &[Float2]) {
+    // SAFETY: the caller's contract is the declaration's, and the slice is its length.
+    unsafe { add_points(polygon_points, points.as_ptr(), points.len()) }
+}
+
+/// One point of a polygon, as `u` then `v`.
+///
+/// # Safety
+///
+/// `polygon_points` must be a live `ar_polygon_points_t` from the generated crate, and `index` less than
+/// its count.
+pub unsafe fn ar_polygon_points_get_point_at_index(
+    polygon_points: *const c_void,
+    index: usize,
+) -> [f32; 2] {
+    let mut out = [0.0f32; 2];
+    // SAFETY: the caller's contract is the shim's, and `out` is two contiguous `f32`s.
+    unsafe { wxr_ar_polygon_points_get_point_at_index(polygon_points, index, out.as_mut_ptr()) };
     out
 }

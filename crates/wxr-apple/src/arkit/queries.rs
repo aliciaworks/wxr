@@ -18,7 +18,7 @@ use super::plane::collect_plane;
 use super::region::Regions;
 use super::{
     ArKit, Barcode, Barcodes, Camera, CameraFormat, CameraFrame, CameraRegion, CameraRegionError,
-    Fidelity, Images, Objects, TrackedImage, TrackedObject,
+    Fidelity, FieldOfViewAnchor, Images, Objects, TrackedImage, TrackedObject,
 };
 
 impl ArKit {
@@ -110,6 +110,23 @@ impl ArKit {
         self.fidelity
             .as_ref()
             .map_or(wxr::DeviceFit::Unknown, Fidelity::fit)
+    }
+
+    /// Whether the field of view the app promised was seen in full, or `None` when it promised none.
+    ///
+    /// Separate from [`ArKit::device_fit`] because it answers a different question: the fit is where the eyes
+    /// are, and this is whether the region the app said it would draw was actually shown. Both come from the
+    /// same provider and the same measurement.
+    pub fn field_of_view_valid(&self) -> Option<bool> {
+        self.fidelity.as_ref()?.field_of_view_valid()
+    }
+
+    /// The boundary each eye had, or `None` before ARKit reports one.
+    ///
+    /// A promise that was never made has no boundary, so this is also `None` for a session that configured no
+    /// field of view - which is the same shape as the fit being asked of a device with no provider.
+    pub fn field_of_view_anchor(&self) -> Option<FieldOfViewAnchor> {
+        self.fidelity.as_ref()?.field_of_view_anchor()
     }
 
     /// Whether barcode detection came up, which is a question about the device rather than about a frame:

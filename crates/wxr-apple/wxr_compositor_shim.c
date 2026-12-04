@@ -235,3 +235,25 @@ void wxr_ar_object_axis_aligned_bounding_box_get_extent(
     simd_float3 extent = ar_object_axis_aligned_bounding_box_get_extent(box);
     memcpy(out, &extent, sizeof(extent));
 }
+
+// Writes a field-of-view anchor's transform into `out`: where the boundary polygon sits in ARKit's world.
+void wxr_ar_field_of_view_anchor_get_origin_from_anchor_transform(
+    ar_field_of_view_anchor_t anchor, float out[16]) {
+    simd_float4x4 transform = ar_field_of_view_anchor_get_origin_from_anchor_transform(anchor);
+    memcpy(out, &transform, sizeof(transform));
+}
+
+// Adds one point to a polygon, given as the two tangent coordinates ARKit's header defines.
+//
+// `simd_float2` is passed in one register (`d0`), which a Rust `[f32; 2]` is not, so the pair goes through
+// here rather than through a declaration in `sys`.
+void wxr_ar_polygon_points_add_point(ar_polygon_points_t polygon_points, float u, float v) {
+    ar_polygon_points_add_point(polygon_points, simd_make_float2(u, v));
+}
+
+// Writes one polygon point into `out`: its `u` tangent first, then its `v`.
+void wxr_ar_polygon_points_get_point_at_index(ar_polygon_points_t polygon_points, size_t index,
+                                              float out[2]) {
+    simd_float2 point = ar_polygon_points_get_point_at_index(polygon_points, index);
+    memcpy(out, &point, sizeof(point));
+}

@@ -153,6 +153,7 @@ impl AppleSession {
         image_group: Option<&str>,
         objects: &[String],
         camera: bool,
+        field_of_view: Option<&crate::arkit::FieldOfView>,
     ) -> Self {
         // SAFETY: the layer renderer is live, and the configuration is Apple's to hand out - it is the one the
         // app asked for when it made the immersive space.
@@ -173,7 +174,7 @@ impl AppleSession {
             depth_in_force: None,
             blend: wxr::Blend::Opaque,
             // Tracking that will not start is a head-locked scene, not a session that failed.
-            arkit: ArKit::new(image_group, objects, camera),
+            arkit: ArKit::new(image_group, objects, camera, field_of_view),
             controllers: GameControllers::new(),
             configured,
             origin: None,
@@ -379,6 +380,7 @@ mod backend;
 mod configuration;
 mod dispatch;
 mod features;
+mod fidelity;
 mod frame;
 mod hits;
 mod model;
