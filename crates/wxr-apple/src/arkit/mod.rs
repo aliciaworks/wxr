@@ -66,6 +66,12 @@
 //! [`wxr::Session::set_foveation`] says where the switch is rather than flipping it - the app configures the
 //! layer, and the renderer draws into the image the compositor handed over.
 //!
+//! **The eyes are a measurement too.** The compositor knows where each eye's view is for the frame it is
+//! about to show; ARKit knows how the two viewports sit on the head, and its stereo properties provider
+//! answers with a transform per eye in the device's own space ([`ArKit::viewpoints`]). The frame's views
+//! are the pose an app draws with and the viewpoints are the optics behind it, so the two are kept apart
+//! rather than one being derived from the other.
+//!
 //! Tracking is allowed to fail. A refused provider - usually a missing `NSWorldSensingUsageDescription` -
 //! leaves the scene head-locked and the hands absent, both of which still draw, so everything here comes
 //! back as an `Option` rather than as an error to stop a frame over. A refusal and an absence are the same
@@ -100,6 +106,7 @@ mod queries;
 mod region;
 mod room;
 mod skeleton;
+mod stereo;
 mod world;
 
 use accessory::Accessories;
@@ -113,6 +120,8 @@ use object::Objects;
 use persistence::{Listing, Waiting};
 use region::Regions;
 use room::Rooms;
+use stereo::Stereo;
+pub use stereo::Viewpoints;
 pub use world::Device;
 use world::World;
 
@@ -230,6 +239,9 @@ pub struct ArKit {
     /// The scanned objects ARKit recognises, when the app named the reference objects it ships. The loads are
     /// asynchronous, so the provider is made on the first query after the last one answers.
     objects: Option<Objects>,
+    /// Where the two eyes are on the head, when the device describes its optics. A pull, like the rooms:
+    /// nothing here is pushed and nothing has to be kept in step with a frame.
+    stereo: Option<Stereo>,
     /// The camera, when the app asked for it. A push provider, read through the mailbox its handler fills.
     camera: Option<Camera>,
     /// The rectangles of the room the camera is watching. Made beside the camera and on the same request,
@@ -282,12 +294,13 @@ impl ArKit {
             let rooms = Rooms::start(&providers);
             let images = image_group.and_then(|group| Images::start(&providers, group));
             let objects = Objects::start(objects);
+            let stereo = Stereo::start(&providers);
             let (camera, regions) = if camera {
                 (Camera::start(&providers), Regions::start(&providers))
             } else {
                 (None, None)
             };
-            // None of the thirteen is the only way there is no session. A device that can see the room or its
+            // None of the fourteen is the only way there is no session. A device that can see the room or its
             // light but not track a head still has something to describe, and dropping the session because
             // the two providers this backend happens to need for a pose failed would throw that away too.
             if world.is_none()
@@ -301,6 +314,7 @@ impl ArKit {
                 && rooms.is_none()
                 && images.is_none()
                 && objects.is_none()
+                && stereo.is_none()
                 && camera.is_none()
                 && regions.is_none()
             {
@@ -326,6 +340,7 @@ impl ArKit {
                 rooms,
                 images,
                 objects,
+                stereo,
                 camera,
                 regions,
                 permissions,

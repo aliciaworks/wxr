@@ -40,8 +40,9 @@
 //! The list has grown once already and will grow again the same way: a generated crate misses a call, the
 //! call is one Apple's own code uses, and the header is what says so. [`ar_skeleton_joint_get_anchor_from_joint_transform`](https://developer.apple.com/documentation/arkit/ar_skeleton_joint_get_anchor_from_joint_transform)
 //! is one of them, and it is the one that turned hand tracking from a palm into a skeleton - see
-//! `arkit::skeleton`. The accessory anchor's velocity getters are the most recent: a `simd_float3` crosses
-//! the same shim with three floats written, not sixteen bytes.
+//! `arkit::skeleton`. The accessory anchor's velocity getters cross it with three floats written rather than
+//! sixteen, and the stereo viewpoints' two matrices are the newest: ARKit returns one per eye, and where
+//! each eye sits on the head is a `simd_float4x4` like the rest.
 
 use std::ffi::c_void;
 

@@ -68,6 +68,24 @@ void wxr_ar_environment_probe_anchor_get_origin_from_anchor_transform(
     memcpy(out, &transform, sizeof(transform));
 }
 
+// Writes the transform that takes a point in one eye's space to the device's into `out`.
+//
+// A viewpoint's transform is a `simd_float4x4` returned by value, so it crosses here for the reason every
+// other matrix does; the two calls are named apart because the header names them apart.
+void wxr_ar_viewpoint_properties_get_device_from_left_viewpoint_transform(
+    ar_viewpoint_properties_t properties, float out[16]) {
+    simd_float4x4 transform =
+        ar_viewpoint_properties_get_device_from_left_viewpoint_transform(properties);
+    memcpy(out, &transform, sizeof(transform));
+}
+
+void wxr_ar_viewpoint_properties_get_device_from_right_viewpoint_transform(
+    ar_viewpoint_properties_t properties, float out[16]) {
+    simd_float4x4 transform =
+        ar_viewpoint_properties_get_device_from_right_viewpoint_transform(properties);
+    memcpy(out, &transform, sizeof(transform));
+}
+
 // Writes where a room anchor is in ARKit's world into `out`.
 //
 // A room answers its own transform as well as the generic anchor call does; the room-specific name is the
