@@ -102,4 +102,5 @@ pub use import::Images;
 pub use metalfx::SpatialScaler;
 pub use session::{
     AppleBackend, AppleSession, LayerConfiguration, LayerLayout, LayerProperties, RenderQuality,
+    TrackingArea,
 };

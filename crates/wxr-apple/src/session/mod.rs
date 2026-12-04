@@ -7,6 +7,11 @@
 //! correction this module is built on: the eye transforms are not a Swift property that needs a shim, they
 //! are [`crate::sys::cp_view_get_transform`], and the C API has been there all along.
 //!
+//! **A layer can also ask where the gaze lands.** When it was configured to write tracking areas, every
+//! drawable carries a second texture whose pixels are numbers rather than colours, and [`AppleSession::add_tracking_area`]
+//! names the regions an app may write those numbers for. [`TrackingArea`] is that half of the compositor, and the
+//! texture is [`FrameImage::tracking_areas`].
+//!
 //! The two things the compositor does not answer are outside it, and both are in the crate:
 //!
 //! * **Where that is in the world.** Device space is the wearer's head, so a pose in it is a scene that
@@ -53,6 +58,13 @@ pub struct FrameImage {
     /// the distribution out from where the wearer is looking, and the app is never told the gaze because it
     /// does not need it. Setting it on a pass is the renderer's - see [`wxr_render::Import::target_rate_map`].
     pub rate_map: Option<Retained<ProtocolObject<dyn MTLRasterizationRateMap>>>,
+    /// The texture the compositor reads tracking-area numbers from, when the layer asked for tracking areas.
+    ///
+    /// `None` on a layer that did not, which is every version before visionOS 26 and any layer that left the
+    /// usage at its default. An app writes each [`TrackingArea::render_value`] under the pixels that area covers
+    /// and zero elsewhere; the compositor adds the hover effect - if any was asked for - after the app's pass.
+    /// Per image like the colour texture, and valid for exactly as long.
+    pub tracking_areas: Option<Retained<ProtocolObject<dyn MTLTexture>>>,
 }
 
 /// A live session, with a compositor presenting what the renderer draws.
@@ -374,10 +386,12 @@ mod quality;
 mod queries;
 mod sources;
 mod spaces;
+mod tracking;
 
 pub use backend::AppleBackend;
 pub use configuration::{LayerConfiguration, LayerLayout, LayerProperties};
 pub use quality::RenderQuality;
+pub use tracking::TrackingArea;
 
 /// A Metal pixel format in the core's terms.
 ///
