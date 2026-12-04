@@ -66,6 +66,9 @@ unsafe extern "C" {
     );
     /// An accessory's name, or a null pointer when ARKit has none for it.
     fn wxr_ar_accessory_get_name(accessory: *const c_void) -> *const std::ffi::c_char;
+    /// A reference object's name, or a null pointer when it has none.
+    fn wxr_ar_reference_object_get_name(reference_object: *const c_void)
+    -> *const std::ffi::c_char;
     /// Writes a barcode's physical size into `out`, width first.
     fn wxr_ar_barcode_anchor_get_extent(anchor: *const c_void, out: *mut f32);
     /// Writes a camera frame's intrinsics into `out`, columns padded to four floats.
@@ -469,6 +472,31 @@ pub unsafe fn ar_accessory_get_name(accessory: *const c_void) -> Option<String> 
         return None;
     }
     // SAFETY: a non-null answer is a NUL-terminated string living as long as the accessory, which the caller
+    // promised is live, and it is copied before anything can drop it.
+    Some(
+        unsafe { std::ffi::CStr::from_ptr(name) }
+            .to_string_lossy()
+            .into_owned(),
+    )
+}
+
+/// The name ARKit gives a reference object, or `None` when it has none.
+///
+/// The header allows a null pointer - a reference loaded without a name has none - and the generated
+/// [`ar_reference_object_t::name`](objc2_ar_kit::ar_reference_object_t::name) was taught the opposite and
+/// panics on it. So the call crosses the shim for the same reason the accessory's does, and the string is
+/// copied out while the reference is alive.
+///
+/// # Safety
+///
+/// `reference_object` must be a live `ar_reference_object_t`.
+pub unsafe fn ar_reference_object_get_name(reference_object: *const c_void) -> Option<String> {
+    // SAFETY: the caller's contract is the shim's.
+    let name = unsafe { wxr_ar_reference_object_get_name(reference_object) };
+    if name.is_null() {
+        return None;
+    }
+    // SAFETY: a non-null answer is a NUL-terminated string living as long as the reference, which the caller
     // promised is live, and it is copied before anything can drop it.
     Some(
         unsafe { std::ffi::CStr::from_ptr(name) }

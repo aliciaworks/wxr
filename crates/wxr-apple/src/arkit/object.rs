@@ -317,18 +317,13 @@ fn identifier(anchor: &ar_object_anchor_t) -> [u8; 16] {
 
 /// The reference object's name, copied out while the reference is alive.
 ///
-/// # Safety
-///
-/// `image` must be live.
-unsafe fn reference_name(image: &ar_reference_object_t) -> Option<String> {
-    // SAFETY: the reference is live, and the answer is a NUL-terminated string that lives as long as it.
-    let text = unsafe { ar_reference_object_t::name(image) };
-    // SAFETY: as above, and the string is copied before the reference can go away.
-    Some(
-        unsafe { CStr::from_ptr(text.as_ptr()) }
-            .to_string_lossy()
-            .into_owned(),
-    )
+/// `None` when ARKit has no name for it, which its header allows: the generated getter was taught the
+/// pointer is never null and would panic on a nameless reference, so the call goes through the shim - see
+/// [`sys::ar_reference_object_get_name`].
+fn reference_name(image: &ar_reference_object_t) -> Option<String> {
+    // SAFETY: the reference is live for the call - it is borrowed from the anchor - and the wrapper copies
+    // the string out before anything can drop it.
+    unsafe { sys::ar_reference_object_get_name(std::ptr::from_ref(image).cast()) }
 }
 
 /// The reference names as C strings, or `None` for one with a NUL inside - which is not a name ARKit could

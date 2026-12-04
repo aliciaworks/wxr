@@ -191,6 +191,12 @@ const char *wxr_ar_accessory_get_name(ar_accessory_t accessory) {
     return ar_accessory_get_name(accessory);
 }
 
+// A reference object's name, which ARKit documents as nullable for the same reason: a reference loaded
+// without a name has none, and the generated getter would panic on the answer its own header allows.
+const char *wxr_ar_reference_object_get_name(ar_reference_object_t reference_object) {
+    return ar_reference_object_get_name(reference_object);
+}
+
 // Writes a barcode's physical size in metres into `out`: width first, then height, then the depth of the
 // surface it is printed on.
 //
