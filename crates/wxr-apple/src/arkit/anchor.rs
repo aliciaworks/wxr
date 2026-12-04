@@ -55,6 +55,47 @@ impl ArKit {
         Some(wxr::Anchor::new(name))
     }
 
+    /// A world anchor at `origin_from_anchor` that ARKit also offers to the other participants of a SharePlay
+    /// session.
+    ///
+    /// The handle is the same kind [`ArKit::add_anchor`] returns and is released the same way; what differs is
+    /// where ARKit puts it. A shared anchor is not persisted across reboots - the header gives it the
+    /// SharePlay session's lifetime - so naming it with [`ArKit::anchor_id`] names a place only while that
+    /// session lasts. Sharing needs visionOS 26 and has to be available when the anchor is made: an ordinary
+    /// anchor does not become shared later, and a shared one made before a session starts is ARKit's to
+    /// refuse.
+    ///
+    /// `None` when there is no world-tracking provider, when this system has no shared anchors, or when ARKit
+    /// declines to make one.
+    pub fn add_shared_anchor(&mut self, origin_from_anchor: Mat4) -> Option<wxr::Anchor> {
+        self.world.as_ref()?;
+        if !objc2::available!(visionos = 26.0) {
+            return None;
+        }
+        let name = self.next_slot();
+        // SAFETY: the transform is ours, and a create returns a `+1` object the `Retained` below owns.
+        let raw = unsafe {
+            sys::ar_world_anchor_shared_with_nearby_participants_create(sys::Float4x4(
+                origin_from_anchor.to_cols_array(),
+            ))
+        };
+        // SAFETY: a `+1` object from ARKit, which is exactly what `Retained` owns.
+        let world_anchor = unsafe { Retained::from_raw(raw.cast::<ar_world_anchor_t>()) }?;
+        let world = self.world.as_ref()?;
+        // SAFETY: the provider and the anchor are both live, and the completion is a no-op because the
+        // anchor is already ours.
+        unsafe {
+            ar_world_tracking_provider_t::add_anchor_f(
+                &world.provider,
+                &world_anchor,
+                std::ptr::null_mut(),
+                anchor_added,
+            );
+        }
+        self.anchors.insert(name, world_anchor);
+        Some(wxr::Anchor::new(name))
+    }
+
     /// What ARKit calls this anchor, which is the name that outlives this session.
     ///
     /// The identifier is filled in when ARKit makes the anchor rather than when it first tracks it, so this
@@ -69,6 +110,21 @@ impl ArKit {
             .map(|anchor| Self::identifier(anchor))?;
         self.named.insert(id);
         Some(id)
+    }
+
+    /// Whether this anchor is marked for the other participants of a SharePlay session to see.
+    ///
+    /// ARKit's own answer rather than a flag remembered beside the handle: the marker is part of the anchor,
+    /// and a handle this session did not hand out has no anchor to ask about. `Some(false)` on a system
+    /// without sharing, because an anchor there is never shared.
+    pub fn anchor_is_shared(&mut self, anchor: wxr::Anchor) -> Option<bool> {
+        self.drain();
+        let world_anchor = self.anchors.get(&anchor.id())?;
+        if !objc2::available!(visionos = 26.0) {
+            return Some(false);
+        }
+        // SAFETY: the anchor is live, and asking what it is marked with does not consume it.
+        Some(unsafe { ar_world_anchor_t::is_shared_with_nearby_participants(world_anchor) })
     }
 
     /// Where an anchor is now, in the session's own origin.

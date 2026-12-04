@@ -33,6 +33,10 @@ unsafe extern "C" {
     fn wxr_ar_world_anchor_create_with_origin_from_anchor_transform(
         transform: *const f32,
     ) -> ArWorldAnchor;
+    /// Returns a world anchor marked to be shared with the other participants of a SharePlay session.
+    fn wxr_ar_world_anchor_shared_with_nearby_participants_create(
+        transform: *const f32,
+    ) -> ArWorldAnchor;
     /// Writes where a world anchor is now into `out`.
     fn wxr_ar_world_anchor_get_origin_from_anchor_transform(anchor: *const c_void, out: *mut f32);
     /// Returns a camera region anchor watching the rectangle `transform` names, sized in metres.
@@ -288,6 +292,29 @@ pub unsafe fn ar_world_anchor_create_with_origin_from_anchor_transform(
     // SAFETY: the caller's contract is the shim's, and the array is sixteen contiguous `f32`s.
     unsafe {
         wxr_ar_world_anchor_create_with_origin_from_anchor_transform(
+            origin_from_anchor_transform.0.as_ptr(),
+        )
+    }
+}
+
+/// A world anchor the runtime will keep at this place and offer to the other participants of a SharePlay
+/// session.
+///
+/// The transform is the anchor's own `origin from anchor`, in the session's origin. The anchor is shared for
+/// as long as the SharePlay session lasts and is not persisted across reboots, which is the header's rule
+/// for it rather than a choice here.
+///
+/// # Safety
+///
+/// `origin_from_anchor_transform` is used only for its sixteen floats, and the object it returns is `+1`
+/// like every other `ar_*`. The call is a visionOS 26 symbol, so the caller must ask
+/// [`objc2::available!`] first.
+pub unsafe fn ar_world_anchor_shared_with_nearby_participants_create(
+    origin_from_anchor_transform: Float4x4,
+) -> ArWorldAnchor {
+    // SAFETY: the caller's contract is the shim's, and the array is sixteen contiguous `f32`s.
+    unsafe {
+        wxr_ar_world_anchor_shared_with_nearby_participants_create(
             origin_from_anchor_transform.0.as_ptr(),
         )
     }

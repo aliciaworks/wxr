@@ -386,6 +386,7 @@ mod hits;
 mod model;
 mod quality;
 mod queries;
+mod sharing;
 mod sources;
 mod spaces;
 mod tracking;

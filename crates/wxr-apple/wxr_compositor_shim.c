@@ -257,3 +257,13 @@ void wxr_ar_polygon_points_get_point_at_index(ar_polygon_points_t polygon_points
     simd_float2 point = ar_polygon_points_get_point_at_index(polygon_points, index);
     memcpy(out, &point, sizeof(point));
 }
+
+// Creates a world anchor marked to be shared with the other participants of a SharePlay session.
+//
+// The transform is a `simd_float4x4`, passed by value in four SIMD registers, so the same copy-and-call
+// shape as `wxr_ar_world_anchor_create_with_origin_from_anchor_transform` above.
+ar_world_anchor_t wxr_ar_world_anchor_shared_with_nearby_participants_create(const float in[16]) {
+    simd_float4x4 transform;
+    memcpy(&transform, in, sizeof(transform));
+    return ar_world_anchor_shared_with_nearby_participants_create(transform);
+}

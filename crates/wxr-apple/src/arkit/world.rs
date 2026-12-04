@@ -14,12 +14,14 @@
 //! that cannot measure the head has not thereby measured that the head is somewhere else.
 
 use std::ffi::c_void;
+use std::sync::Mutex;
 
+use dispatch2::{DispatchQueue, DispatchRetained};
 use objc2::rc::Retained;
 use objc2_ar_kit::{
     ar_data_providers_t, ar_device_anchor_query_status_t, ar_device_anchor_t,
-    ar_device_anchor_tracking_state_t, ar_world_tracking_configuration_t,
-    ar_world_tracking_provider_t,
+    ar_device_anchor_tracking_state_t, ar_world_anchor_sharing_availability_t,
+    ar_world_tracking_configuration_t, ar_world_tracking_provider_t,
 };
 use wxr::glam::Mat4;
 
@@ -41,6 +43,12 @@ pub struct Device {
 pub(super) struct World {
     pub(super) provider: Retained<ar_world_tracking_provider_t>,
     pub(super) anchor: Retained<ar_device_anchor_t>,
+    /// Whether a SharePlay session makes anchors shareable, written by ARKit's handler and read by a frame.
+    /// False until a session starts and after it ends, which is also the answer on a system that has no
+    /// sharing at all.
+    sharing: &'static Mutex<bool>,
+    /// Kept because ARKit only holds a queue for as long as it is calling on it.
+    _queue: DispatchRetained<DispatchQueue>,
 }
 
 impl ArKit {
@@ -60,13 +68,44 @@ impl ArKit {
             let provider = ar_world_tracking_provider_t::new(&configuration);
             ar_data_providers_t::add_data_provider(providers, as_data_provider(&provider));
             let anchor = ar_device_anchor_t::new();
-            Some(World { provider, anchor })
+            // Sharing arrived in visionOS 26 with the anchors it describes, so the handler is only set past
+            // that guard - the symbol is not one an older system can be asked for.
+            let sharing: &'static Mutex<bool> = Box::leak(Box::new(Mutex::new(false)));
+            let queue = DispatchQueue::new(Some(c"wxr.world"), None);
+            if objc2::available!(visionos = 26.0) {
+                ar_world_tracking_provider_t::set_world_anchor_sharing_availability_update_handler_f(
+                    &provider,
+                    Some(&queue),
+                    sharing as *const _ as *mut c_void,
+                    Some(sharing_changed),
+                );
+            }
+            Some(World {
+                provider,
+                anchor,
+                sharing,
+                _queue: queue,
+            })
         }
     }
 
     /// Whether there is a world to put things in, as opposed to one that follows the wearer.
     pub fn is_world_tracked(&self) -> bool {
         self.world.is_some()
+    }
+
+    /// Whether the other participants of a SharePlay session can see an anchor made shared.
+    ///
+    /// A change of answer arrives through ARKit's handler rather than from a question, because the session
+    /// can start and end while the app is running; this is the handler's latest word. False is also the
+    /// answer for a system without sharing, and for one whose world-tracking provider never came up.
+    pub fn anchor_sharing_available(&self) -> bool {
+        self.world.as_ref().is_some_and(|world| {
+            *world
+                .sharing
+                .lock()
+                .expect("the sharing slot is only written by a handler that cannot panic")
+        })
     }
 
     /// Where the device is at `time`, in seconds from the same epoch the frame's timing is in, and whether
@@ -119,6 +158,23 @@ impl ArKit {
 /// emulated position, because neither is an answer to where the head is; only `tracked` is.
 fn emulated(state: ar_device_anchor_tracking_state_t) -> bool {
     state != ar_device_anchor_tracking_state_t::tracked
+}
+
+/// ARKit's sharing-availability handler: a SharePlay session started or ended.
+///
+/// # Safety
+///
+/// Called by ARKit with the context [`ArKit::start_world`] leaked, which lives as long as the process does.
+unsafe extern "C-unwind" fn sharing_changed(
+    context: *mut c_void,
+    availability: ar_world_anchor_sharing_availability_t,
+) {
+    // SAFETY: the context is the address `start_world` leaked, which is a `Mutex<bool>` that is never freed.
+    let slot = unsafe { &*context.cast::<Mutex<bool>>() };
+    *slot
+        .lock()
+        .expect("the sharing slot is only written by a handler that cannot panic") =
+        availability == ar_world_anchor_sharing_availability_t::available;
 }
 
 #[cfg(test)]
