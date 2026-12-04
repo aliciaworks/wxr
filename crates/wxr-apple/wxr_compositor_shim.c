@@ -68,6 +68,23 @@ void wxr_ar_environment_probe_anchor_get_origin_from_anchor_transform(
     memcpy(out, &transform, sizeof(transform));
 }
 
+// Writes where a room anchor is in ARKit's world into `out`.
+//
+// A room answers its own transform as well as the generic anchor call does; the room-specific name is the
+// one that says the anchor is a room, and the one a reader of this file can look up in room_tracking.h.
+void wxr_ar_room_anchor_get_origin_from_anchor_transform(ar_room_anchor_t anchor, float out[16]) {
+    simd_float4x4 transform = ar_room_anchor_get_origin_from_anchor_transform(anchor);
+    memcpy(out, &transform, sizeof(transform));
+}
+
+// Whether a room anchor contains the point passed as three floats, which is in ARKit's world.
+//
+// The point is a `simd_float3`, passed in one register that a stable Rust `extern` cannot name, so it crosses
+// here as three `float`s and is built into the vector on this side.
+bool wxr_ar_room_anchor_contains_point(ar_room_anchor_t anchor, float x, float y, float z) {
+    return ar_room_anchor_contains_point(anchor, simd_make_float3(x, y, z));
+}
+
 // Writes the transform from a plane extent's space to the plane anchor carrying it into `out`.
 //
 // A plane anchor's own transform puts the origin where ARKit first saw the plane; as the plane grows, the

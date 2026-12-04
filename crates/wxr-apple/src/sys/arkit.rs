@@ -78,6 +78,35 @@ unsafe extern "C" {
         bounding_box: *const c_void,
         out: *mut f32,
     );
+    /// Writes where a room anchor is in ARKit's world into `out`.
+    fn wxr_ar_room_anchor_get_origin_from_anchor_transform(anchor: *const c_void, out: *mut f32);
+    /// Whether a room anchor contains the point `(x, y, z)`, which is in ARKit's world.
+    fn wxr_ar_room_anchor_contains_point(anchor: *const c_void, x: f32, y: f32, z: f32) -> bool;
+}
+
+/// Where a room anchor is in ARKit's world, which is the transform that places the room's own mesh.
+///
+/// # Safety
+///
+/// `anchor` must be a live `ar_room_anchor_t` from the generated crate.
+pub unsafe fn ar_room_anchor_get_origin_from_anchor_transform(anchor: *const c_void) -> Float4x4 {
+    let mut out = [0.0f32; 16];
+    // SAFETY: the caller's contract is the shim's, and `out` is sixteen contiguous `f32`s.
+    unsafe { wxr_ar_room_anchor_get_origin_from_anchor_transform(anchor, out.as_mut_ptr()) };
+    Float4x4(out)
+}
+
+/// Whether a room anchor contains a point in ARKit's world.
+///
+/// The room tests against its own traced surface, so the answer is ARKit's own reading of the shape it
+/// built rather than a second one this crate could make from the same triangles.
+///
+/// # Safety
+///
+/// `anchor` must be a live `ar_room_anchor_t` from the generated crate.
+pub unsafe fn ar_room_anchor_contains_point(anchor: *const c_void, x: f32, y: f32, z: f32) -> bool {
+    // SAFETY: the caller's contract is the shim's.
+    unsafe { wxr_ar_room_anchor_contains_point(anchor, x, y, z) }
 }
 
 /// The transform from an anchor's space to the origin's - for a device anchor, where the head is in the

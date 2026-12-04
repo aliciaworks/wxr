@@ -123,7 +123,7 @@ pub use camera::{
 pub use image::TrackedImage;
 pub use object::TrackedObject;
 pub use region::{CameraEnhancement, CameraRegion, CameraRegionError, CameraRegionImage};
-pub use room::Room;
+pub use room::{Room, RoomSurface};
 
 /// Reinterpret a concrete provider as the `ar_data_provider_t` a collection takes.
 ///
