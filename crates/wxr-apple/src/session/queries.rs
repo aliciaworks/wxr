@@ -119,6 +119,17 @@ impl AppleSession {
         self.arkit.as_ref().is_some_and(ArKit::has_object_tracking)
     }
 
+    /// Whether ARKit is tracking the session's reference objects at the display's rate.
+    ///
+    /// False when the session tracks no objects, asked for the default rate, or ran on a system older than
+    /// visionOS 27, where the per-reference option does not exist. ARKit's own answer rather than the
+    /// request, so a `with_high_frame_rate_object_tracking` that a device declined reads as false.
+    pub fn objects_high_frame_rate(&self) -> bool {
+        self.arkit
+            .as_ref()
+            .is_some_and(ArKit::objects_high_frame_rate)
+    }
+
     /// The reference objects ARKit recognises this frame, or an empty list on a session that tracks none.
     ///
     /// Takes `&mut self` because this is where a provider whose loads have finished is made. A copy like

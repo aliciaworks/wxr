@@ -274,15 +274,17 @@ impl ArKit {
     /// Start a session with the providers this device supports, or `None` if it gave none of them.
     ///
     /// `image_group` is the resource group the app's reference images are in, or `None` for a session that
-    /// does not track images. There is no default: a group name is the app's to choose. `objects` is the names
-    /// of the reference objects to load, or an empty slice for a session that tracks none. `camera` asks for the
-    /// camera frame provider, which needs an enterprise entitlement to deliver anything, and brings up the
-    /// region provider on the same entitlement - it watches rectangles of the room on request and does
-    /// nothing until one is added. `field_of_view` is the region the app promises its display shows, which
+    /// does not track images. There is no default: a group name is the app's to choose. `objects` is the
+    /// names of the reference objects to load, or an empty slice for a session that tracks none, and
+    /// `high_frame_rate_objects` asks those references for the display's rate where the system has that
+    /// option. `camera` asks for the camera frame provider, which needs an enterprise entitlement to deliver
+    /// anything, and brings up the region provider on the same entitlement - it watches rectangles of the
+    /// room on request and does nothing until one is added. `field_of_view` is the region the app promises its display shows, which
     /// the fidelity provider checks against the optics; `None` promises nothing and asks only about the fit.
     pub fn new(
         image_group: Option<&str>,
         objects: &[String],
+        high_frame_rate_objects: bool,
         camera: bool,
         field_of_view: Option<&FieldOfView>,
     ) -> Option<Self> {
@@ -302,7 +304,7 @@ impl ArKit {
             let barcodes = Barcodes::start(&providers);
             let rooms = Rooms::start(&providers);
             let images = image_group.and_then(|group| Images::start(&providers, group));
-            let objects = Objects::start(objects);
+            let objects = Objects::start(objects, high_frame_rate_objects);
             let stereo = Stereo::start(&providers);
             let (camera, regions) = if camera {
                 (Camera::start(&providers), Regions::start(&providers))

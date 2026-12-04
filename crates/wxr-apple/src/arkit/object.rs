@@ -32,8 +32,9 @@ use std::time::Duration;
 use objc2::rc::Retained;
 use objc2_ar_kit::{
     ar_data_providers_t, ar_error_t, ar_object_anchor_t, ar_object_anchors_t,
-    ar_object_tracking_configuration_t, ar_object_tracking_provider_t, ar_reference_object_t,
-    ar_reference_objects_t, ar_session_t,
+    ar_object_tracking_configuration_t, ar_object_tracking_provider_t,
+    ar_reference_object_configuration_t, ar_reference_object_t, ar_reference_objects_t,
+    ar_session_t,
 };
 use objc2_core_foundation::CFBundle;
 use wxr::glam::{Mat4, Vec3};
@@ -72,6 +73,9 @@ pub(super) struct Objects {
     /// The names as C strings, kept because ARKit is given their addresses and does not promise to copy a
     /// name before the asynchronous load has read it.
     _names: Vec<CString>,
+    /// Whether ARKit accepted the display-rate request for these references - its answer, read back from the
+    /// configuration, and false on a system that has no such option.
+    high_frame_rate: bool,
     /// What the load callbacks have said, leaked because a callback may outlive the session that started it.
     loaded: &'static Mutex<Loaded>,
 }
@@ -98,11 +102,14 @@ impl Objects {
     ///
     /// The generated load call must be given a valid name pointer and a context that outlives every
     /// completion, which is what the leaked mailbox is for.
-    pub(super) unsafe fn start(names: &[String]) -> Option<Self> {
+    pub(super) unsafe fn start(names: &[String], high_frame_rate: bool) -> Option<Self> {
         if names.is_empty() {
             return None;
         }
         let names = c_names(names)?;
+        // The per-reference configuration is visionOS 27, and asking a 26 system for it is asking for a symbol
+        // that is not there. `applied` is what ARKit says after it was asked, rather than what was requested.
+        let configure = high_frame_rate && objc2::available!(visionos = 27.0);
         // SAFETY: the load calls are given live strings and a leaked context, and support is asked first so
         // that a device without the provider never starts a load it cannot answer.
         unsafe {
@@ -114,20 +121,50 @@ impl Objects {
                 pending: names.len(),
                 ..Loaded::default()
             })));
-            for name in &names {
-                // SAFETY: `name` is a live NUL-terminated string, the context is the leaked mailbox, and
-                // the callback matches the function pointer type the header declares.
-                ar_reference_object_t::load_with_name_f(
-                    NonNull::new(name.as_ptr().cast_mut())?,
-                    None,
-                    loaded as *const Mutex<Loaded> as *mut c_void,
-                    on_loaded,
+            let mut applied = false;
+            // One configuration for every reference: the choice is the app's per session, and ARKit's
+            // configuration is per reference, so the same answer is given to each load.
+            let configuration = configure.then(|| {
+                let configuration = ar_reference_object_configuration_t::new();
+                ar_reference_object_configuration_t::enable_high_frame_rate_tracking(
+                    &configuration,
+                    true,
                 );
+                applied = ar_reference_object_configuration_t::is_high_frame_rate_tracking_enabled(
+                    &configuration,
+                );
+                configuration
+            });
+            for name in &names {
+                let name = NonNull::new(name.as_ptr().cast_mut())?;
+                // SAFETY: `name` is a live NUL-terminated string, the context is the leaked mailbox, and
+                // the callback matches the function pointer type the header declares. A configuration is
+                // only given to a system that has the visionOS 27 load as well as the configuration.
+                match &configuration {
+                    Some(configuration) => {
+                        ar_reference_object_t::load_with_name_and_configuration_f(
+                            name,
+                            None,
+                            configuration,
+                            loaded as *const Mutex<Loaded> as *mut c_void,
+                            on_loaded,
+                        );
+                    }
+                    None => {
+                        ar_reference_object_t::load_with_name_f(
+                            name,
+                            None,
+                            loaded as *const Mutex<Loaded> as *mut c_void,
+                            on_loaded,
+                        );
+                    }
+                }
             }
             Some(Self {
                 provider: None,
                 references,
                 _names: names,
+                high_frame_rate: applied,
                 loaded,
             })
         }
@@ -136,6 +173,11 @@ impl Objects {
     /// Whether the provider has been made, which is what `features` asks.
     pub(super) fn is_running(&self) -> bool {
         self.provider.is_some()
+    }
+
+    /// Whether ARKit accepted the display-rate request for these references.
+    pub(super) fn high_frame_rate(&self) -> bool {
+        self.high_frame_rate
     }
 
     /// The provider, made from everything that has loaded once every load has answered.

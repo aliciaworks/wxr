@@ -152,6 +152,7 @@ impl AppleSession {
         queue: wgpu::Queue,
         image_group: Option<&str>,
         objects: &[String],
+        high_frame_rate_objects: bool,
         camera: bool,
         field_of_view: Option<&crate::arkit::FieldOfView>,
     ) -> Self {
@@ -174,7 +175,13 @@ impl AppleSession {
             depth_in_force: None,
             blend: wxr::Blend::Opaque,
             // Tracking that will not start is a head-locked scene, not a session that failed.
-            arkit: ArKit::new(image_group, objects, camera, field_of_view),
+            arkit: ArKit::new(
+                image_group,
+                objects,
+                high_frame_rate_objects,
+                camera,
+                field_of_view,
+            ),
             controllers: GameControllers::new(),
             configured,
             origin: None,

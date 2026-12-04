@@ -25,6 +25,8 @@ pub struct AppleBackend {
     image_group: Option<String>,
     /// The reference objects the session should load, by the names the app shipped them under.
     objects: Vec<String>,
+    /// Whether those reference objects ask for the display's rate instead of object tracking's own.
+    high_frame_rate_objects: bool,
     /// Whether the session should ask for the camera stream.
     camera: bool,
     /// The region of the display the app promises it will show, when it promises one.
@@ -37,6 +39,7 @@ impl AppleBackend {
             renderer,
             image_group: None,
             objects: Vec::new(),
+            high_frame_rate_objects: false,
             camera: false,
             field_of_view: None,
         }
@@ -70,6 +73,19 @@ impl AppleBackend {
         S: Into<String>,
     {
         self.objects = objects.into_iter().map(Into::into).collect();
+        self
+    }
+
+    /// Track the reference objects at the display's rate, which is visionOS 27's per-reference option.
+    ///
+    /// Object tracking otherwise runs at its own rate - a few hertz, enough for a thing on a table - and a
+    /// held object that is moving needs more. The choice is ARKit's per reference object and this sets it for
+    /// every reference this session loads; on visionOS 26 the option does not exist, so the objects are
+    /// tracked at the default rate and [`AppleSession::objects_high_frame_rate`] says so.
+    ///
+    /// A session without this asks for the default, which is what every reference gets unless told otherwise.
+    pub fn with_high_frame_rate_object_tracking(mut self) -> Self {
+        self.high_frame_rate_objects = true;
         self
     }
 
@@ -139,6 +155,7 @@ impl wxr::Backend for AppleBackend {
             queue,
             self.image_group.as_deref(),
             &self.objects,
+            self.high_frame_rate_objects,
             self.camera,
             self.field_of_view.as_ref(),
         ))

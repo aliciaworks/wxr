@@ -197,6 +197,15 @@ impl ArKit {
         self.objects.as_ref().is_some_and(Objects::is_running)
     }
 
+    /// Whether ARKit accepted the display-rate request for the session's reference objects.
+    ///
+    /// False for a session that tracks no objects, one that did not ask - the default rate is ARKit's own -
+    /// and one too old to have the option. It is ARKit's answer to the configuration it was given, not the
+    /// request repeated, which is why it is asked rather than remembered as this crate's flag.
+    pub fn objects_high_frame_rate(&self) -> bool {
+        self.objects.as_ref().is_some_and(Objects::high_frame_rate)
+    }
+
     /// The reference objects ARKit recognises, read fresh each call.
     ///
     /// `&mut self` because the provider is made here: a configuration names its references at creation, so
