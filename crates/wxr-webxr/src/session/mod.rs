@@ -23,10 +23,10 @@ use crate::convert::{
 };
 use crate::sys::{
     DomPointReadOnly, Event, XrBoundedReferenceSpace, XrDepthDataFormat, XrDepthType, XrDepthUsage,
-    XrEnvironmentBlendMode, XrEye, XrFrame, XrHand, XrHandedness, XrInteractionMode, XrLayerLayout,
-    XrPose, XrProjectionLayer, XrReferenceSpace, XrReferenceSpaceEvent, XrRenderStateInit,
-    XrSession, XrSpace, XrView, XrVisibilityMaskChangeEvent, XrgpuBinding,
-    XrgpuProjectionLayerInit, XrgpuQuadLayerInit,
+    XrEnvironmentBlendMode, XrEye, XrFrame, XrHand, XrInteractionMode, XrLayerLayout, XrPose,
+    XrProjectionLayer, XrReferenceSpace, XrReferenceSpaceEvent, XrRenderStateInit, XrSession,
+    XrSpace, XrView, XrVisibilityMaskChangeEvent, XrgpuBinding, XrgpuProjectionLayerInit,
+    XrgpuQuadLayerInit,
 };
 use crate::{depth, hit, input, planes, throws};
 

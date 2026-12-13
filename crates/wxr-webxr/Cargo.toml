@@ -14,18 +14,23 @@ categories = ["api-bindings", "graphics"]
 default-target = "wasm32-unknown-unknown"
 targets = ["wasm32-unknown-unknown"]
 
+[features]
+# Renderer-owned WebGL contexts can use FrameSampler without linking wgpu.
+default = ["webgpu"]
+webgpu = ["dep:wgpu", "dep:wxr-render", "dep:wasm-bindgen-futures", "dep:log"]
+
 # Everything is under the target, because on anything but wasm this crate is empty: there is no WebXR
 # outside a browser, and a desktop build should not have to build a browser to know that.
 [target.'cfg(target_family = "wasm")'.dependencies]
 wxr = { path = "../wxr", version = "0.1.2" }
 # The importer's trait and the one colour-format mapping, so that this backend cannot disagree with the
 # other two about what a texture is.
-wxr-render = { path = "../wxr-render", version = "0.1.2" }
+wxr-render = { path = "../wxr-render", version = "0.1.2", optional = true }
 thiserror = { workspace = true }
-log = { workspace = true }
-wgpu = { workspace = true }
+log = { workspace = true, optional = true }
+wgpu = { workspace = true, optional = true }
 wasm-bindgen = "0.2"
-wasm-bindgen-futures = "0.4"
+wasm-bindgen-futures = { version = "0.4", optional = true }
 js-sys = "0.3"
 web-sys = { version = "0.3", features = [
     # The DOM this backend still uses, and nothing else. WebXR is generated here rather than taken from

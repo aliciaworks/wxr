@@ -5,12 +5,16 @@
 //! that a frame and an event cannot disagree about which source they mean.
 
 use std::cell::RefCell;
+#[cfg(feature = "webgpu")]
 use std::collections::VecDeque;
 use std::rc::Rc;
 
+#[cfg(feature = "webgpu")]
 use wasm_bindgen::prelude::*;
 
-use crate::sys::{Event, XrInputSource, XrInputSourceEvent, XrSession, XrTargetRayMode};
+#[cfg(feature = "webgpu")]
+use crate::sys::{Event, XrInputSourceEvent, XrSession};
+use crate::sys::{XrInputSource, XrTargetRayMode};
 
 /// The sources a session has seen, in the order it first saw them.
 ///
@@ -23,6 +27,7 @@ pub struct Sources {
 }
 
 impl Sources {
+    #[cfg(feature = "webgpu")]
     pub fn new() -> Self {
         Self::default()
     }
@@ -60,6 +65,7 @@ pub fn target_ray_mode(source: &XrInputSource) -> wxr::TargetRayMode {
 }
 
 /// The session's six input events, subscribed to and queued.
+#[cfg(feature = "webgpu")]
 pub struct Events {
     queue: Rc<RefCell<VecDeque<wxr::Event>>>,
     /// The handlers, kept alive for as long as the session is: a closure the browser holds and this drops is a
@@ -73,6 +79,7 @@ pub struct Events {
     changed: Option<Closure<dyn FnMut(Event)>>,
 }
 
+#[cfg(feature = "webgpu")]
 impl Events {
     /// Subscribe to `selectstart`, `selectend`, `select`, `squeezestart`, `squeezeend` and `squeeze`.
     ///
