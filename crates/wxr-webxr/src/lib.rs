@@ -1,5 +1,12 @@
 //! A WebXR backend for wxr, for the browser.
 //!
+//! Renderers that already own an XRWebGLLayer and XRSession can disable the
+//! default `webgpu` feature. Keep a [`FrameSampler`] for each session and sample
+//! it inside the XR animation callback. This path shares the WebGPU backend's
+//! input decoder and pose conversion, and has no graphics dependency.
+//!
+//! With the default features enabled:
+//!
 //! WebXR is the one of the three platforms that is a *specification* rather than a vendor's API, which is
 //! why the core is shaped like it - and it is also the one that does not fit a synchronous session. Three
 //! things arrive as promises or as callbacks instead of as calls:
@@ -96,7 +103,7 @@ pub mod sys;
 mod anchors;
 mod convert;
 mod sampler;
-pub use sampler::{EyeView, FrameSampler};
+pub use sampler::{ControllerDetails, EyeView, FrameSampler};
 #[cfg(feature = "webgpu")]
 mod depth;
 #[cfg(feature = "webgpu")]

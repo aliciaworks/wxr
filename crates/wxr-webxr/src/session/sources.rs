@@ -24,7 +24,7 @@ impl WebXrSession {
             return Ok(());
         };
 
-        crate::sampler::sample_inputs(&session, &frame, &reference, &self.sources, out);
+        crate::sampler::sample_inputs(&session, &frame, &reference, &self.sources, out, |_, _| {});
         Ok(())
     }
 }

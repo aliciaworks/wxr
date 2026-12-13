@@ -14,12 +14,16 @@ const views = ["left", "right"].map((eye, i) => ({
 const inputSources = ["left", "right"].map((handedness, i) => ({
     handedness,
     targetRayMode: "tracked-pointer",
-    gripSpace: { transform: transform(-0.3) },
+    gripSpace: i ? null : { transform: transform(-0.3) },
     targetRaySpace: { transform: transform(-0.25) },
     gamepad: {
         mapping: i ? "" : "xr-standard",
         axes: [0, 0, 0.25, -0.5],
-        buttons: [{ value: 0.75, pressed: true }],
+        buttons: [{ value: 0.75, pressed: true }, { value: 0.25, pressed: false }],
+        hapticActuators: i ? [] : [{ pulse(strength, ms) {
+            if (strength !== 1 || ms !== 20) throw Error("invalid pulse");
+            return Promise.resolve(true);
+        } }],
     },
 }));
 let tick = 0;

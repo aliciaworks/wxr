@@ -22,6 +22,14 @@ pub fn check(
     assert_eq!(source.axes.trigger, 0.75);
     assert_eq!(source.axes.thumbstick.y, 0.5);
     assert_ne!(source.grip, source.aim);
+    assert!(
+        sampler
+            .pulse(source.id, 1.5, std::time::Duration::from_millis(20))
+            .is_some()
+    );
+    assert_eq!(sampler.details(source.id).unwrap().squeeze, 0.25);
+    let second = sampler.details(sampler.inputs[1].id).unwrap();
+    assert!(!second.grip_valid && second.aim_valid);
     assert!(!sampler.inputs[1].buttons.select);
     assert!(sampler.source(source.id).is_some());
 

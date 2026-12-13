@@ -8,9 +8,12 @@ use crate::sys::{
 use crate::transform;
 use wasm_bindgen::prelude::*;
 
+/// One view of the current WebXR frame, expressed in the chosen reference space.
 #[derive(Clone, Copy, Debug)]
 pub struct EyeView {
+    /// Eye associated with this view, or Mono for a single view.
     pub eye: wxr::Eye,
+    /// Eye position in metres and orientation relative to the reference space.
     pub pose: wxr::Pose,
     /// Column-major WebGL projection, with clip depth in -w..w.
     pub projection: [f32; 16],
@@ -18,13 +21,29 @@ pub struct EyeView {
     pub viewport: [i32; 4],
 }
 
+/// Extra WebXR measurements for the current sample. Inspect the validity flags
+/// before using a grip or aim transform. Either one can be tracked independently.
+#[derive(Clone, Copy, Debug)]
+pub struct ControllerDetails {
+    /// Whether the grip pose was available this frame.
+    pub grip_valid: bool,
+    /// Whether the target ray pose was available this frame.
+    pub aim_valid: bool,
+    /// Analogue grip on an xr-standard gamepad. Zero if unavailable.
+    pub squeeze: f32,
+}
+
 /// One sampler per session. Drop it on session end to release input source handles.
 #[derive(Default)]
 pub struct FrameSampler {
+    /// Viewer pose, absent when tracking is unavailable.
     pub head: Option<wxr::Pose>,
+    /// Views in the order provided by the runtime.
     pub views: Vec<EyeView>,
+    /// Input sources sampled during the current frame.
     pub inputs: Vec<wxr::InputSource>,
     sources: Sources,
+    details: Vec<(wxr::InputId, ControllerDetails)>,
 }
 
 impl FrameSampler {
@@ -38,6 +57,7 @@ impl FrameSampler {
     ) -> Result<(), JsValue> {
         self.views.clear();
         self.inputs.clear();
+        self.details.clear();
         self.head = None;
         let Some(viewer) = frame.get_viewer_pose(reference) else {
             return Ok(());
@@ -61,8 +81,29 @@ impl FrameSampler {
             reference,
             &self.sources,
             &mut self.inputs,
+            |id, details| self.details.push((id, details)),
         );
         Ok(())
+    }
+
+    /// Look up pose validity and squeeze value for a sampled input source.
+    pub fn details(&self, id: wxr::InputId) -> Option<&ControllerDetails> {
+        self.details
+            .iter()
+            .find(|(key, _)| *key == id)
+            .map(|(_, data)| data)
+    }
+
+    /// Returns the browser promise for the caller to observe. A disconnected
+    /// source or one without pulse support has no promise.
+    pub fn pulse(
+        &self,
+        id: wxr::InputId,
+        intensity: f32,
+        duration: std::time::Duration,
+    ) -> Option<js_sys::Promise> {
+        let motor = actuator(&self.source(id)?)?;
+        Some(pulse(&motor, intensity, duration))
     }
 
     /// Resolve profiles or haptic actuators on demand for a connected source.
@@ -102,14 +143,30 @@ fn gamepad(source: &XrInputSource) -> Option<web_sys::Gamepad> {
 
 fn actuator_of(gamepad: &web_sys::Gamepad) -> Option<GamepadHapticActuator> {
     let actuators = gamepad.haptic_actuators();
-    if actuators.is_null_or_undefined() {
+    if actuators.is_null_or_undefined() || actuators.length() == 0 {
         return None;
     }
     let value = actuators.get(0);
-    (!value.is_null_or_undefined()).then(|| value.unchecked_into())
+    js_sys::Reflect::get(&value, &JsValue::from_str("pulse"))
+        .ok()?
+        .is_function()
+        .then(|| value.unchecked_into())
 }
 
-#[cfg(feature = "webgpu")]
+pub(crate) fn pulse(
+    motor: &GamepadHapticActuator,
+    intensity: f32,
+    duration: std::time::Duration,
+) -> js_sys::Promise {
+    // WebIDL doubles must be finite.
+    let intensity = if intensity.is_nan() {
+        0.0
+    } else {
+        intensity.clamp(0.0, 1.0)
+    };
+    motor.pulse(intensity as f64, duration.as_secs_f64() * 1000.0)
+}
+
 pub(crate) fn actuator(source: &XrInputSource) -> Option<GamepadHapticActuator> {
     actuator_of(&gamepad(source)?)
 }
@@ -120,6 +177,7 @@ pub(crate) fn sample_inputs(
     reference: &XrReferenceSpace,
     sources: &Sources,
     out: &mut Vec<wxr::InputSource>,
+    mut details: impl FnMut(wxr::InputId, ControllerDetails),
 ) {
     let held = session.input_sources();
     for index in 0..held.length() {
@@ -179,6 +237,16 @@ pub(crate) fn sample_inputs(
         // The trigger is one button with two answers - whether it is down and how far - so it is looked
         // up once, and the press and the value below both read that one answer.
         let trigger = button(0);
+        let squeeze = button(1);
+        let id = sources.id(&source);
+        details(
+            id,
+            ControllerDetails {
+                grip_valid: grip.is_some(),
+                aim_valid: aim.is_some(),
+                squeeze: squeeze.as_ref().map_or(0.0, |button| button.value() as f32),
+            },
+        );
 
         // A source with no grip pose is an aim and nothing to hold - a gaze cursor - and it is not
         // untracked: it has a direction, and the direction is the whole of it.
@@ -189,7 +257,7 @@ pub(crate) fn sample_inputs(
         out.push(wxr::InputSource {
             // The same map the event handlers use, so a frame and an event name the same source the same
             // way - which is the whole reason the core has an id where WebXR has an object.
-            id: sources.id(&source),
+            id,
             handedness,
             target_ray_mode: input::target_ray_mode(&source),
             // A source with a `hand` is one with a skeleton to ask for, which is the whole of what WebXR
@@ -216,7 +284,7 @@ pub(crate) fn sample_inputs(
             tracked,
             buttons: wxr::Buttons {
                 select: trigger.as_ref().is_some_and(|button| button.pressed()),
-                squeeze: button(1).is_some_and(|button| button.pressed()),
+                squeeze: squeeze.is_some_and(|button| button.pressed()),
                 // The third reserved slot is the stick itself, pressed down. A controller whose stick
                 // is a touchpad has its click in the same slot, which is the core's one stick too.
                 thumbstick_click: button(3).is_some_and(|button| button.pressed()),
