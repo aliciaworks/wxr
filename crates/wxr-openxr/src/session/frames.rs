@@ -197,6 +197,12 @@ impl OpenXrSession {
         let Some(index) = self.space_index(space) else {
             return Err(wxr::Error::NoSpace(space.kind));
         };
+        // No frame has acquired an image yet, so there is nothing for a view to name. In particular, do not
+        // turn `held.unwrap_or(0)` below into a claim that the first swapchain image is the caller's before
+        // `begin`: the runtime has not handed it over, and asking it for a pose at time zero is not a frame.
+        if self.held.is_none() {
+            return Ok(());
+        }
         let reference = &self.spaces[index];
         let (state, located) = self
             .session
