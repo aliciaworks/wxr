@@ -255,7 +255,9 @@ impl Session for MockSession {
         // The head is between the eyes and the eyes are level with it, which is the one place a mock can be
         // exactly like a real runtime. Asking twice for one frame replaces the eyes rather than adding a
         // second pair to them: `views` fills the frame, and the caller's vector is the one a frame loop keeps.
-        out.viewer = Pose::IDENTITY;
+        // The space decides where that head is: an offset space sees it at the inverse of its own offset.
+        let origin = self.spaces[space.id() as usize].1;
+        out.viewer = Pose::IDENTITY.relative_to(origin);
         let fov = FieldOfView::symmetric(std::f32::consts::FRAC_PI_2, std::f32::consts::FRAC_PI_2);
         let views = out.views_mut();
         if self.stereo {
@@ -264,7 +266,8 @@ impl Session for MockSession {
                 pose: Pose {
                     position: Vec3::new(-IPD * 0.5, 0.0, 0.0),
                     orientation: Quat::IDENTITY,
-                },
+                }
+                .relative_to(origin),
                 fov,
                 viewport: Viewport {
                     width: self.extent.width,
@@ -281,7 +284,8 @@ impl Session for MockSession {
                 pose: Pose {
                     position: Vec3::new(IPD * 0.5, 0.0, 0.0),
                     orientation: Quat::IDENTITY,
-                },
+                }
+                .relative_to(origin),
                 fov,
                 viewport: Viewport {
                     width: self.extent.width,
@@ -296,7 +300,7 @@ impl Session for MockSession {
         } else {
             views.push(View {
                 eye: Eye::Mono,
-                pose: Pose::IDENTITY,
+                pose: Pose::IDENTITY.relative_to(origin),
                 fov,
                 viewport: Viewport {
                     width: self.extent.width,
@@ -321,6 +325,7 @@ impl Session for MockSession {
         }
         // Two controllers, because a mock's job is to be *a* session rather than a plausible one - and because
         // two is what makes an id worth having: an event has to be able to say which.
+        let origin = self.spaces[space.id() as usize].1;
         for (id, handedness, x) in [
             (0u32, Handedness::Left, -0.2f32),
             (1u32, Handedness::Right, 0.2f32),
@@ -350,11 +355,13 @@ impl Session for MockSession {
                 grip: Pose {
                     position: Vec3::new(x, 1.0, 0.0),
                     orientation: Quat::IDENTITY,
-                },
+                }
+                .relative_to(origin),
                 aim: Pose {
                     position: Vec3::new(x, 1.0, -0.5),
                     orientation: Quat::IDENTITY,
-                },
+                }
+                .relative_to(origin),
                 tracked: true,
                 buttons: Buttons::default(),
                 axes: Axes::default(),
@@ -388,6 +395,7 @@ impl Session for MockSession {
         // A wrist and a fingertip, two sides of a line: the smallest skeleton that has a direction, which is
         // what a caller drawing a finger has to be able to see. The left is on the left of the right, so that
         // two sources in one frame are two answers rather than one answer twice.
+        let origin = self.spaces[space.id() as usize].1;
         let x = if source.get() == 0 { -0.2 } else { 0.2 };
         let joints = out.joints_mut();
         for joint in [HandJoint::Wrist, HandJoint::IndexFingerTip] {
@@ -400,7 +408,8 @@ impl Session for MockSession {
                 pose: Pose {
                     position: Vec3::new(x, 1.0, ahead),
                     orientation: Quat::IDENTITY,
-                },
+                }
+                .relative_to(origin),
                 radius: if joint == HandJoint::Wrist {
                     0.05
                 } else {
@@ -420,12 +429,14 @@ impl Session for MockSession {
             return Err(Error::NoSpace(space.kind));
         }
         let half = 0.5;
+        let origin = self.spaces[space.id() as usize].1;
         out.push(Mesh {
             id: 0,
             pose: Pose {
                 position: Vec3::new(0.0, 1.0, 0.0),
                 orientation: Quat::IDENTITY,
-            },
+            }
+            .relative_to(origin),
             vertices: vec![
                 Vec3::new(-half, 0.0, -half),
                 Vec3::new(half, 0.0, -half),

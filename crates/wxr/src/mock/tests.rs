@@ -348,6 +348,16 @@ fn an_offset_space_is_a_place_and_offsets_compose() {
     assert_eq!(located.position, Vec3::new(0.25, 0.75, 0.0));
     let back = session.locate(floor, object).unwrap().unwrap().pose;
     assert_eq!(back.position, Vec3::new(-0.25, -0.75, 0.0));
+
+    let mut frame = Frame::default();
+    session.views(object, &mut frame).unwrap();
+    assert_eq!(frame.viewer.position, Vec3::new(-0.25, -0.75, 0.0));
+    let mut sources = Vec::new();
+    session.inputs(object, &mut sources).unwrap();
+    assert_eq!(sources[0].grip.position, Vec3::new(-0.45, 0.25, 0.0));
+    let mut meshes = Vec::new();
+    session.meshes(object, &mut meshes).unwrap();
+    assert_eq!(meshes[0].pose.position, Vec3::new(-0.25, 0.25, 0.0));
 }
 
 #[test]
