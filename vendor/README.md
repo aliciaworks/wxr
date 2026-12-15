@@ -14,7 +14,13 @@ The workspace manifest matters: framework crates inherit `version.workspace`, `e
 shared dependencies from it. The root workspace explicitly excludes `vendor/objc2` so those fields are
 inherited from this manifest rather than wxr's.
 
-Update the fork by replacing this tree with the equivalent self-contained source closure and changing the
-revision above, then regenerate `Cargo.lock` and run `Tools/gates.sh`. Unlike the patched wgpu releases
-under `target/forks`, this tree is checked in and needs no bootstrap step. The 500-line source rule does not
-scan third-party vendored code; it remains in force for every first-party Rust source file.
+Refresh it from a local fork checkout that already contains the generation output with
+`Tools/refresh_apple_generation.sh <fork-checkout>`. Give a second, temporary path to generate a candidate
+without replacing this tree; the helper prints the `diff -qr` command for the comparison and the revision to
+record above and in the root `Cargo.toml`. It reads the 16 direct packages from the patch table, asks Cargo
+for their path-dependency closure and resolves the symlinks, with no download, commit or push. Finish with
+`Tools/gates.sh`.
+
+Unlike the patched wgpu releases under `target/forks`, this tree is checked in and needs no bootstrap step.
+The 500-line source rule does not scan third-party vendored code; it remains in force for every first-party
+Rust source file.
