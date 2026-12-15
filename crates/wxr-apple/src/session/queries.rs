@@ -9,10 +9,19 @@ use wxr::glam::Vec2;
 use super::AppleSession;
 use crate::arkit::{
     ArKit, Barcode, CameraEnhancement, CameraFormat, CameraFrame, CameraRegion, CameraRegionError,
-    Room, TrackedImage, TrackedObject,
+    HandFidelity, Room, TrackedImage, TrackedObject,
 };
 
 impl AppleSession {
+    /// How finely ARKit is tracking one hand, when the platform has an answer.
+    ///
+    /// `None` is a session with no hand provider, an [`wxr::Handedness::Unknown`] source, or a system older
+    /// than visionOS 26; the answer is ARKit's readback rather than a request, so a hand the runtime is
+    /// tracking at the baseline reads as [`HandFidelity::Nominal`] even on a device that can do better.
+    pub fn hand_fidelity(&self, handedness: wxr::Handedness) -> Option<HandFidelity> {
+        self.arkit.as_ref()?.hand_fidelity(handedness)
+    }
+
     /// Whether ARKit gave this session a world to put things in, as opposed to one that follows the wearer.
     pub fn is_world_tracked(&self) -> bool {
         self.arkit.as_ref().is_some_and(ArKit::is_world_tracked)

@@ -137,6 +137,7 @@ pub use image::TrackedImage;
 pub use object::TrackedObject;
 pub use region::{CameraEnhancement, CameraRegion, CameraRegionError, CameraRegionImage};
 pub use room::{Room, RoomSurface};
+pub use skeleton::HandFidelity;
 
 /// Reinterpret a concrete provider as the `ar_data_provider_t` a collection takes.
 ///

@@ -41,13 +41,19 @@
 //! ARKit last updated it, and the picture is drawn later than that. So a frame hands `fill` its time and
 //! reads the palm, the joints and the tracked flag from the anchors that come back; a frame with no time, or
 //! a prediction ARKit refuses, reads the latest anchors instead.
+//!
+//! **And how finely.** `ar_hand_anchor_get_fidelity` arrived in visionOS 26 and says whether the skeleton is
+//! the usual one or the high-fidelity one. It is a property of the tracking rather than of the instant, so it
+//! is read from the latest anchor without a prediction: [`HandFidelity`] is that answer, and `None` is no
+//! hand provider or a system that predates the question.
 
 use std::ffi::c_void;
 
 use objc2::rc::Retained;
 use objc2_ar_kit::{
-    ar_hand_anchor_query_status_t, ar_hand_anchor_t, ar_hand_skeleton_joint_name_t,
-    ar_hand_skeleton_t, ar_hand_tracking_provider_t, ar_skeleton_joint_t, ar_trackable_anchor_t,
+    ar_hand_anchor_query_status_t, ar_hand_anchor_t, ar_hand_fidelity_t,
+    ar_hand_skeleton_joint_name_t, ar_hand_skeleton_t, ar_hand_tracking_provider_t,
+    ar_skeleton_joint_t, ar_trackable_anchor_t,
 };
 use wxr::glam::Mat4;
 
@@ -94,6 +100,29 @@ const JOINTS: [ar_hand_skeleton_joint_name_t; wxr::HandJoint::COUNT] = [
 /// something with fingers rather than a stick figure, so a joint with no radius is a joint that draws as a
 /// point - which makes a constant the better answer than a zero, and 8 mm is an average finger.
 const RADIUS: f32 = 0.008;
+
+/// How precisely ARKit is tracking a hand, which is `ar_hand_fidelity_t` in the core's terms.
+///
+/// The high answer is a better skeleton, not a different kind of tracking: both are the same twenty-five
+/// joints, and a renderer that wants the fine one asks before it decides how much geometry to draw.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum HandFidelity {
+    /// The usual skeleton, and the only answer before visionOS 26.
+    Nominal,
+    /// The high-fidelity skeleton, on a system and a hand that offer it.
+    High,
+}
+
+/// ARKit's fidelity answer as the core's word for it.
+fn fidelity_of(answer: ar_hand_fidelity_t) -> HandFidelity {
+    if answer == ar_hand_fidelity_t::high {
+        HandFidelity::High
+    } else {
+        // `nominal`, and anything ARKit adds later: more fidelity than the baseline is not a word this
+        // backend should invent for an answer it does not know.
+        HandFidelity::Nominal
+    }
+}
 
 /// Fill both hand anchors for one frame, and say whether ARKit answered.
 ///
@@ -173,6 +202,30 @@ impl ArKit {
     /// per-joint question [`ArKit::hand`] answers.
     pub fn has_hands(&self) -> bool {
         self.hands.is_some() && self.permits(wxr::Features::HAND_TRACKING)
+    }
+
+    /// How finely ARKit is tracking one hand, when it has an answer from visionOS 26 or later.
+    ///
+    /// A property of the tracking rather than of a frame, so the latest anchors are read and no prediction
+    /// is asked for. `None` is no hand provider, an [`wxr::Handedness::Unknown`] source - which is not a
+    /// hand - or a system older than visionOS 26, where the question does not exist.
+    pub fn hand_fidelity(&self, handedness: wxr::Handedness) -> Option<HandFidelity> {
+        let hands = self.hands.as_ref()?;
+        if !objc2::available!(visionos = 26.0) {
+            return None;
+        }
+        let anchor = match handedness {
+            wxr::Handedness::Left => &hands.left,
+            wxr::Handedness::Right => &hands.right,
+            wxr::Handedness::Unknown => return None,
+        };
+        // The latest anchor is enough: fidelity is a property of the tracking, and a prediction moves where
+        // the hand is rather than how well it is seen.
+        if !fill(hands, None) {
+            return None;
+        }
+        // SAFETY: the anchor is the live one the provider just filled, and the getter only reads it.
+        Some(fidelity_of(unsafe { ar_hand_anchor_t::fidelity(anchor) }))
     }
 
     /// Where the hands are, as `(handedness, place in the world, tracked)`.
@@ -397,6 +450,18 @@ mod tests {
     #[test]
     fn a_hand_has_as_many_joints_as_the_table_has_names() {
         assert_eq!(wxr::HandJoint::COUNT, JOINTS.len());
+    }
+
+    /// The one answer with a name of its own is high, and the baseline and anything ARKit adds later are
+    /// both nominal rather than a guess at a finer grade.
+    #[test]
+    fn high_fidelity_is_the_one_answer_with_a_name() {
+        assert_eq!(fidelity_of(ar_hand_fidelity_t::high), HandFidelity::High);
+        assert_eq!(
+            fidelity_of(ar_hand_fidelity_t::nominal),
+            HandFidelity::Nominal
+        );
+        assert_eq!(fidelity_of(ar_hand_fidelity_t(7)), HandFidelity::Nominal);
     }
 
     /// ARKit reports no radius, so this is the whole of what makes a drawn hand a hand: a joint with a
