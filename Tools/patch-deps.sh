@@ -1,9 +1,10 @@
 #!/bin/sh
 # Materialises the patched dependencies under `target/forks`.
 #
-# The forks these patches came from had their remotes deleted, so the diff in `patches/` is the only copy of
-# what they changed: each one is applied to the crates.io release it was written against. `[patch.crates-io]`
-# in the workspace manifest points at the result, which is why nothing here is checked in.
+# The forks these patches came from had their remotes deleted, so the diffs in `patches/` are the only copy
+# of what they changed: each one is applied to the crates.io release it was written against. `[patch.crates-io]`
+# points at the result, which is why these unpacked trees are not checked in. objc2 is different - its
+# generated crates have no release to patch - and its reviewable source lives in `vendor/objc2` instead.
 #
 # The versions are the base each patch was generated against, not whatever is newest: a patch and its base are
 # one fact, and applying one to the other's successor is how a build starts failing on somebody else's machine.

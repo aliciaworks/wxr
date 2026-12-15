@@ -35,7 +35,7 @@ use objc2_ar_kit::{
     ar_environment_light_estimation_provider_t, ar_environment_probe_anchor_t,
     ar_environment_probe_anchors_t,
 };
-use objc2_metal_visionos::{
+use objc2_metal::{
     MTLBlitCommandEncoder, MTLBuffer, MTLCommandBuffer, MTLCommandEncoder, MTLCommandQueue,
     MTLDevice, MTLOrigin, MTLPixelFormat, MTLResource, MTLResourceOptions, MTLSize, MTLTexture,
     MTLTextureType,

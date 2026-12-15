@@ -1,10 +1,10 @@
 # What moves on its own, and what does not.
 #
 # Two ecosystems are watched: the crates this workspace resolves, and the actions the workflow pins. A
-# handful of the crates come from a git fork at a fixed revision - wgpu, raw-window-metal and the objc2
-# family - and a bot moving a revision is not a change this repository can take: those move when the fork
-# moves, by hand, together with a rebuild of everything that depends on them. They are named here so that
-# they are left alone rather than proposed.
+# handful of the crates come from fixed source snapshots - wgpu, raw-window-metal and the objc2 family -
+# and a bot moving one is not a change this repository can take: those move with the patch or the vendored
+# workspace, by hand, together with a rebuild of everything that depends on them. They are named here so
+# that they are left alone rather than proposed.
 #
 # One grouped pull request a week is also the size that can be read before it is merged. The MSRV note at
 # the top of Cargo.toml is the reason: a dependency that raises its own rust-version can fail this build

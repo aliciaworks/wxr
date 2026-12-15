@@ -1,0 +1,761 @@
+framework = "Foundation"
+crate = "objc2-foundation"
+required-crates = ["objc2"]
+custom-lib-rs = true
+macos = "10.0"
+maccatalyst = "13.0"
+ios = "2.0"
+tvos = "9.0"
+watchos = "2.0"
+visionos = "1.0"
+gnustep = true
+
+# Foundation forward-declares this, so crates depending only on Foundation
+# will think that it comes from there, instead of from AppKit.
+external.NSImage.module = "AppKit.NSImage"
+
+# ns_consumed / NS_RELEASES_ARGUMENT / cf_consumed / CF_CONSUMED
+fn.CFBridgingRelease.skipped = true
+fn.CFBridgingRetain.skipped = true
+fn.NSMakeCollectable.skipped = true
+fn.NSFreeMapTable.skipped = true
+protocol.NSKeyedUnarchiverDelegate.methods."unarchiver:didDecodeObject:".skipped = true
+
+# Also memory-management affecting
+fn.NSDeallocateObject.skipped = true
+fn.NSIncrementExtraRefCount.skipped = true
+fn.NSDecrementExtraRefCountWasZero.skipped = true
+fn.NSExtraRefCount.skipped = true
+
+# ns_consumes_self / NS_REPLACES_RECEIVER
+class.NSObject.methods."awakeAfterUsingCoder:".skipped = true
+
+# Uses `NSArray<void (^)(void)>`, which is difficult to handle
+# Specifically, we have to be able to retain and release `Block`s.
+class.NSBlockOperation.methods.executionBlocks.skipped = true
+
+# Has `error:` parameter, but returns NSInteger (where 0 means error)
+class.NSJSONSerialization.methods."writeJSONObject:toStream:options:error:".skipped = true
+class.NSPropertyListSerialization.methods."writePropertyList:toStream:format:options:error:".skipped = true
+
+# Root class, defined in `objc2` for now
+class.NSProxy.skipped = true
+
+# Defined in `objc2` instead
+struct._NSZone.skipped = true
+typedef.NSZone.skipped = true
+
+# Contains bitfields
+struct.NSDecimal.skipped = true
+
+# Uses `c_ulong` in an array which means we need to specify the encoding manually.
+struct.NSFastEnumerationState.skipped = true
+
+# Overridden fmt::Debug because it's prettier
+class.NSData.derives = "PartialEq, Eq, Hash"
+class.NSError.derives = "PartialEq, Eq, Hash"
+class.NSException.derives = "PartialEq, Eq, Hash"
+class.NSProcessInfo.derives = "PartialEq, Eq, Hash"
+class.NSString.derives = "PartialEq, Eq, Hash"
+class.NSUUID.derives = "PartialEq, Eq, Hash"
+class.NSArray.derives = "PartialEq, Eq, Hash"
+class.NSMutableArray.derives = "PartialEq, Eq, Hash"
+class.NSDictionary.derives = "PartialEq, Eq, Hash"
+class.NSMutableDictionary.derives = "PartialEq, Eq, Hash"
+class.NSSet.derives = "PartialEq, Eq, Hash"
+class.NSMutableSet.derives = "PartialEq, Eq, Hash"
+class.NSCountedSet.derives = "PartialEq, Eq, Hash"
+
+# Overridden to use more performant implementation for `PartialEq`
+class.NSValue.derives = ""
+class.NSNumber.derives = ""
+
+# Returns `nil` on Apple and GNUStep throws an exception on all other messages
+# to this invalid instance.
+class.NSValue.methods.init.skipped = true
+class.NSValue.methods.new.skipped = true
+class.NSNumber.methods.init.skipped = true
+class.NSNumber.methods.new.skipped = true
+
+# These protocol impls would return the wrong types
+class.NSSimpleCString.skipped-protocols = ["NSCopying", "NSMutableCopying"]
+class.NSConstantString.skipped-protocols = ["NSCopying", "NSMutableCopying"]
+class.NSPurgeableData.skipped-protocols = ["NSCopying", "NSMutableCopying"]
+class.NSCountedSet.skipped-protocols = ["NSCopying", "NSMutableCopying"]
+
+# Custom implementation for now
+struct._NSRange.skipped = true
+typedef.NSRange.skipped = true
+enum.NSComparisonResult.skipped = true
+
+# Different definitions on 32-bit
+typedef.NSPoint.skipped = true
+struct._NSPoint.skipped = true
+typedef.NSSize.skipped = true
+struct._NSSize.skipped = true
+typedef.NSRect.skipped = true
+struct._NSRect.skipped = true
+
+# References CGRectEdge
+enum.NSRectEdge.use-value = true
+
+# Needs us to consider Swift availability for variant naming algorithm to work properly
+enum.NSRectEdge.skipped = true
+
+# We do a custom implementation of these
+protocol.NSCopying.skipped = true
+protocol.NSMutableCopying.skipped = true
+
+# Manual definitions with better return type.
+class.NSException.methods.raise.renamed = "__raise"
+class.NSData.methods.bytes.renamed = "__bytes"
+class.NSMutableData.methods.mutableBytes.renamed = "__mutableBytes"
+
+# You shouldn't create empty `NSError`/`NSException`s.
+class.NSError.methods.new.skipped = true
+class.NSException.methods.new.skipped = true
+
+# GNUStep returns NULL from these methods, and Apple's documentation says
+# that's valid (even though the headers say otherwise).
+class.NSData.methods.bytes.return.nullability = "nullable"
+class.NSMutableData.methods.mutableBytes.return.nullability = "nullable"
+
+# Returns NULL if given an empty string.
+class.NSURL.methods."initFileURLWithFileSystemRepresentation:isDirectory:relativeToURL:".return.nullability = "nullable"
+
+# Returns NULL on error.
+# FB21165258, see https://github.com/madsmtm/objc2/issues/803.
+class.NSAppleScript.methods."executeAndReturnError:".return.nullability = "nullable"
+class.NSAppleScript.methods."executeAppleEvent:error:".return.nullability = "nullable"
+
+# Unnecessary, this derefs to `NSData` which has a `length` method.
+class.NSMutableData.methods.length.skipped = true
+
+# Uses va_list
+class.NSAttributedString.methods."initWithFormat:options:locale:arguments:".skipped = true
+class.NSException.methods."raise:format:arguments:".skipped = true
+class.NSExpression.methods."expressionWithFormat:arguments:".skipped = true
+class.NSPredicate.methods."predicateWithFormat:arguments:".skipped = true
+class.NSString.methods."initWithFormat:arguments:".skipped = true
+class.NSString.methods."initWithFormat:locale:arguments:".skipped = true
+class.NSString.methods."initWithValidatedFormat:validFormatSpecifiers:arguments:error:".skipped = true
+class.NSString.methods."initWithValidatedFormat:validFormatSpecifiers:locale:arguments:error:".skipped = true
+class.NSAttributedString.methods."initWithFormat:options:locale:context:arguments:".skipped = true
+class.NSMutableAttributedString.methods."initWithFormat:options:locale:context:arguments:".skipped = true
+fn.NSLogv.skipped = true
+
+# Marked as API_UNAVAILABLE in a category, so we hit the duplicate checking
+class.NSLocale.methods.init.skipped = true
+class.NSLocale.methods.new.skipped = true
+class.NSNotification.methods.init.skipped = true
+class.NSNotification.methods.new.skipped = true
+
+# Uses NSImage, which is only available in AppKit
+class.NSUserNotification.methods.contentImage.skipped = true
+class.NSUserNotification.methods."setContentImage:".skipped = true
+
+# Outlier that really should have been part of the original enum
+const.NSProprietaryStringEncoding.skipped = true
+
+# Has the wrong generic parameter, declared manually.
+class.NSDictionary.methods."initWithContentsOfURL:error:".skipped = true
+class.NSDictionary.methods."dictionaryWithContentsOfURL:error:".skipped = true
+
+# This duplicates the method and protocol. The added type information is not
+# enough to make it safe anyhow, we need to do manual work here anyhow.
+class.NSDictionary.categories.NSGenericFastEnumeration.skipped = true
+
+# Uses constants from CoreFoundation or similar frameworks
+enum.NSAppleEventSendOptions.use-value = true
+enum.NSCalendarUnit.use-value = true
+enum.NSDateFormatterStyle.use-value = true
+enum.NSISO8601DateFormatOptions.use-value = true
+enum.NSLocaleLanguageDirection.use-value = true
+enum.NSNumberFormatterStyle.use-value = true
+enum.NSNumberFormatterPadPosition.use-value = true
+enum.NSNumberFormatterRoundingMode.use-value = true
+enum.NSPropertyListMutabilityOptions.use-value = true
+enum.NSPropertyListFormat.use-value = true
+const.NS_UnknownByteOrder.skipped = true
+const.NS_LittleEndian.skipped = true
+const.NS_BigEndian.skipped = true
+
+# Wrong type (should be `c_double`).
+const.NSTimeIntervalSince1970.skipped = true
+
+# Uses stuff from different frameworks / system libraries
+class.NSOperationQueue.methods.underlyingQueue.skipped = true
+class.NSOperationQueue.methods."setUnderlyingQueue:".skipped = true
+class.NSURLCredential.methods."initWithIdentity:certificates:persistence:".skipped = true
+class.NSURLCredential.methods."credentialWithIdentity:certificates:persistence:".skipped = true
+class.NSURLCredential.methods."initWithTrust:".skipped = true
+class.NSURLCredential.methods."credentialForTrust:".skipped = true
+class.NSURLCredential.methods.identity.skipped = true
+class.NSURLProtectionSpace.methods.serverTrust.skipped = true
+class.NSURLSessionConfiguration.methods.TLSMinimumSupportedProtocol.skipped = true
+class.NSURLSessionConfiguration.methods."setTLSMinimumSupportedProtocol:".skipped = true
+class.NSURLSessionConfiguration.methods.TLSMaximumSupportedProtocol.skipped = true
+class.NSURLSessionConfiguration.methods."setTLSMaximumSupportedProtocol:".skipped = true
+class.NSURLSessionConfiguration.methods.TLSMinimumSupportedProtocolVersion.skipped = true
+class.NSURLSessionConfiguration.methods."setTLSMinimumSupportedProtocolVersion:".skipped = true
+class.NSURLSessionConfiguration.methods.TLSMaximumSupportedProtocolVersion.skipped = true
+class.NSURLSessionConfiguration.methods."setTLSMaximumSupportedProtocolVersion:".skipped = true
+class.NSXPCConnection.methods.auditSessionIdentifier.skipped = true
+class.NSXPCInterface.methods."setXPCType:forSelector:argumentIndex:ofReply:".skipped = true
+class.NSXPCInterface.methods."XPCTypeForSelector:argumentIndex:ofReply:".skipped = true
+class.NSXPCCoder.methods."encodeXPCObject:forKey:".skipped = true
+class.NSXPCCoder.methods."decodeXPCObjectOfType:forKey:".skipped = true
+
+# Dependent on target endianness
+fn.NSSwapBigDoubleToHost.skipped = true
+fn.NSSwapBigFloatToHost.skipped = true
+fn.NSSwapHostDoubleToBig.skipped = true
+fn.NSSwapHostFloatToBig.skipped = true
+fn.NSSwapLittleDoubleToHost.skipped = true
+fn.NSSwapLittleFloatToHost.skipped = true
+fn.NSSwapHostDoubleToLittle.skipped = true
+fn.NSSwapHostFloatToLittle.skipped = true
+
+###
+### Counterparts
+###
+
+class.NSArray.counterpart.mutable-subclass = "Foundation.NSArray.NSMutableArray"
+class.NSMutableArray.counterpart.immutable-superclass = "Foundation.NSArray.NSArray"
+
+class.NSString.counterpart.mutable-subclass = "Foundation.NSString.NSMutableString"
+class.NSMutableString.counterpart.immutable-superclass = "Foundation.NSString.NSString"
+
+class.NSAttributedString.counterpart.mutable-subclass = "Foundation.NSAttributedString.NSMutableAttributedString"
+class.NSMutableAttributedString.counterpart.immutable-superclass = "Foundation.NSAttributedString.NSAttributedString"
+
+class.NSData.counterpart.mutable-subclass = "Foundation.NSData.NSMutableData"
+class.NSMutableData.counterpart.immutable-superclass = "Foundation.NSData.NSData"
+
+# Auto traits can be deduced as if the dictionary was implemented as `(NSArray<KeyType>, NSArray<ObjectType>)`.
+class.NSDictionary.counterpart.mutable-subclass = "Foundation.NSDictionary.NSMutableDictionary"
+class.NSMutableDictionary.counterpart.immutable-superclass = "Foundation.NSDictionary.NSDictionary"
+
+# Auto traits can be viewed as if the set was implemented with `NSArray`.
+class.NSSet.counterpart.mutable-subclass = "Foundation.NSSet.NSMutableSet"
+class.NSMutableSet.counterpart.immutable-superclass = "Foundation.NSSet.NSSet"
+
+class.NSCharacterSet.counterpart.mutable-subclass = "Foundation.NSCharacterSet.NSMutableCharacterSet"
+class.NSMutableCharacterSet.counterpart.immutable-superclass = "Foundation.NSCharacterSet.NSCharacterSet"
+
+# Auto traits can be viewed as if the set was implemented with `NSArray`.
+class.NSOrderedSet.counterpart.mutable-subclass = "Foundation.NSOrderedSet.NSMutableOrderedSet"
+class.NSMutableOrderedSet.counterpart.immutable-superclass = "Foundation.NSOrderedSet.NSOrderedSet"
+
+class.NSIndexSet.counterpart.mutable-subclass = "Foundation.NSIndexSet.NSMutableIndexSet"
+class.NSMutableIndexSet.counterpart.immutable-superclass = "Foundation.NSIndexSet.NSIndexSet"
+
+class.NSURLRequest.counterpart.mutable-subclass = "Foundation.NSURLRequest.NSMutableURLRequest"
+class.NSMutableURLRequest.counterpart.immutable-superclass = "Foundation.NSURLRequest.NSURLRequest"
+
+# NOTE: `NSEnumerator` and subclasses should be interior mutable because
+# regardless of what kind the items it contains are, the enumerator itself is.
+#
+# However, instances of this are only safe for others to create if
+# they're ready to pass ownership to the enumerator, or if they somehow
+# add a lifetime parameter (to prevent the original collection from
+# being modified).
+#
+# So e.g. `Retained<NSMutableArray<T>> -> Retained<NSEnumerator<T>>` is safe,
+# as is `&Retained<NSArray<T: IsCloneable>> -> Retained<NSEnumerator<T>>`, and
+# so is `&'a NSArray<T: IsCloneable> -> Retained<NSEnumerator<T>> + 'a`.
+#
+# The implementation can be viewed as-if the enumerator internally retains a
+# `NSMutableArray<ObjectType>`, and removed an element from that on each
+# iteration.
+# class.NSEnumerator.sendable = false
+
+###
+### Bridging
+###
+
+class.NSArray.bridged-to = "CoreFoundation.CFArray.CFArray"
+class.NSMutableArray.bridged-to = "CoreFoundation.CFArray.CFMutableArray"
+class.NSAttributedString.bridged-to = "CoreFoundation.CFAttributedString.CFAttributedString"
+class.NSMutableAttributedString.bridged-to = "CoreFoundation.CFAttributedString.CFMutableAttributedString"
+class.NSString.bridged-to = "CoreFoundation.CFString"
+class.NSMutableString.bridged-to = "CoreFoundation.CFMutableString"
+class.NSNull.bridged-to = "CoreFoundation.CFNull"
+class.NSCalendar.bridged-to = "CoreFoundation.CFCalendar.CFCalendar"
+class.NSCharacterSet.bridged-to = "CoreFoundation.CFCharacterSet.CFCharacterSet"
+class.NSMutableCharacterSet.bridged-to = "CoreFoundation.CFCharacterSet.CFMutableCharacterSet"
+class.NSData.bridged-to = "CoreFoundation.CFData.CFData"
+class.NSMutableData.bridged-to = "CoreFoundation.CFData.CFMutableData"
+class.NSDate.bridged-to = "CoreFoundation.CFDate.CFDate"
+class.NSTimeZone.bridged-to = "CoreFoundation.CFDate.CFTimeZone"
+class.NSDictionary.bridged-to = "CoreFoundation.CFDictionary.CFDictionary"
+class.NSMutableDictionary.bridged-to = "CoreFoundation.CFDictionary.CFMutableDictionary"
+class.NSError.bridged-to = "CoreFoundation.CFError.CFError"
+class.NSFileSecurity.bridged-to = "CoreFoundation.CFFileSecurity.CFFileSecurity"
+class.NSLocale.bridged-to = "CoreFoundation.CFLocale.CFLocale"
+class.NSMachPort.bridged-to = "CoreFoundation.CFMachPort.CFMachPort"
+class.NSMessagePort.bridged-to = "CoreFoundation.CFMessagePort.CFMessagePort"
+class.NSTimer.bridged-to = "CoreFoundation.CFRunLoop.CFRunLoopTimer"
+class.NSSet.bridged-to = "CoreFoundation.CFSet.CFSet"
+class.NSMutableSet.bridged-to = "CoreFoundation.CFSet.CFMutableSet"
+class.NSInputStream.bridged-to = "CoreFoundation.CFStream.CFReadStream"
+class.NSOutputStream.bridged-to = "CoreFoundation.CFStream.CFWriteStream"
+class.NSURL.bridged-to = "CoreFoundation.CFURL.CFURL"
+
+# Bridging NSNumber is one-way.
+# TODO: Custom-define this bridging (needs extra feature in Cargo.toml)
+# class.NSNumber.bridged-to = "CoreFoundation.CFNumber.?"
+
+##
+## Fix pointer bounds and nullability
+##
+
+class.NSAppleEventDescriptor.methods."initWithAEDescNoCopy:".arguments.0.bounds = "unsafe" # TODO: lifetime move
+class.NSAppleEventDescriptor.methods.aeDesc.return.bounds = "single"
+class.NSAppleEventManager.methods."dispatchRawAppleEvent:withRawReply:handlerRefCon:".arguments.0.bounds = "single"
+class.NSAppleEventManager.methods."dispatchRawAppleEvent:withRawReply:handlerRefCon:".arguments.1.bounds = "single"
+
+class.NSMutableArray.methods."removeObjectsFromIndices:numIndices:".arguments.0.bounds.counted-by = "cnt"
+
+protocol.NSCopying.methods."copyWithZone:".arguments.0.written = false
+protocol.NSCopying.methods."copyWithZone:".arguments.0.bounds = "single"
+protocol.NSMutableCopying.methods."mutableCopyWithZone:".arguments.0.written = false
+protocol.NSMutableCopying.methods."mutableCopyWithZone:".arguments.0.bounds = "single"
+
+class.NSCalendar.methods."rangeOfUnit:startDate:interval:forDate:".arguments.2.bounds = "single"
+class.NSCalendar.methods."getEra:year:month:day:fromDate:".arguments.0.bounds = "single"
+class.NSCalendar.methods."getEra:year:month:day:fromDate:".arguments.1.bounds = "single"
+class.NSCalendar.methods."getEra:year:month:day:fromDate:".arguments.2.bounds = "single"
+class.NSCalendar.methods."getEra:year:month:day:fromDate:".arguments.3.bounds = "single"
+class.NSCalendar.methods."getEra:yearForWeekOfYear:weekOfYear:weekday:fromDate:".arguments.0.bounds = "single"
+class.NSCalendar.methods."getEra:yearForWeekOfYear:weekOfYear:weekday:fromDate:".arguments.1.bounds = "single"
+class.NSCalendar.methods."getEra:yearForWeekOfYear:weekOfYear:weekday:fromDate:".arguments.2.bounds = "single"
+class.NSCalendar.methods."getEra:yearForWeekOfYear:weekOfYear:weekday:fromDate:".arguments.3.bounds = "single"
+class.NSCalendar.methods."getHour:minute:second:nanosecond:fromDate:".arguments.0.bounds = "single"
+class.NSCalendar.methods."getHour:minute:second:nanosecond:fromDate:".arguments.1.bounds = "single"
+class.NSCalendar.methods."getHour:minute:second:nanosecond:fromDate:".arguments.2.bounds = "single"
+class.NSCalendar.methods."getHour:minute:second:nanosecond:fromDate:".arguments.3.bounds = "single"
+class.NSCalendar.methods."rangeOfWeekendStartDate:interval:containingDate:".arguments.1.bounds = "single"
+class.NSCalendar.methods."nextWeekendStartDate:interval:options:afterDate:".arguments.1.bounds = "single"
+class.NSCalendarDate.methods."years:months:days:hours:minutes:seconds:sinceDate:".arguments.0.bounds = "single"
+class.NSCalendarDate.methods."years:months:days:hours:minutes:seconds:sinceDate:".arguments.1.bounds = "single"
+class.NSCalendarDate.methods."years:months:days:hours:minutes:seconds:sinceDate:".arguments.2.bounds = "single"
+class.NSCalendarDate.methods."years:months:days:hours:minutes:seconds:sinceDate:".arguments.3.bounds = "single"
+class.NSCalendarDate.methods."years:months:days:hours:minutes:seconds:sinceDate:".arguments.4.bounds = "single"
+class.NSCalendarDate.methods."years:months:days:hours:minutes:seconds:sinceDate:".arguments.5.bounds = "single"
+
+class.NSCoder.methods."encodeValueOfObjCType:at:".arguments.0.bounds = "null-terminated"
+class.NSCoder.methods."decodeValueOfObjCType:at:".arguments.0.bounds = "null-terminated"
+class.NSCoder.methods."decodeValueOfObjCType:at:size:".arguments.0.bounds = "null-terminated"
+class.NSCoder.methods."encodeArrayOfObjCType:count:at:".arguments.0.bounds = "null-terminated"
+class.NSCoder.methods."decodeArrayOfObjCType:count:at:".arguments.0.bounds = "null-terminated"
+class.NSCoder.methods."decodeBytesWithReturnedLength:".arguments.0.bounds = "single"
+class.NSCoder.methods."setObjectZone:".arguments.0.bounds = "unsafe" # Unsure of the memory management implications here
+class.NSCoder.methods.objectZone.return.bounds = "unsafe" # Unsure of the memory management implications here
+class.NSCoder.methods."encodeBytes:length:".arguments.0.bounds.sized-by = "length"
+class.NSCoder.methods."encodeBytes:length:forKey:".arguments.0.bounds.counted-by = "length"
+class.NSCoder.methods."decodeBytesForKey:returnedLength:".arguments.1.bounds = "single"
+class.NSCoder.methods."decodeBytesForKey:returnedLength:".return.bounds.counted-by = "lengthp"
+class.NSCoder.methods."decodeBytesForKey:minimumLength:".return.bounds.counted-by = "length"
+
+fn.NSDecimalIsNotANumber.arguments.0.bounds = "single"
+fn.NSDecimalCopy.arguments.0.bounds = "single"
+fn.NSDecimalCopy.arguments.1.bounds = "single"
+fn.NSDecimalCompact.arguments.0.bounds = "single"
+fn.NSDecimalCompare.arguments.0.bounds = "single"
+fn.NSDecimalCompare.arguments.1.bounds = "single"
+fn.NSDecimalRound.arguments.0.bounds = "single"
+fn.NSDecimalRound.arguments.1.bounds = "single"
+fn.NSDecimalNormalize.arguments.0.bounds = "single"
+fn.NSDecimalNormalize.arguments.1.bounds = "single"
+fn.NSDecimalAdd.arguments.0.bounds = "single"
+fn.NSDecimalAdd.arguments.1.bounds = "single"
+fn.NSDecimalAdd.arguments.2.bounds = "single"
+fn.NSDecimalSubtract.arguments.0.bounds = "single"
+fn.NSDecimalSubtract.arguments.1.bounds = "single"
+fn.NSDecimalSubtract.arguments.2.bounds = "single"
+fn.NSDecimalMultiply.arguments.0.bounds = "single"
+fn.NSDecimalMultiply.arguments.1.bounds = "single"
+fn.NSDecimalMultiply.arguments.2.bounds = "single"
+fn.NSDecimalDivide.arguments.0.bounds = "single"
+fn.NSDecimalDivide.arguments.1.bounds = "single"
+fn.NSDecimalDivide.arguments.2.bounds = "single"
+fn.NSDecimalPower.arguments.0.bounds = "single"
+fn.NSDecimalPower.arguments.1.bounds = "single"
+fn.NSDecimalMultiplyByPowerOf10.arguments.0.bounds = "single"
+fn.NSDecimalMultiplyByPowerOf10.arguments.1.bounds = "single"
+fn.NSDecimalString.arguments.0.bounds = "single"
+class.NSDecimalNumber.methods.objCType.return.bounds = "unsafe" # TODO: null-terminated, but unknown lifetime?
+
+fn.NSSetUncaughtExceptionHandler.arguments.0.bounds = "unsafe" # Incorrect type for function pointer
+fn.NSGetUncaughtExceptionHandler.return.bounds = "unsafe" # Incorrect type for function pointer
+
+protocol.NSFastEnumeration.methods."countByEnumeratingWithState:objects:count:".arguments.0.bounds = "single"
+protocol.NSFastEnumeration.methods."countByEnumeratingWithState:objects:count:".arguments.1.bounds.counted-by = "len"
+
+class.NSFileHandle.methods."getOffset:error:".arguments.0.bounds = "single"
+class.NSFileHandle.methods."seekToEndReturningOffset:error:".arguments.0.bounds = "single"
+class.NSFileManager.methods."getRelationship:ofDirectoryAtURL:toItemAtURL:error:".arguments.0.bounds = "single"
+class.NSFileManager.methods."getRelationship:ofDirectory:inDomain:toItemAtURL:error:".arguments.0.bounds = "single"
+class.NSFileManager.methods."fileExistsAtPath:isDirectory:".arguments.1.bounds = "single"
+class.NSFileManager.methods."fileSystemRepresentationWithPath:".return.bounds = "unsafe" # TODO: null-terminated, but unknown lifetime?
+class.NSFileManager.methods."stringWithFileSystemRepresentation:length:".arguments.0.bounds.counted-by = "len"
+
+class.NSDateFormatter.methods."getObjectValue:forString:range:error:".arguments.2.bounds = "single"
+class.NSNumberFormatter.methods."getObjectValue:forString:range:error:".arguments.2.bounds = "single"
+class.NSMassFormatter.methods."unitStringFromKilograms:usedUnit:".arguments.1.bounds = "single"
+class.NSLengthFormatter.methods."unitStringFromMeters:usedUnit:".arguments.1.bounds = "single"
+class.NSEnergyFormatter.methods."unitStringFromJoules:usedUnit:".arguments.1.bounds = "single"
+
+class.NSGarbageCollector.methods.zone.return.bounds = "single"
+
+fn.NSDivideRect.arguments.1.bounds = "single"
+fn.NSDivideRect.arguments.2.bounds = "single"
+
+fn.NSCopyHashTableWithZone.arguments.1.written = false
+fn.NSCopyHashTableWithZone.arguments.1.bounds = "single"
+fn.NSNextHashEnumeratorItem.arguments.0.bounds = "unsafe" # Unsure, see below.
+fn.NSEndHashTableEnumeration.arguments.0.bounds = "unsafe" # Lifetime: Consumes / moves the enumerator
+fn.NSCreateHashTableWithZone.arguments.2.written = false
+fn.NSCreateHashTableWithZone.arguments.2.bounds = "single"
+
+class.NSIndexSet.methods."getIndexes:maxCount:inIndexRange:".arguments.0.bounds.counted-by = "buffer_size"
+
+class.NSIndexPath.methods."getIndexes:range:".arguments.0.bounds.counted-by = "position_range.length"
+class.NSIndexPath.methods."getIndexes:".arguments.0.bounds.counted-by = "self.length()"
+
+class.NSKeyedArchiver.methods."encodeBytes:length:forKey:".arguments.0.bounds.counted-by = "length"
+class.NSKeyedUnarchiver.methods."decodeBytesForKey:returnedLength:".arguments.1.bounds = "single"
+class.NSKeyedUnarchiver.methods."decodeBytesForKey:returnedLength:".return.bounds.counted-by = "lengthp"
+
+fn.NSCopyMapTableWithZone.arguments.1.written = false
+fn.NSCopyMapTableWithZone.arguments.1.bounds = "single"
+fn.NSMapMember.arguments.2.bounds = "single"
+fn.NSMapMember.arguments.3.bounds = "single"
+fn.NSNextMapEnumeratorPair.arguments.0.bounds = "unsafe" # Unsure
+fn.NSNextMapEnumeratorPair.arguments.1.bounds = "single"
+fn.NSNextMapEnumeratorPair.arguments.2.bounds = "single"
+fn.NSEndMapTableEnumeration.arguments.0.bounds = "unsafe" # Lifetime: Consumes / moves the enumerator
+fn.NSCreateMapTableWithZone.arguments.3.written = false
+fn.NSCreateMapTableWithZone.arguments.3.bounds = "single"
+
+class.NSMethodSignature.methods."signatureWithObjCTypes:".arguments.0.bounds = "null-terminated"
+class.NSMethodSignature.methods."getArgumentTypeAtIndex:".return.bounds = "unsafe" # Lifetime: bound to self or autoreleased?
+class.NSMethodSignature.methods.methodReturnType.return.bounds = "unsafe" # Lifetime: bound to self or autoreleased?
+
+fn.NSGetSizeAndAlignment.arguments.0.bounds = "null-terminated"
+fn.NSGetSizeAndAlignment.arguments.1.bounds = "single"
+fn.NSGetSizeAndAlignment.arguments.2.bounds = "single"
+fn.NSGetSizeAndAlignment.return.bounds = "unsafe" # null-terminated + lifetime bound to argument `type_ptr`
+
+class.NSPropertyListSerialization.methods."propertyListWithData:options:format:error:".arguments.2.bounds = "single"
+class.NSPropertyListSerialization.methods."propertyListWithStream:options:format:error:".arguments.2.bounds = "single"
+class.NSPropertyListSerialization.methods."propertyListFromData:mutabilityOption:format:errorDescription:".arguments.2.bounds = "single"
+
+class.NSScanner.methods."scanInt:".arguments.0.bounds = "single"
+class.NSScanner.methods."scanInteger:".arguments.0.bounds = "single"
+class.NSScanner.methods."scanLongLong:".arguments.0.bounds = "single"
+class.NSScanner.methods."scanUnsignedLongLong:".arguments.0.bounds = "single"
+class.NSScanner.methods."scanFloat:".arguments.0.bounds = "single"
+class.NSScanner.methods."scanDouble:".arguments.0.bounds = "single"
+class.NSScanner.methods."scanHexInt:".arguments.0.bounds = "single"
+class.NSScanner.methods."scanHexLongLong:".arguments.0.bounds = "single"
+class.NSScanner.methods."scanHexFloat:".arguments.0.bounds = "single"
+class.NSScanner.methods."scanHexDouble:".arguments.0.bounds = "single"
+class.NSScanner.methods."scanDecimal:".arguments.0.bounds = "single"
+
+class.NSScriptCommandDescription.methods."createCommandInstanceWithZone:".arguments.0.written = false
+class.NSScriptCommandDescription.methods."createCommandInstanceWithZone:".arguments.0.bounds = "single"
+class.NSScriptObjectSpecifier.methods."indicesOfObjectsByEvaluatingWithContainer:count:".arguments.1.bounds = "single"
+class.NSScriptObjectSpecifier.methods."indicesOfObjectsByEvaluatingWithContainer:count:".return.bounds.counted-by = "count"
+
+protocol.NSSpellServerDelegate.methods."spellServer:findMisspelledWordInString:language:wordCount:countOnly:".arguments.3.bounds = "single"
+protocol.NSSpellServerDelegate.methods."spellServer:checkString:offset:types:options:orthography:wordCount:".arguments.6.bounds = "single"
+
+class.NSInputStream.methods."read:maxLength:".arguments.0.bounds.counted-by = "len"
+class.NSInputStream.methods."getBuffer:length:".arguments.0.bounds.counted-by = "len"
+class.NSInputStream.methods."getBuffer:length:".arguments.1.bounds = "single"
+class.NSOutputStream.methods."write:maxLength:".arguments.0.bounds.counted-by = "len"
+class.NSOutputStream.methods."initToBuffer:capacity:".arguments.0.bounds.counted-by = "capacity"
+class.NSOutputStream.methods."outputStreamToBuffer:capacity:".arguments.0.bounds.counted-by = "capacity"
+
+class.NSString.methods."getCharacters:range:".arguments.0.bounds.counted-by = "range.length"
+class.NSString.methods."getLineStart:end:contentsEnd:forRange:".arguments.0.bounds = "single"
+class.NSString.methods."getLineStart:end:contentsEnd:forRange:".arguments.1.bounds = "single"
+class.NSString.methods."getLineStart:end:contentsEnd:forRange:".arguments.2.bounds = "single"
+class.NSString.methods."getParagraphStart:end:contentsEnd:forRange:".arguments.0.bounds = "single"
+class.NSString.methods."getParagraphStart:end:contentsEnd:forRange:".arguments.1.bounds = "single"
+class.NSString.methods."getParagraphStart:end:contentsEnd:forRange:".arguments.2.bounds = "single"
+class.NSString.methods.UTF8String.return.bounds = "unsafe" # Lifetime: bound to self or autoreleased? Also sized to NSString.length
+class.NSString.methods."cStringUsingEncoding:".return.bounds = "unsafe" # Lifetime: autoreleased?
+class.NSString.methods."getCString:maxLength:encoding:".arguments.0.bounds.counted-by = "max_buffer_count"
+class.NSString.methods."getBytes:maxLength:usedLength:encoding:options:range:remainingRange:".arguments.0.bounds.sized-by = "max_buffer_count"
+class.NSString.methods."getBytes:maxLength:usedLength:encoding:options:range:remainingRange:".arguments.2.bounds = "single"
+class.NSString.methods.availableStringEncodings.return.bounds = "null-terminated" # Or at least zero-terminated
+class.NSString.methods."initWithCharactersNoCopy:length:freeWhenDone:".arguments.0.bounds = "unsafe" # lifetime: 'static
+class.NSString.methods."initWithCharactersNoCopy:length:deallocator:".arguments.0.bounds = "unsafe" # lifetime: 'static
+class.NSString.methods."initWithCharacters:length:".arguments.0.bounds.counted-by = "length"
+class.NSString.methods."initWithUTF8String:".arguments.0.bounds = "null-terminated"
+class.NSString.methods."stringWithCharacters:length:".arguments.0.bounds.counted-by = "length"
+class.NSString.methods."stringWithUTF8String:".arguments.0.bounds = "null-terminated"
+class.NSString.methods."initWithCString:encoding:".arguments.0.bounds = "null-terminated"
+class.NSString.methods."stringWithCString:encoding:".arguments.0.bounds = "null-terminated"
+class.NSString.methods."initWithContentsOfURL:usedEncoding:error:".arguments.1.bounds = "single"
+class.NSString.methods."initWithContentsOfFile:usedEncoding:error:".arguments.1.bounds = "single"
+class.NSString.methods."stringWithContentsOfURL:usedEncoding:error:".arguments.1.bounds = "single"
+class.NSString.methods."stringWithContentsOfFile:usedEncoding:error:".arguments.1.bounds = "single"
+class.NSString.methods."stringEncodingForData:encodingOptions:convertedString:usedLossyConversion:".arguments.3.bounds = "single"
+class.NSString.methods.cString.return.bounds = "unsafe" # Lifetime: autoreleased?
+class.NSString.methods.lossyCString.return.bounds = "unsafe" # Lifetime: autoreleased?
+class.NSString.methods."getCString:".arguments.0.bounds.counted-by = "self.cStringLength()"
+class.NSString.methods."getCString:maxLength:".arguments.0.bounds.counted-by = "max_length"
+class.NSString.methods."getCString:maxLength:range:remainingRange:".arguments.0.bounds.counted-by = "max_length"
+class.NSString.methods."initWithCStringNoCopy:length:freeWhenDone:".arguments.0.bounds = "unsafe" # lifetime: 'static
+class.NSString.methods."initWithCString:length:".arguments.0.bounds.counted-by = "length"
+class.NSString.methods."initWithCString:".arguments.0.bounds = "null-terminated"
+class.NSString.methods."stringWithCString:length:".arguments.0.bounds.counted-by = "length"
+class.NSString.methods."stringWithCString:".arguments.0.bounds = "null-terminated"
+class.NSString.methods."getCharacters:".arguments.0.bounds.counted-by = "self.length()"
+
+class.NSString.methods.fileSystemRepresentation.return.bounds = "unsafe" # Lifetime: autoreleased?
+class.NSString.methods."getFileSystemRepresentation:maxLength:".arguments.0.bounds.counted-by = "max"
+
+class.NSUnarchiver.methods."setObjectZone:".arguments.0.bounds = "unsafe" # Unsure of the memory management implications here
+class.NSUnarchiver.methods.objectZone.return.bounds = "unsafe" # Unsure of the memory management implications here
+
+class.NSURL.methods."initFileURLWithFileSystemRepresentation:isDirectory:relativeToURL:".arguments.0.bounds = "null-terminated"
+class.NSURL.methods."fileURLWithFileSystemRepresentation:isDirectory:relativeToURL:".arguments.0.bounds = "null-terminated"
+class.NSURL.methods."getFileSystemRepresentation:maxLength:".arguments.0.bounds.counted-by = "max_buffer_length"
+class.NSURL.methods.fileSystemRepresentation.return.bounds = "unsafe" # Lifetime: autoreleased?
+class.NSURL.methods."initByResolvingBookmarkData:options:relativeToURL:bookmarkDataIsStale:error:".arguments.3.bounds = "single"
+class.NSURL.methods."URLByResolvingBookmarkData:options:relativeToURL:bookmarkDataIsStale:error:".arguments.3.bounds = "single"
+
+class.NSValue.methods.objCType.return.bounds = "unsafe" # Lifetime: bound to self?
+class.NSValue.methods."initWithBytes:objCType:".arguments.0.bounds.sized-by = "value_encoding_size(r#type)"
+class.NSValue.methods."initWithBytes:objCType:".arguments.1.bounds = "null-terminated"
+class.NSValue.methods."valueWithBytes:objCType:".arguments.0.bounds.sized-by = "value_encoding_size(r#type)"
+class.NSValue.methods."valueWithBytes:objCType:".arguments.1.bounds = "null-terminated"
+class.NSValue.methods."value:withObjCType:".arguments.0.bounds.sized-by = "value_encoding_size(r#type)"
+class.NSValue.methods."value:withObjCType:".arguments.1.bounds = "null-terminated"
+
+# TODO.
+fn.NSDefaultMallocZone.return.bounds = "unsafe"
+fn.NSCreateZone.return.bounds = "unsafe"
+fn.NSRecycleZone.arguments.0.bounds = "unsafe"
+fn.NSSetZoneName.arguments.0.bounds = "unsafe"
+fn.NSZoneName.arguments.0.bounds = "unsafe"
+fn.NSZoneFromPointer.return.bounds = "unsafe"
+fn.NSZoneMalloc.arguments.0.bounds = "unsafe"
+fn.NSZoneCalloc.arguments.0.bounds = "unsafe"
+fn.NSZoneRealloc.arguments.0.bounds = "unsafe"
+fn.NSZoneFree.arguments.0.bounds = "unsafe"
+fn.NSAllocateObject.arguments.2.bounds = "unsafe"
+fn.NSCopyObject.arguments.2.bounds = "unsafe"
+fn.NSShouldRetainWithZone.arguments.0.bounds = "single"
+fn.NSShouldRetainWithZone.arguments.1.bounds = "unsafe"
+
+# Passing NULL works, but only on later OS versions, doesn't work on e.g.
+# macOS 10.12 or iOS Simulator 17.2.
+class.NSUUID.methods."initWithUUIDBytes:".arguments.0.nullability = "nonnull"
+
+###
+### Safety
+###
+
+# Foundation is mostly well-behaved, apart from a few methods described below,
+# and a few methods related to memory management that we've skipped above.
+unsafe-default-safety.documentation-is-reviewed = true
+# Foundation's methods are bounds-checked and throw exceptions.
+unsafe-default-safety.bounds-checked-internally = true
+
+# Enumerators themselves are safe to use, we move unsoundness to their creation
+# in `header-translator`.
+class.NSEnumerator.methods.nextObject.unsafe = false
+class.NSEnumerator.methods.allObjects.unsafe = false
+
+# `NSException` is immutable, so it is safe to give to the place where
+# `@catch` receives it.
+class.NSException.methods.raise.unsafe = false
+
+# Taking `&AnyClass` is not always safe, but this specific instance is
+# fine, since it only converts the class name to NSString.
+fn.NSStringFromClass.unsafe = false
+
+# `NSAutoreleasePool` interferes with `objc2::rc::autoreleasepool`, and may
+# unexpectedly shorten the lifetime of objects.
+class.NSAutoreleasePool.unsafe = true
+
+# Unarchival may be unsafe if not requiring secure encoding, so let's
+# be conservative in what we mark safe for now.
+class.NSCoder.unsafe = true
+class.NSUnarchiver.unsafe = true
+class.NSKeyedUnarchiver.unsafe = true
+class.NSPortCoder.unsafe = true
+class.NSXPCCoder.unsafe = true
+class.NSObject.methods."setVersion:".unsafe = true # On `NSCoderMethods` category.
+
+# Key-value coding breaks type-safety when writing (maybe?).
+class.NSObject.methods."setValue:forKey:".unsafe = true
+class.NSObject.methods."setValue:forKeyPath:".unsafe = true
+class.NSObject.methods."validateValue:forKey:error:".unsafe = true
+class.NSObject.methods."validateValue:forKeyPath:error:".unsafe = true
+class.NSObject.methods."setValue:forUndefinedKey:".unsafe = true
+class.NSObject.methods."setNilValueForKey:".unsafe = true
+class.NSObject.methods."setValuesForKeysWithDictionary:".unsafe = true
+class.NSArray.methods."setValue:forKey:".unsafe = true
+class.NSMutableDictionary.methods."setValue:forKey:".unsafe = true
+class.NSOrderedSet.methods."setValue:forKey:".unsafe = true
+class.NSSet.methods."setValue:forKey:".unsafe = true
+class.NSObject.methods."mutableArrayValueForKey:".unsafe = true
+class.NSObject.methods."mutableArrayValueForKeyPath:".unsafe = true
+class.NSObject.methods."mutableOrderedSetValueForKey:".unsafe = true
+class.NSObject.methods."mutableOrderedSetValueForKeyPath:".unsafe = true
+class.NSObject.methods."mutableSetValueForKey:".unsafe = true
+class.NSObject.methods."mutableSetValueForKeyPath:".unsafe = true
+
+# Key-value observing requires that the observer is removed.
+class.NSObject.methods."addObserver:forKeyPath:options:context:".unsafe = true
+class.NSObject.methods."removeObserver:forKeyPath:context:".unsafe = true
+class.NSObject.methods."removeObserver:forKeyPath:".unsafe = true
+class.NSArray.methods."addObserver:toObjectsAtIndexes:forKeyPath:options:context:".unsafe = true
+class.NSArray.methods."removeObserver:fromObjectsAtIndexes:forKeyPath:context:".unsafe = true
+class.NSArray.methods."removeObserver:fromObjectsAtIndexes:forKeyPath:".unsafe = true
+class.NSArray.methods."addObserver:forKeyPath:options:context:".unsafe = true
+class.NSArray.methods."removeObserver:forKeyPath:context:".unsafe = true
+class.NSArray.methods."removeObserver:forKeyPath:".unsafe = true
+class.NSOrderedSet.methods."addObserver:forKeyPath:options:context:".unsafe = true
+class.NSOrderedSet.methods."removeObserver:forKeyPath:context:".unsafe = true
+class.NSOrderedSet.methods."removeObserver:forKeyPath:".unsafe = true
+class.NSSet.methods."addObserver:forKeyPath:options:context:".unsafe = true
+class.NSSet.methods."removeObserver:forKeyPath:context:".unsafe = true
+class.NSSet.methods."removeObserver:forKeyPath:".unsafe = true
+
+# Breaks type-safety (assumes PLists).
+class.NSArray.methods."arrayWithContentsOfFile:".unsafe = true
+class.NSArray.methods."arrayWithContentsOfURL:".unsafe = true
+class.NSArray.methods."arrayWithContentsOfURL:error:".unsafe = true
+class.NSArray.methods."initWithContentsOfFile:".unsafe = true
+class.NSArray.methods."initWithContentsOfURL:".unsafe = true
+class.NSArray.methods."initWithContentsOfURL:error:".unsafe = true
+class.NSArray.methods."writeToFile:atomically:".unsafe = true
+class.NSArray.methods."writeToURL:atomically:".unsafe = true
+class.NSArray.methods."writeToURL:error:".unsafe = true
+class.NSMutableArray.methods."arrayWithContentsOfFile:".unsafe = true
+class.NSMutableArray.methods."arrayWithContentsOfURL:".unsafe = true
+class.NSMutableArray.methods."initWithContentsOfFile:".unsafe = true
+class.NSMutableArray.methods."initWithContentsOfURL:".unsafe = true
+class.NSDictionary.methods."dictionaryWithContentsOfFile:".unsafe = true
+class.NSDictionary.methods."dictionaryWithContentsOfURL:".unsafe = true
+class.NSDictionary.methods."dictionaryWithContentsOfURL:error:".unsafe = true
+class.NSDictionary.methods."initWithContentsOfFile:".unsafe = true
+class.NSDictionary.methods."initWithContentsOfURL:".unsafe = true
+class.NSDictionary.methods."initWithContentsOfURL:error:".unsafe = true
+class.NSDictionary.methods."writeToFile:atomically:".unsafe = true
+class.NSDictionary.methods."writeToURL:atomically:".unsafe = true
+class.NSDictionary.methods."writeToURL:error:".unsafe = true
+class.NSMutableDictionary.methods."dictionaryWithContentsOfFile:".unsafe = true
+class.NSMutableDictionary.methods."dictionaryWithContentsOfURL:".unsafe = true
+class.NSMutableDictionary.methods."initWithContentsOfFile:".unsafe = true
+class.NSMutableDictionary.methods."initWithContentsOfURL:".unsafe = true
+
+# Breaks type-safety by copying without the copy helper.
+class.NSArray.methods."initWithArray:copyItems:".unsafe = true
+class.NSDictionary.methods."initWithDictionary:copyItems:".unsafe = true
+class.NSSet.methods."initWithSet:copyItems:".unsafe = true
+class.NSOrderedSet.methods."orderedSetWithOrderedSet:range:copyItems:".unsafe = true
+class.NSOrderedSet.methods."orderedSetWithArray:range:copyItems:".unsafe = true
+class.NSOrderedSet.methods."orderedSetWithSet:copyItems:".unsafe = true
+class.NSOrderedSet.methods."initWithOrderedSet:copyItems:".unsafe = true
+class.NSOrderedSet.methods."initWithOrderedSet:range:copyItems:".unsafe = true
+class.NSOrderedSet.methods."initWithArray:copyItems:".unsafe = true
+class.NSOrderedSet.methods."initWithArray:range:copyItems:".unsafe = true
+class.NSOrderedSet.methods."initWithSet:copyItems:".unsafe = true
+class.NSCache.unsafe = true
+
+# Breaks type-safety by specifying NSCopying instead of the
+# correct key (which ends up being the value after copying).
+class.NSDictionary.methods."initWithObjects:forKeys:count:".unsafe = true
+class.NSDictionary.methods."dictionaryWithObject:forKey:".unsafe = true
+class.NSDictionary.methods."dictionaryWithObjects:forKeys:count:".unsafe = true
+class.NSDictionary.methods."dictionaryWithObjects:forKeys:".unsafe = true
+class.NSDictionary.methods."initWithObjects:forKeys:".unsafe = true
+class.NSMutableDictionary.methods."setObject:forKey:".unsafe = true
+class.NSMutableDictionary.methods."setObject:forKeyedSubscript:".unsafe = true
+class.NSDictionary.methods."sharedKeySetForKeys:".unsafe = true
+
+# Breaks lifetime safety unless you call `retainArguments`.
+class.NSInvocation.unsafe = true
+# Getting it from anywhere else is thus also perilous.
+class.NSDistantObjectRequest.methods.invocation.unsafe = true
+class.NSInvocationOperation.methods."initWithInvocation:".unsafe = true
+class.NSInvocationOperation.methods.invocation.unsafe = true
+class.NSTimer.methods."timerWithTimeInterval:invocation:repeats:".unsafe = true
+class.NSTimer.methods."scheduledTimerWithTimeInterval:invocation:repeats:".unsafe = true
+
+# Breaks type-safety, you must check encodings before accessing a value.
+#
+# Note that `NSNumber` is fine, the conversions it does are all documented.
+class.NSValue.unsafe = true
+class.NSValue.methods.objCType.unsafe = false
+class.NSValue.methods."isEqualToValue:".unsafe = false
+class.NSValue.methods."valueWithNonretainedObject:".unsafe = true # Also breaks lifetime safety
+class.NSValue.methods.nonretainedObjectValue.unsafe = true # Also breaks lifetime safety
+
+# NSLock is Send + Sync, but must be unlocked on the same thread that locked it.
+protocol.NSLocking.unsafe = true
+class.NSLock.unsafe = true
+class.NSRecursiveLock.unsafe = true
+class.NSConditionLock.unsafe = true
+class.NSCondition.unsafe = true
+class.NSLock.methods.init.unsafe = false
+class.NSLock.methods.new.unsafe = false
+class.NSLock.methods.name.unsafe = false
+class.NSLock.methods."setName:".unsafe = false
+# NSDistributedLock is safe, it works with the filesystem instead.
+
+# NSPurgeableData is safe, checked by exceptions.
+
+# Maybe not be thread-safe?
+class.NSBundle.methods.allBundles.unsafe = true
+class.NSBundle.methods.allFrameworks.unsafe = true
+
+# Same requirements as libloading
+class.NSBundle.methods.load.unsafe = true
+class.NSBundle.methods."loadAndReturnError:".unsafe = true
+class.NSBundle.methods.unload.unsafe = true
+
+# Unsure about thread-safety, see:
+# https://github.com/madsmtm/objc2/issues/696
+class.NSRunLoop.methods."addTimer:forMode:".unsafe = true
+class.NSRunLoop.methods."addPort:forMode:".unsafe = true
+class.NSRunLoop.methods."removePort:forMode:".unsafe = true
+
+# These are safe, they call `CFRunLoopRunInMode` on the current
+# thread's run loop (even if called on a runloop that is no the current).
+class.NSRunLoop.methods."limitDateForMode:".unsafe = false
+class.NSRunLoop.methods.run.unsafe = false
+class.NSRunLoop.methods."runMode:beforeDate:".unsafe = false
+class.NSRunLoop.methods."runUntilDate:".unsafe = false
+class.NSRunLoop.methods."acceptInputForMode:beforeDate:".unsafe = false
+
+# Wrong to call (though unsure if unsound).
+class.NSThread.methods.main.unsafe = true
+
+# Unclear memory management semantics (and probably a no-op anyhow).
+class.NSGarbageCollector.unsafe = true
+
+# Documentation says these must be balanced.
+class.NSURL.methods.startAccessingSecurityScopedResource.unsafe = true
+class.NSURL.methods.stopAccessingSecurityScopedResource.unsafe = true
+
+# Incorrectly overwritten, breaks type-safety.
+class.NSMachPort.methods."setDelegate:".unsafe = true
+class.NSPort.methods."setDelegate:".unsafe = true
+class.NSDistributedNotificationCenter.methods."addObserver:selector:name:object:".unsafe = true
+class.NSDistributedNotificationCenter.methods."postNotificationName:object:".unsafe = true
+class.NSDistributedNotificationCenter.methods."postNotificationName:object:userInfo:".unsafe = true
+class.NSDistributedNotificationCenter.methods."removeObserver:name:object:".unsafe = true
+class.NSNotificationCenter.methods."addObserver:selector:name:object:".unsafe = true
+class.NSNotificationCenter.methods."postNotificationName:object:".unsafe = true
+class.NSNotificationCenter.methods."postNotificationName:object:userInfo:".unsafe = true
+class.NSNotificationCenter.methods."removeObserver:name:object:".unsafe = true

@@ -13,7 +13,7 @@ use objc2_ar_kit::{
     ar_mesh_classification_t, ar_mesh_geometry_t, ar_scene_reconstruction_configuration_t,
     ar_scene_reconstruction_mode_t,
 };
-use objc2_metal_visionos::{MTLBuffer, MTLVertexFormat};
+use objc2_metal::{MTLBuffer, MTLVertexFormat};
 use wxr::glam::{Mat4, Vec3};
 
 use crate::sys;

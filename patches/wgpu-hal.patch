@@ -1,8 +1,7 @@
-diff --git a/wgpu-hal/Cargo.toml b/wgpu-hal/Cargo.toml
-index 67f6541..8a4a4d1 100644
---- a/wgpu-hal/Cargo.toml
-+++ b/wgpu-hal/Cargo.toml
-@@ -449,6 +449,7 @@ features = [
+diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu-hal/Cargo.toml b/wgpu-hal/Cargo.toml
+--- a/wgpu-hal/Cargo.toml	2006-07-24 09:21:28
++++ b/wgpu-hal/Cargo.toml	2026-12-15 18:42:46
+@@ -449,6 +449,7 @@
      "MTLLibrary",
      "MTLPipeline",
      "MTLPixelFormat",
@@ -10,18 +9,26 @@ index 67f6541..8a4a4d1 100644
      "MTLRenderCommandEncoder",
      "MTLRenderPass",
      "MTLRenderPipeline",
-diff --git a/wgpu-hal/src/metal/command.rs b/wgpu-hal/src/metal/command.rs
-index ba41a63..71a6058 100644
---- a/wgpu-hal/src/metal/command.rs
-+++ b/wgpu-hal/src/metal/command.rs
-@@ -903,12 +903,18 @@ impl crate::CommandEncoder for super::CommandEncoder {
- 
+@@ -462,6 +463,8 @@
+     "MTLAccelerationStructureTypes",
+     "MTLAccelerationStructureCommandEncoder",
+     "MTLResidencySet",
++    "MTLArgument",
++    "MTLGPUAddress",
+ ]
+ optional = true
+ default-features = false
+diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu-hal/src/metal/command.rs b/wgpu-hal/src/metal/command.rs
+--- a/wgpu-hal/src/metal/command.rs	2006-07-24 09:21:28
++++ b/wgpu-hal/src/metal/command.rs	2026-12-15 18:42:46
+@@ -903,12 +903,18 @@
+
          autoreleasepool(|_| {
              let descriptor = MTLRenderPassDescriptor::new();
 +            // A rate map belongs to the pass rather than to an attachment, and it is carried by the image the
 +            // compositor handed out: whichever attachment has one is what this pass is foveated against.
 +            let mut rate_map = None;
- 
+
              for (i, at) in desc.color_attachments.iter().enumerate() {
                  if let Some(at) = at.as_ref() {
                      let at_descriptor =
@@ -33,32 +40,40 @@ index ba41a63..71a6058 100644
                      if let Some(depth_slice) = at.depth_slice {
                          at_descriptor.setDepthPlane(depth_slice as usize);
                      }
-@@ -939,6 +945,9 @@ impl crate::CommandEncoder for super::CommandEncoder {
+@@ -939,6 +945,9 @@
                  if at.target.view.aspects.contains(crate::FormatAspects::DEPTH) {
                      let at_descriptor = descriptor.depthAttachment();
                      at_descriptor.setTexture(Some(&at.target.view.raw));
 +                    if rate_map.is_none() {
 +                        rate_map = at.target.view.rate_map.clone();
 +                    }
- 
+
                      let load_action = if at.depth_ops.contains(crate::AttachmentOps::LOAD) {
                          MTLLoadAction::Load
-@@ -990,6 +999,10 @@ impl crate::CommandEncoder for super::CommandEncoder {
+@@ -988,6 +997,10 @@
+                     at_descriptor.setLoadAction(load_action);
+                     at_descriptor.setStoreAction(store_action);
                  }
-             }
- 
-+            if let Some(map) = rate_map.as_deref() {
-+                descriptor.setRasterizationRateMap(Some(map));
 +            }
 +
++            if let Some(map) = rate_map.as_deref() {
++                descriptor.setRasterizationRateMap(Some(map));
+             }
+
              let mut sba_index = 0;
-             let mut next_sba_descriptor = || {
-                 let sba_descriptor = unsafe {
-diff --git a/wgpu-hal/src/metal/device.rs b/wgpu-hal/src/metal/device.rs
-index d7287b9..3d71d3c 100644
---- a/wgpu-hal/src/metal/device.rs
-+++ b/wgpu-hal/src/metal/device.rs
-@@ -428,6 +428,7 @@ impl super::Device {
+diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu-hal/src/metal/device.rs b/wgpu-hal/src/metal/device.rs
+--- a/wgpu-hal/src/metal/device.rs	2006-07-24 09:21:28
++++ b/wgpu-hal/src/metal/device.rs	2026-12-15 18:42:46
+@@ -98,7 +98,7 @@
+     buffer: &ProtocolObject<dyn MTLBuffer>,
+     count: u32,
+ ) -> &mut [MTLResourceID] {
+-    let ptr = buffer.contents().cast::<u8>().as_ptr();
++    let ptr = buffer.contents().cast::<u8>();
+     // SAFETY: The buffer is aligned to the size of `MTLResourceID`.
+     assert_eq!(ptr as usize % align_of::<MTLResourceID>(), 0);
+     let ptr = ptr.cast::<MTLResourceID>();
+@@ -428,6 +428,7 @@
              array_layers,
              mip_levels,
              copy_size,
@@ -66,7 +81,16 @@ index d7287b9..3d71d3c 100644
              _drop_guard: DropGuard::from_option(drop_callback),
          }
      }
-@@ -600,6 +601,7 @@ impl crate::Device for super::Device {
+@@ -508,7 +509,7 @@
+     ) -> DeviceResult<crate::BufferMapping> {
+         let ptr = buffer.raw.contents().cast::<u8>();
+         Ok(crate::BufferMapping {
+-            ptr: NonNull::new(unsafe { ptr.as_ptr().offset(range.start as isize) }).unwrap(),
++            ptr: NonNull::new(unsafe { ptr.offset(range.start as isize) }).unwrap(),
+             is_coherent: true,
+         })
+     }
+@@ -600,6 +601,7 @@
                  mip_levels: desc.mip_level_count,
                  array_layers: desc.array_layer_count(),
                  copy_size: desc.copy_extent(),
@@ -74,10 +98,10 @@ index d7287b9..3d71d3c 100644
                  _drop_guard: None,
              })
          })
-@@ -686,7 +688,13 @@ impl crate::Device for super::Device {
- 
+@@ -686,7 +688,13 @@
+
          self.counters.texture_views.add(1);
- 
+
 -        Ok(super::TextureView { raw, aspects })
 +        // The map belongs to the image, and a pass is handed views rather than images: it travels with the view.
 +        let rate_map = texture.rate_map.clone();
@@ -87,13 +111,12 @@ index d7287b9..3d71d3c 100644
 +            rate_map,
 +        })
      }
- 
+
      unsafe fn destroy_texture_view(&self, _view: super::TextureView) {
-diff --git a/wgpu-hal/src/metal/mod.rs b/wgpu-hal/src/metal/mod.rs
-index e227590..b58ece0 100644
---- a/wgpu-hal/src/metal/mod.rs
-+++ b/wgpu-hal/src/metal/mod.rs
-@@ -50,7 +50,7 @@ use objc2_metal::{
+diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu-hal/src/metal/mod.rs b/wgpu-hal/src/metal/mod.rs
+--- a/wgpu-hal/src/metal/mod.rs	2006-07-24 09:21:28
++++ b/wgpu-hal/src/metal/mod.rs	2026-12-15 18:42:46
+@@ -50,7 +50,7 @@
      MTLBlitCommandEncoder, MTLBuffer, MTLCommandBuffer, MTLCommandBufferStatus, MTLCommandQueue,
      MTLComputeCommandEncoder, MTLComputePipelineState, MTLCounterSampleBuffer, MTLCullMode,
      MTLDepthClipMode, MTLDepthStencilState, MTLDevice, MTLDrawable, MTLIndexType,
@@ -102,7 +125,16 @@ index e227590..b58ece0 100644
      MTLRenderCommandEncoder, MTLRenderPipelineState, MTLRenderStages, MTLResource,
      MTLResourceUsage, MTLSamplerState, MTLSharedEvent, MTLSize, MTLTexture, MTLTextureType,
      MTLTriangleFillMode, MTLWinding,
-@@ -874,6 +874,12 @@ pub struct Texture {
+@@ -753,7 +753,7 @@
+                     }
+                 };
+                 raw.setLabel(Some(ns_string!("(wgpu internal) Signal")));
+-                unsafe { raw.addCompletedHandler(block2::RcBlock::as_ptr(&block)) };
++                raw.addCompletedHandler(&block);
+
+                 signal_fence.maintain();
+                 signal_fence
+@@ -874,6 +874,12 @@
      array_layers: u32,
      mip_levels: u32,
      copy_size: crate::CopyExtent,
@@ -112,10 +144,10 @@ index e227590..b58ece0 100644
 +    /// that makes one hands it over per *image*, and the app never sees the passes. So it lives here, set once
 +    /// when the image is wrapped, and every pass that draws into this texture reads it back out.
 +    rate_map: Option<Retained<ProtocolObject<dyn MTLRasterizationRateMap>>>,
- 
+
      // The `drop_guard` field must be the last field of this struct so it is dropped last.
      // Do not add new fields after it.
-@@ -884,6 +890,19 @@ impl Texture {
+@@ -884,6 +890,19 @@
      pub fn raw_handle(&self) -> &ProtocolObject<dyn MTLTexture> {
          &self.raw
      }
@@ -133,22 +165,30 @@ index e227590..b58ece0 100644
 +        self.rate_map = map;
 +    }
  }
- 
+
  impl crate::DynTexture for Texture {}
-@@ -895,6 +914,8 @@ unsafe impl Sync for Texture {}
+@@ -895,6 +914,8 @@
  pub struct TextureView {
      raw: Retained<ProtocolObject<dyn MTLTexture>>,
      aspects: crate::FormatAspects,
 +    /// The parent texture's rate map, carried so a render pass can set it from the attachment it is handed.
 +    rate_map: Option<Retained<ProtocolObject<dyn MTLRasterizationRateMap>>>,
  }
- 
+
  impl crate::DynTextureView for TextureView {}
-diff --git a/wgpu-hal/src/metal/surface.rs b/wgpu-hal/src/metal/surface.rs
-index f8028a4..3b50a93 100644
---- a/wgpu-hal/src/metal/surface.rs
-+++ b/wgpu-hal/src/metal/surface.rs
-@@ -393,6 +393,8 @@ impl crate::Surface for super::Surface {
+diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu-hal/src/metal/surface.rs b/wgpu-hal/src/metal/surface.rs
+--- a/wgpu-hal/src/metal/surface.rs	2006-07-24 09:21:28
++++ b/wgpu-hal/src/metal/surface.rs	2026-12-15 18:42:46
+@@ -323,7 +323,7 @@
+                 })
+             }
+         };
+-        let colorspace = colorspace_name.and_then(|name| CGColorSpace::with_name(Some(name)));
++        let colorspace = colorspace_name.and_then(CGColorSpace::with_name);
+         render_layer.setColorspace(colorspace.as_deref());
+
+         // this gets ignored on iOS for certain OS/device combinations (iphone5s iOS 10.3)
+@@ -393,6 +393,8 @@
                      height: extent.height,
                      depth: 1,
                  },
@@ -157,11 +197,10 @@ index f8028a4..3b50a93 100644
                  _drop_guard: None,
              },
              drawable: ProtocolObject::from_retained(drawable),
-diff --git a/wgpu-hal/src/vulkan/adapter.rs b/wgpu-hal/src/vulkan/adapter.rs
-index 196daf4..e09e401 100644
---- a/wgpu-hal/src/vulkan/adapter.rs
-+++ b/wgpu-hal/src/vulkan/adapter.rs
-@@ -1098,7 +1098,6 @@ impl PhysicalDeviceFeatures {
+diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu-hal/src/vulkan/adapter.rs b/wgpu-hal/src/vulkan/adapter.rs
+--- a/wgpu-hal/src/vulkan/adapter.rs	2006-07-24 09:21:28
++++ b/wgpu-hal/src/vulkan/adapter.rs	2026-12-15 18:42:46
+@@ -1098,7 +1098,6 @@
                          && m.vulkan_memory_model_device_scope == vk::TRUE
                  }),
          );

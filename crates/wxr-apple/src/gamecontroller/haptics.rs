@@ -12,7 +12,7 @@ use objc2_core_haptics::{
     CHHapticEngine, CHHapticEvent, CHHapticEventParameter, CHHapticEventParameterIDHapticIntensity,
     CHHapticEventTypeHapticContinuous, CHHapticPattern, CHHapticPatternPlayer,
 };
-use objc2_foundation_visionos::NSArray;
+use objc2_foundation::NSArray;
 
 /// Build the pattern for one pulse and hand back the player that will play it.
 ///

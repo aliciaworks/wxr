@@ -1,0 +1,327 @@
+framework = "Dispatch"
+crate = "dispatch2"
+required-crates = ["bitflags"]
+link = false
+modulemap = "usr/include/dispatch.modulemap"
+is-library = true
+custom-lib-rs = true
+
+macos = "10.0"
+maccatalyst = "13.0"
+ios = "8.0"
+tvos = "9.0"
+watchos = "2.0"
+visionos = "1.0"
+gnustep = true
+
+# Needs os_workgroup_t
+fn.dispatch_workloop_set_os_workgroup.skipped = true
+
+# Needs va_list, and deprecated anyhow.
+fn.dispatch_debug.skipped = true
+fn.dispatch_debugv.skipped = true
+
+# Actually enums
+# FIXME: Update the source to make these enums too.
+typedef.dispatch_queue_priority_t.skipped = true
+typedef.dispatch_source_mach_send_flags_t.skipped = true
+typedef.dispatch_source_mach_recv_flags_t.skipped = true
+typedef.dispatch_source_memorypressure_flags_t.skipped = true
+typedef.dispatch_source_proc_flags_t.skipped = true
+typedef.dispatch_source_vnode_flags_t.skipped = true
+typedef.dispatch_source_timer_flags_t.skipped = true
+typedef.dispatch_io_type_t.skipped = true
+typedef.dispatch_io_close_flags_t.skipped = true
+typedef.dispatch_io_interval_flags_t.skipped = true
+# Lonely enum constant that we want to tie to dispatch_time_t
+const.DISPATCH_WALLTIME_NOW.skipped = true
+
+# `dispatch_object_t` is a special union that declares all the different kinds
+# of dispatch objects, but that won't work in Rust.
+#
+# Instead, we manually make it into a trait.
+union.dispatch_object_t.skipped = true
+typedef.dispatch_object_t.skipped = true
+typedef.dispatch_object_t.opaque = true
+struct.dispatch_object_s.renamed = "__DispatchObject"
+typedef.dispatch_object_t.renamed = "__DispatchObject"
+
+# Marked as noreturn, but header-translator doesn't handle that yet.
+fn.dispatch_main.skipped = true
+
+# Nullability is not yet properly tracked on uses of this.
+#
+# Furthermore, it should be `extern "C"` to get better error messages
+# on unwinding.
+typedef.dispatch_function_t.skipped = true
+
+# Is documented as being able to return NULL, but it actually can't.
+# fn.dispatch_group_create.return.nullability = "nullable"
+
+# The libc definition is unsound (?)
+typedef.dispatch_qos_class_t.skipped = true
+
+# We redefine these as `DispatchQueue` for now.
+typedef.dispatch_queue_global_t.skipped = true
+typedef.dispatch_queue_global_t.renamed = "DispatchQueue"
+typedef.dispatch_queue_serial_executor_t.skipped = true
+typedef.dispatch_queue_serial_executor_t.renamed = "DispatchQueue"
+typedef.dispatch_queue_serial_t.skipped = true
+typedef.dispatch_queue_serial_t.renamed = "DispatchQueue"
+typedef.dispatch_queue_main_t.skipped = true
+typedef.dispatch_queue_main_t.renamed = "DispatchQueue"
+typedef.dispatch_queue_concurrent_t.skipped = true
+typedef.dispatch_queue_concurrent_t.renamed = "DispatchQueue"
+
+# Rename typedefs to match Swift naming scheme.
+struct.dispatch_queue_s.renamed = "DispatchQueue"
+typedef.dispatch_queue_t.renamed = "DispatchQueue"
+struct.dispatch_queue_attr_s.renamed = "DispatchQueueAttr"
+typedef.dispatch_queue_attr_t.renamed = "DispatchQueueAttr"
+typedef.dispatch_source_t.renamed = "DispatchSource"
+typedef.dispatch_group_t.renamed = "DispatchGroup"
+typedef.dispatch_semaphore_t.renamed = "DispatchSemaphore"
+struct.dispatch_data_s.renamed = "DispatchData"
+typedef.dispatch_data_t.renamed = "DispatchData"
+typedef.dispatch_io_t.renamed = "DispatchIO"
+typedef.dispatch_workloop_t.renamed = "DispatchWorkloop"
+typedef.dispatch_block_t.renamed = "DispatchBlock"
+typedef.dispatch_data_applier_t.renamed = "DispatchDataApplier"
+typedef.dispatch_io_handler_t.renamed = "DispatchIOHandler"
+typedef.dispatch_once_t.renamed = "DispatchOnce"
+typedef.dispatch_function_t.renamed = "DispatchFunction"
+typedef.dispatch_fd_t.renamed = "DispatchFd"
+
+# Rename enums.
+typedef.dispatch_queue_priority_t.renamed = "DispatchQueueGlobalPriority"
+typedef.dispatch_qos_class_t.renamed = "DispatchQoS"
+enum.dispatch_autorelease_frequency_t.renamed = "DispatchAutoReleaseFrequency"
+typedef.dispatch_autorelease_frequency_t.renamed = "DispatchAutoReleaseFrequency"
+const.DISPATCH_AUTORELEASE_FREQUENCY_INHERIT.renamed = "Inherit"
+const.DISPATCH_AUTORELEASE_FREQUENCY_WORK_ITEM.renamed = "WorkItem"
+const.DISPATCH_AUTORELEASE_FREQUENCY_NEVER.renamed = "Never"
+typedef.dispatch_source_mach_send_flags_t.renamed = "DispatchSourceMachSendFlags"
+typedef.dispatch_source_mach_recv_flags_t.renamed = "DispatchSourceMachReceiveFlags"
+typedef.dispatch_source_memorypressure_flags_t.renamed = "DispatchSourceMemoryPressureFlags"
+typedef.dispatch_source_proc_flags_t.renamed = "DispatchSourceProcessFlags"
+typedef.dispatch_source_vnode_flags_t.renamed = "DispatchSourceFileSystemFlags"
+typedef.dispatch_source_timer_flags_t.renamed = "DispatchSourceTimerFlags"
+enum.dispatch_block_flags_t.renamed = "DispatchBlockFlags"
+typedef.dispatch_block_flags_t.renamed = "DispatchBlockFlags"
+const.DISPATCH_BLOCK_BARRIER.renamed = "Barrier"
+const.DISPATCH_BLOCK_DETACHED.renamed = "Detached"
+const.DISPATCH_BLOCK_ASSIGN_CURRENT.renamed = "AssignCurrentContext"
+const.DISPATCH_BLOCK_NO_QOS_CLASS.renamed = "NoQoS"
+const.DISPATCH_BLOCK_INHERIT_QOS_CLASS.renamed = "InheritQoS"
+const.DISPATCH_BLOCK_ENFORCE_QOS_CLASS.renamed = "EnforceQoS"
+
+# DispatchIO enums.
+enum.dispatch_io_type_t.renamed = "DispatchIOStreamType"
+typedef.dispatch_io_type_t.renamed = "DispatchIOStreamType"
+enum.dispatch_io_close_flags_t.renamed = "DispatchIOCloseFlags"
+typedef.dispatch_io_close_flags_t.renamed = "DispatchIOCloseFlags"
+enum.dispatch_io_interval_flags_t.renamed = "DispatchIOIntervalFlags"
+typedef.dispatch_io_interval_flags_t.renamed = "DispatchIOIntervalFlags"
+
+# Rename and redefine dispatch_time_t (we want it as a newtype instead).
+typedef.dispatch_time_t.skipped = true
+typedef.dispatch_time_t.renamed = "DispatchTime"
+
+# Dispatch sources types should perhaps be mapped as a trait,
+# similar to what Swift does for `DispatchSourceProtocol`?
+#
+# But for now, it at the very least makes sense to map it as opaque.
+typedef.dispatch_source_type_t.opaque = true
+struct.dispatch_source_type_s.renamed = "DispatchSourceType"
+typedef.dispatch_source_type_t.renamed = "DispatchSourceType"
+
+# Inline, defined manually for now
+fn.dispatch_get_main_queue.skipped = true
+
+# Fast paths for dispatch_once, done manually
+fn._dispatch_once.skipped = true
+fn._dispatch_once_f.skipped = true
+
+# Inline helper for validating before retain/release,
+# probably undesirable for our case.
+fn._dispatch_object_validate.skipped = true
+
+# Fake functions that are actually macros
+fn.dispatch_wait.skipped = true
+fn.dispatch_notify.skipped = true
+fn.dispatch_cancel.skipped = true
+fn.dispatch_testcancel.skipped = true
+
+fn.dispatch_group_wait.renamed = "__wait"
+fn.dispatch_group_enter.renamed = "__enter"
+fn.dispatch_queue_set_specific.renamed = "__set_specific"
+fn.dispatch_source_set_event_handler.renamed = "set_event_handler_with_block"
+fn.dispatch_source_set_cancel_handler.renamed = "set_cancel_handler_with_block"
+fn.dispatch_source_set_registration_handler.renamed = "set_registration_handler_with_block"
+
+# Map queue getters to DispatchQueue.
+fn.dispatch_get_current_queue.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_get_current_queue.renamed = "current"
+fn.dispatch_get_main_queue.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_get_main_queue.renamed = "main"
+fn.dispatch_get_global_queue.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_get_global_queue.renamed = "__global"
+
+# Map queue assertions to DispatchQueue.
+fn.dispatch_assert_queue.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_assert_queue.renamed = "assert"
+fn.dispatch_assert_queue_barrier.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_assert_queue_barrier.renamed = "assert_barrier"
+fn.dispatch_assert_queue_not.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_assert_queue_not.renamed = "assert_not"
+
+# Map queue dispatching to DispatchQueue.
+fn.dispatch_async.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_async.renamed = "exec_async_with_block"
+fn.dispatch_async_f.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_async_f.renamed = "exec_async_f"
+fn.dispatch_sync.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_sync.renamed = "exec_sync_with_block"
+fn.dispatch_sync_f.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_sync_f.renamed = "exec_sync_f"
+fn.dispatch_async_and_wait.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_async_and_wait.renamed = "exec_sync_and_wait_with_block"
+fn.dispatch_async_and_wait_f.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_async_and_wait_f.renamed = "exec_sync_and_wait_f"
+fn.dispatch_after.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_after.renamed = "exec_after_with_block"
+fn.dispatch_after_f.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_after_f.renamed = "exec_after_f"
+fn.dispatch_apply.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_apply.renamed = "apply_with_block"
+fn.dispatch_apply_f.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_apply_f.renamed = "apply_f"
+
+# Map group dispatching to DispatchGroup, with consistent naming.
+fn.dispatch_group_async.renamed = "exec_async_with_block"
+fn.dispatch_group_async_f.renamed = "exec_async_f"
+fn.dispatch_group_notify.renamed = "notify_with_block"
+
+# Map queue barriers to DispatchQueue.
+fn.dispatch_barrier_async.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_barrier_async.renamed = "barrier_async_with_block"
+fn.dispatch_barrier_async_f.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_barrier_async_f.renamed = "barrier_async_f"
+fn.dispatch_barrier_sync.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_barrier_sync.renamed = "barrier_sync_with_block"
+fn.dispatch_barrier_sync_f.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_barrier_sync_f.renamed = "barrier_sync_f"
+fn.dispatch_barrier_async_and_wait.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_barrier_async_and_wait.renamed = "barrier_async_and_wait_with_block"
+fn.dispatch_barrier_async_and_wait_f.implementor = "Dispatch.DispatchQueue"
+fn.dispatch_barrier_async_and_wait_f.renamed = "barrier_async_and_wait_f"
+
+# Map time functions.
+fn.dispatch_time.implementor = "Dispatch.DispatchTime"
+fn.dispatch_time.renamed = "time"
+fn.dispatch_walltime.implementor = "Dispatch.DispatchTime"
+fn.dispatch_walltime.renamed = "walltime"
+
+# Map once functions.
+fn.dispatch_once.implementor = "Dispatch.DispatchOnce"
+fn.dispatch_once.renamed = "once_with_block"
+fn.dispatch_once_f.implementor = "Dispatch.DispatchOnce"
+fn.dispatch_once_f.renamed = "once_f"
+
+# Map IO functions
+fn.dispatch_read.implementor = "Dispatch.DispatchIO"
+fn.dispatch_read.renamed = "read_from_file_descriptor"
+fn.dispatch_write.implementor = "Dispatch.DispatchIO"
+fn.dispatch_write.renamed = "write_to_file_descriptor"
+
+# Used in various ways, most of them either not or dubiously thread-safe.
+typedef.dispatch_block_t.sendable = true
+
+# Redefined to use `UnsafeCell`/`AtomicIsize` internally.
+typedef.dispatch_once_t.skipped = true
+
+# We don't want to expose this simple type alias, having the functions use
+# `c_int` is preferred here.
+typedef.dispatch_fd_t.skipped = true
+
+##
+## Bounds information
+##
+
+fn.dispatch_walltime.arguments.0.bounds = "single"
+
+fn.dispatch_queue_create_with_target.arguments.0.bounds = "null-terminated"
+fn.dispatch_queue_create.arguments.0.bounds = "null-terminated"
+fn.dispatch_queue_get_label.return.bounds = "null-terminated"
+fn.dispatch_queue_get_qos_class.arguments.1.bounds = "single"
+
+fn.dispatch_once.arguments.0.bounds = "unsafe"
+fn.dispatch_once_f.arguments.0.bounds = "unsafe"
+
+fn.dispatch_data_create_map.arguments.1.bounds = "single"
+fn.dispatch_data_create_map.arguments.2.bounds = "single"
+fn.dispatch_data_copy_region.arguments.2.bounds = "single"
+
+fn.dispatch_io_create_with_path.arguments.1.bounds = "null-terminated"
+
+fn.dispatch_workloop_create.arguments.0.bounds = "null-terminated"
+fn.dispatch_workloop_create_inactive.arguments.0.bounds = "null-terminated"
+
+##
+## Safety
+##
+
+unsafe-default-safety.documentation-is-reviewed = true
+
+# Unsure if does range check?
+fn.dispatch_data_create_subrange.unsafe = true
+
+# TODO: What happens if not paired with the other?
+fn.dispatch_group_enter.unsafe = true
+fn.dispatch_group_leave.unsafe = true
+
+# The cleanup handler is run on the queue, so it must be Send + Sync.
+fn.dispatch_io_create_with_io.unsafe = true
+
+# object.h
+# NOTE: These work on a raw context pointer, but that's
+# usually fine, since it's under full control by the
+# user. We do mark them as unsafe though, since you
+# could have set a context and finalizer yourself, and
+# then given your Dispatch object to someone else, and
+# then _they_ set a context, which would give you an
+# invalid pointer in your finalizer.
+fn.dispatch_set_context.unsafe = true
+fn.dispatch_set_finalizer_f.unsafe = true
+# Undefined to pass incorrect type (though maybe not UB?)
+fn.dispatch_set_qos_class_floor.unsafe = true
+
+# Must be no cycles. Is it UB if there is?
+fn.dispatch_set_target_queue.unsafe = true
+
+# Takes pointer context
+fn.dispatch_queue_set_specific.unsafe = true
+# Could be safe, keys are never dereferenced
+# fn.dispatch_queue_get_specific.unsafe = false
+# fn.dispatch_get_specific.unsafe = false
+
+# Using the queue is safe in this instance.
+fn.dispatch_apply.unsafe = false
+fn.dispatch_queue_get_label.unsafe = false
+fn.dispatch_assert_queue.unsafe = false
+fn.dispatch_assert_queue_barrier.unsafe = false
+fn.dispatch_assert_queue_not.unsafe = false
+
+# Unsure.
+fn.dispatch_allow_send_signals.unsafe = true
+
+# All values allowed, negative will return NULL
+fn.dispatch_semaphore_create.unsafe = false
+
+# The handler function must be correct.
+fn.dispatch_source_set_event_handler.unsafe = true
+fn.dispatch_source_set_event_handler_f.unsafe = true
+fn.dispatch_source_set_cancel_handler.unsafe = true
+fn.dispatch_source_set_cancel_handler_f.unsafe = true
+fn.dispatch_source_set_registration_handler.unsafe = true
+fn.dispatch_source_set_registration_handler_f.unsafe = true
