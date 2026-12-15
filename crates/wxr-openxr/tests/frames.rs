@@ -34,6 +34,25 @@ fn an_ended_session_begins_with_exit_not_another_acquire() {
 }
 
 #[test]
+fn ending_a_wait_frame_does_not_submit_it_twice() {
+    let Some((_turn, _, mut session)) = connect() else {
+        eprintln!("no OpenXR runtime on this machine; nothing to connect to");
+        return;
+    };
+    let mut frame = wxr::Frame::default();
+    session
+        .begin(std::time::Duration::ZERO, &mut frame)
+        .expect("an unpolled session answers Wait");
+    assert!(!frame.is_render());
+    session
+        .end(&mut frame)
+        .expect("the wait frame was already closed by begin");
+    session
+        .end(&mut frame)
+        .expect("ending it again submits nothing and is not an error");
+}
+
+#[test]
 fn views_before_the_first_frame_have_no_image() {
     let Some((_turn, _, mut session)) = connect() else {
         eprintln!("no OpenXR runtime on this machine; nothing to connect to");
