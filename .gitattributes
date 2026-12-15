@@ -1,0 +1,4 @@
+# `patch` compares these diffs against crates.io releases that Cargo unpacked with LF. A checkout that
+# converts them to CRLF - which a Windows runner's git does unless told otherwise - makes every hunk miss,
+# and the failure reads as "this patch is wrong" rather than "this patch has different line endings".
+patches/*.patch -text

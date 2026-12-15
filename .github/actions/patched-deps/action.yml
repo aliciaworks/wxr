@@ -1,0 +1,15 @@
+# The forks `[patch.crates-io]` points at, materialised where the manifest expects them.
+#
+# `target/` is not checked in and the forks' remotes are gone, so a fresh checkout cannot resolve
+# `raw-window-metal` until `Tools/patch-deps.sh` has run. Cargo reads the patch section before it reads a
+# source file, which is why every job needs this and not only the ones that link wgpu. It is a local script
+# rather than an action from the marketplace because it is already the one the README and `gates.sh` name.
+name: The patched dependencies
+description: Unpack the releases under patches/ and apply their diffs into target/forks.
+runs:
+  using: composite
+  steps:
+    # `bash` rather than the default shell: the jobs include Windows, where this is Git Bash and `patch`
+    # comes with it, and the script is POSIX shell either way.
+    - shell: bash
+      run: bash Tools/patch-deps.sh

@@ -8,6 +8,10 @@
 # one because it does not have to be: arm64 Linux and arm64 Windows have runners of their own and a public
 # repository gets them free, so those jobs run the tests rather than type-checking them.
 
+# Every job materialises the forks under `target/forks` before its first Cargo command: `[patch.crates-io]`
+# points at paths that are not checked in, and Cargo reads the patch section before it reads a source file,
+# so even a job that never links wgpu cannot resolve a dependency without them.
+
 name: ci
 
 on:
@@ -27,8 +31,9 @@ jobs:
         with:
           components: clippy, rustfmt
       # The registry and the git checkouts, not `target/` - the same choice revp-rust's CI makes, and it
-      # matters more here: this workspace's wgpu comes from a git fork, so without this every run clones and
-      # rebuilds wgpu. The key is the lock, which is the resolved graph the cache actually holds.
+      # matters more here: objc2 comes from a git fork and the wgpu patches start from releases, so without
+      # this every run clones objc2 and downloads those five crates. The key is the lock, which is the resolved
+      # graph the cache actually holds.
       - name: Cache cargo
         uses: actions/cache@v6
         with:
@@ -43,6 +48,8 @@ jobs:
       # Servo's font stack: `freetype-sys` is the one dev-dependency in this workspace that is not pure Rust,
       # and a runner with no headers for it stops the clippy step rather than failing a test. The three here
       # are what that stack asks for by name; `pkg-config` is how it asks.
+      - uses: ./.github/actions/patched-deps
+
       - name: The system libraries the vocabulary suite's dependency reads
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libfreetype-dev libfontconfig-dev libharfbuzz-dev pkg-config
 
@@ -84,8 +91,9 @@ jobs:
           targets: wasm32-unknown-unknown
           components: clippy
       # The registry and the git checkouts, not `target/` - the same choice revp-rust's CI makes, and it
-      # matters more here: this workspace's wgpu comes from a git fork, so without this every run clones and
-      # rebuilds wgpu. The key is the lock, which is the resolved graph the cache actually holds.
+      # matters more here: objc2 comes from a git fork and the wgpu patches start from releases, so without
+      # this every run clones objc2 and downloads those five crates. The key is the lock, which is the resolved
+      # graph the cache actually holds.
       - name: Cache cargo
         uses: actions/cache@v6
         with:
@@ -95,6 +103,8 @@ jobs:
           key: ${{ runner.os }}-wasm-cargo-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-wasm-cargo-
+
+      - uses: ./.github/actions/patched-deps
 
       # The whole workspace, because a host-only crate is empty here and a wasm-only one is not.
       - run: cargo clippy --workspace --all-targets --target wasm32-unknown-unknown -- -D warnings
@@ -139,7 +149,7 @@ jobs:
           components: clippy
       # The key names the architecture as well as the OS, because this matrix has two Windows in it and the
       # two do not share a build output - but they do share the registry and the git checkouts, which is all
-      # this caches, so the two restore the same archive and clone wgpu once between them.
+      # this caches, so the two restore the same archive and clone objc2 once between them.
       - name: Cache cargo
         uses: actions/cache@v6
         with:
@@ -149,6 +159,8 @@ jobs:
           key: ${{ runner.os }}-${{ runner.arch }}-native-cargo-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-native-cargo-
+      - uses: ./.github/actions/patched-deps
+
       - run: cargo clippy -p wxr -p wxr-render -p wxr-openxr --all-targets -- -D warnings
       # `--nocapture`, which is not the default anywhere else in this file, because a test that skips itself
       # is a test that passed and the two are indistinguishable in a summary line. Both suites that can skip
@@ -180,6 +192,8 @@ jobs:
           key: ${{ runner.os }}-cross-cargo-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-cross-cargo-
+      - uses: ./.github/actions/patched-deps
+
       - run: cargo clippy -p wxr -p wxr-render -p wxr-openxr --all-targets --target aarch64-linux-android -- -D warnings
 
   apple:
@@ -192,8 +206,9 @@ jobs:
           targets: aarch64-apple-visionos
           components: clippy
       # The registry and the git checkouts, not `target/` - the same choice revp-rust's CI makes, and it
-      # matters more here: this workspace's wgpu comes from a git fork, so without this every run clones and
-      # rebuilds wgpu. The key is the lock, which is the resolved graph the cache actually holds.
+      # matters more here: objc2 comes from a git fork and the wgpu patches start from releases, so without
+      # this every run clones objc2 and downloads those five crates. The key is the lock, which is the resolved
+      # graph the cache actually holds.
       - name: Cache cargo
         uses: actions/cache@v6
         with:
@@ -203,6 +218,8 @@ jobs:
           key: ${{ runner.os }}-visionos-cargo-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-visionos-cargo-
+
+      - uses: ./.github/actions/patched-deps
 
       # `wxr-apple` alone: it is empty off Apple, and the OpenXR backend is not - it would be built for a
       # platform it has no reason to be on.
@@ -236,6 +253,8 @@ jobs:
           key: ${{ runner.os }}-linked-cargo-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-linked-cargo-
+
+      - uses: ./.github/actions/patched-deps
 
       # `xcrun` is the whole of it on a machine that has Xcode: which visionOS SDK is there is Xcode's
       # answer, and `SDKROOT` is how a build for that platform is told to use it. Nothing here needs to
@@ -287,5 +306,7 @@ jobs:
           key: ${{ runner.os }}-msrv-cargo-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-msrv-cargo-
+      - uses: ./.github/actions/patched-deps
+
       - name: Build wxr with the version it claims
         run: cargo check -p wxr --locked

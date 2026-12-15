@@ -33,6 +33,13 @@ python3 Tools/check_readme_paths.py
 step "bindings (wxr-webxr), against the IDL they came from"
 python3 Tools/check_webxr_sys.py
 
+# `target/` is not checked in, and the forks `[patch.crates-io]` points at are materialised there: Cargo
+# reads the patch section before it builds anything, so a fresh clone fails at the first `cargo` command
+# without this. It is idempotent - a fork that already has its patch is left alone - which is what makes it
+# safe to run every time rather than a setup step somebody has to remember.
+step "the patched dependencies"
+sh Tools/patch-deps.sh
+
 step "fmt"
 cargo fmt --all --check
 

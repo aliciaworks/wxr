@@ -160,6 +160,10 @@ in the workspace `Cargo.toml` with its history: a library that depended on a git
 other wgpu renderer could be handed a device by, because two sources are two packages. An app that wants a
 WebXR session patches the fork in the same way; one that only wants OpenXR or Apple needs nothing.
 
+What is checked in is the diff, in `patches/`: `Tools/patch-deps.sh` unpacks the release each one was written
+against and applies it under `target/forks`, which is where `[patch.crates-io]` points. Run it once in a fresh
+clone, before the first `cargo` command; it leaves a fork that already has its patch alone.
+
 **`wxr-webxr`** is the one that did not fit: WebXR's session, its reference spaces and its frames all arrive
 asynchronously, which is why the core has `State::Connecting` and why a space is asked for before it exists.
 Its frame loop belongs inside the browser's animation callback - `XRFrame` methods throw `InvalidStateError`

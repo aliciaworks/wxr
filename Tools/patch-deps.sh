@@ -12,6 +12,9 @@ set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 dest="$here/target/forks"
 home=${CARGO_HOME:-$HOME/.cargo}
+# A Git Bash step inherits `CARGO_HOME` the way Windows spells it (`C:\Users\...`), which `cp` cannot
+# open; the shell's `HOME` is the same directory in the spelling it can, and Cargo treats the two as one.
+[ -d "$home/registry/src" ] || home=$HOME/.cargo
 
 mkdir -p "$dest"
 
@@ -19,6 +22,13 @@ mkdir -p "$dest"
 fetch() {
 	name=$1
 	version=$2
+	# A fork that is already the patched release is left alone: the diff is the same one, and rewriting the
+	# files would make Cargo rebuild wgpu for having a newer mtime than the build that used it.
+	if [ -f "$dest/$name/Cargo.toml" ] &&
+		patch -p2 -s -R --dry-run -d "$dest/$name" <"$here/patches/$name.patch" >/dev/null 2>&1; then
+		echo "patch-deps: $name $version (already applied)"
+		return 0
+	fi
 	rm -rf "$dest/$name"
 	cp -R "$home/registry/src"/*/"$name-$version" "$dest/$name" 2>/dev/null ||
 		{
