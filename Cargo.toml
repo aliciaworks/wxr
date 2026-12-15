@@ -21,6 +21,8 @@ exclude = ["vendor/objc2"]
 [workspace.package]
 edition = "2024"
 version = "0.1.0"
+license = "MIT"
+repository = "https://github.com/aliciaworks/wxr"
 # The oldest rustc this is claimed to build with, and the floor edition 2024 itself sets: `cargo msrv` puts
 # `wxr` at 1.85.1, which is that edition's first release. It is a *claim*, and a claim nobody builds against
 # is the kind this repository has been removing rather than adding, so CI holds a job on exactly this

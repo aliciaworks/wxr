@@ -3,6 +3,8 @@ name = "wxr-apple"
 description = "The Apple backend for wxr: CompositorServices to present, Metal to draw, ARKit for tracking."
 version.workspace = true
 edition.workspace = true
+# Published deliberately, crate by crate. This one still has workspace-local release questions.
+publish = false
 
 # The app calls in through a C ABI (`ffi`), so this crate is a static library for it to link as well as the
 # rlib the workspace's own builds want. Not `cdylib`: what an app links is a static lib and a set of

@@ -3,14 +3,19 @@ name = "wxr-webxr"
 description = "A WebXR backend for wxr, for the browser."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["xr", "webxr", "wasm", "webgpu"]
+categories = ["api-bindings", "graphics"]
 
 # Everything is under the target, because on anything but wasm this crate is empty: there is no WebXR
 # outside a browser, and a desktop build should not have to build a browser to know that.
 [target.'cfg(target_family = "wasm")'.dependencies]
-wxr = { path = "../wxr" }
+wxr = { path = "../wxr", version = "0.1.0" }
 # The importer's trait and the one colour-format mapping, so that this backend cannot disagree with the
 # other two about what a texture is.
-wxr-render = { path = "../wxr-render" }
+wxr-render = { path = "../wxr-render", version = "0.1.0" }
 thiserror = { workspace = true }
 log = { workspace = true }
 wgpu = { workspace = true }

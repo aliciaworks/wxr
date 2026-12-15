@@ -3,6 +3,8 @@ name = "wxr-conformance"
 description = "What wxr's WebXR vocabulary means, checked against another implementation of the same API."
 version.workspace = true
 edition.workspace = true
+# Published deliberately, crate by crate. This one still has workspace-local release questions.
+publish = false
 
 # This crate has no library to speak of; it exists so that the tests have somewhere to live that can name
 # both implementations. `wxr` is the one under test and `servo-webxr` is the reference: a second, independent

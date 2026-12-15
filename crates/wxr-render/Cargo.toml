@@ -3,9 +3,14 @@ name = "wxr-render"
 description = "The renderer: what happens between a session's frame and a picture."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["xr", "webxr", "openxr", "wgpu"]
+categories = ["api-bindings", "graphics"]
 
 [dependencies]
-wxr = { path = "../wxr" }
+wxr = { path = "../wxr", version = "0.1.0" }
 # On both families: the arithmetic is the same everywhere, and a browser draws with the same wgpu.
 wgpu = { workspace = true }
 log = { workspace = true }

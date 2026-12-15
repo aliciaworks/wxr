@@ -3,6 +3,8 @@ name = "wxr-webxr-smoke"
 description = "The page that runs the WebXR backend, so that it has been run at all."
 version.workspace = true
 edition.workspace = true
+# Published deliberately, crate by crate. This one still has workspace-local release questions.
+publish = false
 
 # A `cdylib` rather than an example, because that is what `wasm-bindgen` takes and an example cannot be one.
 # Empty off wasm, like the backend it exercises.
