@@ -10,6 +10,39 @@
 //! place in the workspace that names a Vulkan type. Nothing here creates a device, and nothing here
 //! outlives one.
 //!
+//! ## Quick start
+//!
+//! Discover the runtime with [`OpenXr::load`], then adopt the wgpu device the application made. The frame
+//! loop is the core's `begin` / `views` / `end`, with `Wait` frames left to the backend to finish:
+//!
+//! ```no_run
+//! use wxr::{Backend as _, Session as _};
+//!
+//! fn connect(
+//!     instance: wgpu::Instance,
+//!     device: wgpu::Device,
+//! ) -> Result<(), Box<dyn std::error::Error>> {
+//!     let backend = wxr_openxr::OpenXr::load()?;
+//!     let mut session = backend.connect(
+//!         wxr_openxr::Device { instance, device },
+//!         wxr::SessionMode::ImmersiveVr,
+//!     )?;
+//!     let space = session.space(wxr::SpaceKind::LocalFloor)?;
+//!     let mut frame = wxr::Frame::default();
+//!     session.begin(std::time::Duration::ZERO, &mut frame)?;
+//!     if frame.is_render() {
+//!         session.views(space, &mut frame)?;
+//!         session.end(&mut frame)?;
+//!     }
+//!     Ok(())
+//! }
+//! ```
+//!
+//! Device creation and a complete frame loop are in
+//! [`examples/headless.rs`](https://github.com/aliciaworks/wxr/blob/main/crates/wxr-openxr/examples/headless.rs);
+//! drawing, layers and room data have examples beside it. A machine without an OpenXR runtime can build all
+//! of them, but `load` will report that there is no runtime to connect to.
+//!
 //! The frames are the other half, and they are where the core's [`wxr::Session::Image`] pulls its weight: a
 //! session hands out images the compositor will present and nothing else. The renderer wraps them as `wgpu`
 //! textures; the core carries them and never looks inside.
