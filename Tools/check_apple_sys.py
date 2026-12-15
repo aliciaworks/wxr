@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Check the hand-written Apple declarations in `wxr-apple`'s `sys.rs` against Apple's own headers.
+"""Check the hand-written Apple declarations in `wxr-apple`'s `sys/mod.rs` against Apple's own headers.
 
-`crates/wxr-apple/src/sys.rs` declares the C that the `objc2` crates do not: ARKit's C API, and the few
+`crates/wxr-apple/src/sys/mod.rs` declares the C that the `objc2` crates do not: ARKit's C API, and the few
 CompositorServices calls that generation skips. An `extern "C"` mistake compiles here and fails on a
 device, and there is no device - so what this checks is the *name*, how many arguments it takes, and what
 kind of thing it returns.
@@ -24,7 +24,7 @@ does not exist and is really a real function (`AR_EXTERN void ar_release(void *)
 `#define` is therefore reported as a note and never as a failure: the header is what decides, and it says
 there is a symbol.
 
-    python3 Tools/check_apple_sys.py [crates/wxr-apple/src/sys.rs]
+    python3 Tools/check_apple_sys.py [crates/wxr-apple/src/sys/mod.rs]
 
 Network is required. If no source can be reached the check does not fail - it says so and exits 0, the way
 the gates skip a toolchain this machine does not have.
@@ -69,7 +69,9 @@ SOFT_LINK = re.compile(
     r"SOFT_LINK_FUNCTION_FOR_HEADER\(\s*PAL,\s*(\w+),\s*(\w+),\s*([^,]+?),\s*\((.*?)\)\s*,\s*\(",
     re.S,
 )
-RUST_FN = re.compile(r"pub fn\s+(\w+)\s*\(([^;]*?)\)\s*(?:->\s*([^;]+?))?\s*;", re.S)
+# An extern declaration ends at `;` without a body. Braces are excluded as well as semicolons so an inherent
+# method such as `Float3x3::columns` cannot be matched through the first semicolon in its body.
+RUST_FN = re.compile(r"pub fn\s+(\w+)\s*\(([^;{}]*?)\)\s*(?:->\s*([^;{}]+?))?\s*;", re.S)
 
 # Apple's C enums are spelled `*_t` exactly like its object handles are, so the name is what is left to
 # tell them apart: a status or a correction is a small number, an anchor is a pointer.
@@ -230,15 +232,25 @@ def from_documentation(name: str) -> tuple[list[str], str] | str | None:
     return None
 
 
+EXTERN_BLOCK = re.compile(r'unsafe extern(?:\s+"[^"]+")?\s*\{(.*?)^\}', re.S | re.M)
+
+
 def declared(path: Path) -> dict[str, tuple[list[str], str]]:
-    """Each `pub fn` in `sys.rs`, as name -> (its arguments, the kind of thing it returns)."""
+    """Each `pub fn` in an extern block, as name -> (arguments, return kind).
+
+    Reading the whole module also matches inherent methods: `Float3x3::columns` is not an Apple symbol, and
+    its `[f32; 9]` return type contains the semicolon a naive declaration regex stops at. Only an extern
+    block is a declaration to compare, so the search is scoped to one.
+    """
     found: dict[str, tuple[list[str], str]] = {}
-    for match in RUST_FN.finditer(path.read_text()):
-        name, arguments_text, returns = match.group(1), match.group(2), match.group(3)
-        found[name] = (
-            [part.strip() for part in arguments_text.split(",") if part.strip()],
-            kind(returns or "void"),
-        )
+    text = path.read_text()
+    for block in EXTERN_BLOCK.finditer(text):
+        for match in RUST_FN.finditer(block.group(1)):
+            name, arguments_text, returns = match.group(1), match.group(2), match.group(3)
+            found[name] = (
+                [part.strip() for part in arguments_text.split(",") if part.strip()],
+                kind(returns or "void"),
+            )
     return found
 
 
@@ -252,7 +264,7 @@ def main() -> int:
         sdk = Path(arguments[index + 1])
         del arguments[index : index + 2]
 
-    source = Path(arguments[0]) if arguments else Path("crates/wxr-apple/src/sys.rs")
+    source = Path(arguments[0]) if arguments else Path("crates/wxr-apple/src/sys/mod.rs")
     if not source.exists():
         print(f"check-apple-sys: no {source}", file=sys.stderr)
         return 1
