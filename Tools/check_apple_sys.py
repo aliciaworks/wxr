@@ -58,6 +58,7 @@ DOCS = [
     "https://raw.githubusercontent.com/mlshdev/llm-docs/main/apple-frameworks/pages/arkit/{}.md",
 ]
 UA = "wxr-check-apple-sys (+https://github.com/aliciaworks/wxr)"
+DEFAULT_SOURCE = Path("crates/wxr-apple/src/sys/mod.rs")
 
 # The attributes and availability macros that sit between `AR_EXTERN` and the return type, and around it.
 NOISE = re.compile(
@@ -264,7 +265,7 @@ def main() -> int:
         sdk = Path(arguments[index + 1])
         del arguments[index : index + 2]
 
-    source = Path(arguments[0]) if arguments else Path("crates/wxr-apple/src/sys/mod.rs")
+    source = Path(arguments[0]) if arguments else DEFAULT_SOURCE
     if not source.exists():
         print(f"check-apple-sys: no {source}", file=sys.stderr)
         return 1

@@ -37,6 +37,11 @@ python3 Tools/check_webxr_sys.py
 # reads the patch section before it builds anything, so a fresh clone fails at the first `cargo` command
 # without this. It is idempotent - a fork that already has its patch is left alone - which is what makes it
 # safe to run every time rather than a setup step somebody has to remember.
+# The Apple check's network half asks whether a declaration matches Apple; its parser has to read the right
+# declarations first, and that half is offline and belongs beside the other generated-source checks.
+step "Apple declaration parser"
+python3 Tools/test_check_apple_sys.py
+
 step "the patched dependencies"
 sh Tools/patch-deps.sh
 
