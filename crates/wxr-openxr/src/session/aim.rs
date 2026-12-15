@@ -52,8 +52,11 @@ pub struct HandAim {
 pub struct Pinching {
     /// The index finger, which is the pinch a hand-interaction profile turns into a select.
     pub index: bool,
+    /// The middle finger.
     pub middle: bool,
+    /// The ring finger.
     pub ring: bool,
+    /// The little finger.
     pub little: bool,
 }
 

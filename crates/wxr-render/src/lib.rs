@@ -9,6 +9,8 @@
 //! core never looks inside it, and the two meet in an `impl` that lives in the backend - which is the only
 //! place that can name both a `VkImage` and a `wgpu::Texture` without either crate depending on the other.
 
+#![warn(missing_docs)]
+
 mod import;
 mod layer;
 pub use import::{Import, RateMap};
@@ -53,7 +55,9 @@ pub const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 /// picture where everything hides behind everything, or nothing does.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct DepthState {
+    /// The comparison a fragment's depth must pass to replace what is already in the buffer.
     pub compare: wgpu::CompareFunction,
+    /// The value every depth texel starts with before the scene draws, matching the projection convention.
     pub clear: f32,
 }
 
@@ -157,6 +161,10 @@ pub struct Renderer {
 }
 
 impl Renderer {
+    /// Make a renderer that clears every eye to `clear` and has no scene yet.
+    ///
+    /// The projection uses [`Depth::default`]. Use [`Renderer::with`] or [`Renderer::with_scene`] when the
+    /// target needs a different convention, or when there is already something to draw.
     pub fn new(clear: [f64; 4]) -> Self {
         Self {
             clear: wgpu::Color {

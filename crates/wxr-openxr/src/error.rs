@@ -7,8 +7,15 @@
 /// What went wrong before a session existed.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    /// The loader or runtime refused an operation it was asked to perform.
     #[error("the OpenXR runtime could not {action}: {message}")]
-    Runtime { action: String, message: String },
+    Runtime {
+        /// The operation that failed, in terms the caller can act on.
+        action: String,
+        /// The runtime's own error text.
+        message: String,
+    },
+    /// The runtime or system does not offer the requested capability.
     #[error("{0}")]
     Unsupported(String),
 }

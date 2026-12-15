@@ -121,6 +121,7 @@
 // not exist where wgpu has no Vulkan - so a macOS or visionOS build is a build where this crate is
 // empty rather than one that fails on a type it cannot name.
 #![cfg(all(not(target_family = "wasm"), not(target_vendor = "apple")))]
+#![warn(missing_docs)]
 
 mod blend;
 mod convert;
@@ -151,7 +152,9 @@ use openxr as xr;
 /// What the renderer hands over: the wgpu objects it made, and owns.
 #[derive(Clone, Debug)]
 pub struct Device {
+    /// The wgpu instance `device` belongs to, kept because OpenXR needs both Vulkan handles.
     pub instance: wgpu::Instance,
+    /// The logical device the session must use for every image it creates or imports.
     pub device: wgpu::Device,
 }
 

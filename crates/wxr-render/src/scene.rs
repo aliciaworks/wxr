@@ -82,6 +82,10 @@ pub struct Scene {
 }
 
 impl Scene {
+    /// Build the two-triangle fixture for `format` and the target's depth convention.
+    ///
+    /// The pipeline and buffers belong to `device`; `format` is the colour attachment's format, and `depth`
+    /// decides both the projection and how the depth buffer is compared and cleared.
     pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat, depth: Depth) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("wxr scene"),

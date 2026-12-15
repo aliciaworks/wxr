@@ -2,6 +2,10 @@ use super::*;
 
 use crate::import::SwapchainImage;
 
+/// A live OpenXR session, including its frame stream and the native capabilities the core does not name.
+///
+/// Use it through [`wxr::Session`] for the shared vocabulary, or its inherent methods for OpenXR-specific
+/// tracking, metrics and presentation state.
 pub struct OpenXrSession {
     /// Which composition-layer extensions this instance was made with, and so which shapes it will take.
     pub(super) layers_enabled: LayerExtensions,
