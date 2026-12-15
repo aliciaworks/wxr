@@ -38,11 +38,19 @@ use crate::target::ImageMeta;
 pub enum LayerShape {
     /// A flat rectangle, facing the space it was made in: a menu, a monitor, a video - anything that is a
     /// screen.
-    Quad { width: f32, height: f32 },
+    Quad {
+        /// The rectangle's horizontal size in metres.
+        width: f32,
+        /// The rectangle's vertical size in metres.
+        height: f32,
+    },
     /// A rectangle bent around a vertical cylinder, which is the same content at the distance an arm likes.
     Cylinder {
+        /// The cylinder's radius in metres.
         radius: f32,
+        /// How far the picture wraps around the cylinder, in radians.
         central_angle: f32,
+        /// The picture's width divided by its height before it is wrapped.
         aspect: f32,
     },
     /// A sphere's worth of picture, which is what 360° content and a skybox are.
@@ -51,9 +59,13 @@ pub enum LayerShape {
     /// and below the horizon, because a skybox that stops at the horizon and one that covers the zenith are
     /// different pictures that can have the same total height.
     Equirect {
+        /// The sphere's radius in metres.
         radius: f32,
+        /// The horizontal opening around the viewer in radians.
         central_horizontal: f32,
+        /// The opening above the horizon in radians.
         upper_vertical: f32,
+        /// The opening below the horizon in radians.
         lower_vertical: f32,
     },
     /// Six faces of a cube, in one image - a skybox the compositor can turn without resampling it.
@@ -164,11 +176,16 @@ impl LayerImage {
 /// has, and neither means anything to a call that takes one picture.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum LayerLayout {
+    /// Let the runtime choose how the eye images are arranged.
     #[default]
     Default,
+    /// One picture shared by both eyes.
     Mono,
+    /// Separate pictures for the two eyes, in the runtime's preferred arrangement.
     Stereo,
+    /// The left and right eye images packed side by side.
     StereoLeftRight,
+    /// The left and right eye images packed one above the other.
     StereoTopBottom,
 }
 

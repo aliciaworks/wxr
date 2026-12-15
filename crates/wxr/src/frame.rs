@@ -11,8 +11,11 @@ use crate::space::{Motion, Pose};
 /// invent a second pose for it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub enum Eye {
+    /// The only view in a monocular session, such as a phone's AR display.
     Mono,
+    /// The wearer's left eye in a stereo session.
     Left,
+    /// The wearer's right eye in a stereo session.
     Right,
 }
 
@@ -66,14 +69,17 @@ impl FieldOfView {
         }
     }
 
+    /// The total horizontal opening in radians, including both sides of an asymmetric field.
     pub fn width(self) -> f32 {
         self.left + self.right
     }
 
+    /// The total vertical opening in radians, including both sides of an asymmetric field.
     pub fn height(self) -> f32 {
         self.up + self.down
     }
 
+    /// Width divided by height, for the projection's horizontal-to-vertical scale.
     pub fn aspect(self) -> f32 {
         self.width() / self.height()
     }
@@ -87,18 +93,24 @@ impl FieldOfView {
 /// Where a view is drawn in the compositor's image.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Viewport {
+    /// The left edge of the view's rectangle in pixels, from the image's left.
     pub x: u32,
+    /// The top edge of the view's rectangle in pixels, from the image's top.
     pub y: u32,
+    /// The rectangle's width in pixels.
     pub width: u32,
+    /// The rectangle's height in pixels.
     pub height: u32,
 }
 
 /// One eye's worth of a frame.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct View {
+    /// Which eye or observer camera this view represents.
     pub eye: Eye,
     /// In whichever [`crate::space::ReferenceSpace`] the views were asked for.
     pub pose: Pose,
+    /// The optics' four opening angles for this view.
     pub fov: FieldOfView,
     /// Where in the image this eye is drawn - a sub-rectangle, not necessarily a whole layer.
     pub viewport: Viewport,
@@ -194,6 +206,7 @@ pub struct Frame {
     /// `None` for a runtime with no such notion, and for a frame the compositor did not serve: WebXR and OpenXR
     /// name no protection, so a caller with content to protect can only draw it where this says `Some(true)`.
     pub content_capture_protected: Option<bool>,
+    /// What the caller should do with this frame: draw it, wait for the next one, or exit.
     pub state: FrameState,
     /// Where the head is, in whichever reference space the views were asked for - WebXR's
     /// `XRViewerPose.transform`.
@@ -218,6 +231,7 @@ pub struct Frame {
 }
 
 impl Frame {
+    /// The eyes located for this frame, empty until the session has supplied them.
     pub fn views(&self) -> &[View] {
         &self.views
     }

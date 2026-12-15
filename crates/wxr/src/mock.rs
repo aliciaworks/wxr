@@ -35,7 +35,9 @@ pub const PREDICTION: Duration = Duration::from_micros(11_000);
 /// A backend that invents a session.
 #[derive(Clone, Debug)]
 pub struct MockBackend {
+    /// The pixel size of the mock session's image.
     pub extent: Extent2d,
+    /// Whether to put the two eyes in two array layers rather than pretending there is one.
     pub stereo: bool,
     /// The lifecycle rungs to hand out, in order. `Ready` by default, and on its own, because that is what
     /// WebXR's promise does: the session arrives and that is the whole of it.

@@ -18,10 +18,13 @@ use crate::space::Pose;
 /// failure: a plane to avoid walking through is worth having before it is worth drawing on.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum PlaneOrientation {
+    /// A floor, table or ceiling: the surface's normal points mostly up or down.
     Horizontal,
+    /// A wall, door or similarly upright surface.
     Vertical,
     /// Neither horizontal nor vertical - ARKit's `ar_plane_alignment_slanted`.
     Slanted,
+    /// The runtime found a surface but did not classify its orientation.
     #[default]
     Unknown,
 }
@@ -53,6 +56,7 @@ pub struct Plane {
     /// surface with no outline draws [`Plane::extent`] instead. The two never disagree: an outline that is
     /// present is the shape the extent bounds.
     pub outline: Option<Vec<Vec2>>,
+    /// Which way the surface lies, when the runtime classifies it.
     pub orientation: PlaneOrientation,
     /// What the runtime says it is, when it says - WebXR's `semanticLabel`, OpenXR's `semantic_type`,
     /// ARKit's plane classification.

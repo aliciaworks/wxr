@@ -50,7 +50,10 @@ pub enum DepthEncoding {
     ///
     /// The scalar can be anything, including less than one: the specification does not constrain it, and a
     /// buffer scaled down to a fixed point is the whole reason it exists rather than the values being metres.
-    Linear { to_meters: f32 },
+    Linear {
+        /// The multiplier that turns a raw buffer value into metres, as `rawValueToMeters` reports it.
+        to_meters: f32,
+    },
 
     /// A window-space depth over the frustum's two planes, which is what OpenXR's environment depth is.
     ///
@@ -71,7 +74,12 @@ pub enum DepthEncoding {
     /// the finite formula above has no opinion about which end of the range is nearer, so a caller has to
     /// check for it rather than trust it. What it becomes is `near_z / (1 - value)`, the same formula with
     /// `far_z` at infinity.
-    Window { near_z: f32, far_z: f32 },
+    Window {
+        /// The distance of the near plane in metres, which a zero depth value maps to.
+        near_z: f32,
+        /// The distance of the far plane in metres; less than `near_z` means an infinite projection.
+        far_z: f32,
+    },
 
     /// Nothing said what the values are, so nothing may be assumed about them.
     ///
@@ -88,7 +96,9 @@ pub enum DepthEncoding {
 /// runtime reports it because it is the one that knows which of the two it can hand over.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum DepthUsage {
+    /// Depth delivered in a form the CPU can read back and inspect.
     CpuOptimized,
+    /// Depth kept on the GPU and sampled there, without a CPU readback.
     GpuOptimized,
 }
 
@@ -98,7 +108,9 @@ pub enum DepthUsage {
 /// second is what a picture that does not want to fight noise draws with.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum DepthType {
+    /// The sensor's unsmoothed measurement, including its noise.
     Raw,
+    /// A surface fitted to the measurement to reduce noise.
     Smooth,
 }
 
@@ -108,8 +120,11 @@ pub enum DepthType {
 /// `Float32` is the value, and `UnsignedShort` is it scaled into a fixed point.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum DepthFormat {
+    /// One depth value packed into a luminance and an alpha channel.
     LuminanceAlpha,
+    /// One 32-bit floating-point depth value per texel.
     Float32,
+    /// One 16-bit unsigned fixed-point depth value per texel.
     UnsignedShort,
 }
 
@@ -120,7 +135,9 @@ pub enum DepthFormat {
 /// which kind of depth it is, and may not say whether it is being delivered yet.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct DepthSensing {
+    /// Where the depth values are optimized to be consumed - WebXR's `depthUsage`.
     pub usage: DepthUsage,
+    /// The texel layout of those values - WebXR's `depthDataFormat`.
     pub format: DepthFormat,
     /// Which kind it is, where the runtime says - WebXR's `depthType`.
     pub ty: Option<DepthType>,

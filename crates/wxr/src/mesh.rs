@@ -28,19 +28,33 @@ use crate::space::Pose;
 /// core is the vocabulary all three share.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum SurfaceKind {
+    /// A wall or other large vertical room partition.
     Wall,
+    /// The floor or another walkable horizontal surface.
     Floor,
+    /// The ceiling above the tracked space.
     Ceiling,
+    /// A table, desk or similar work surface.
     Table,
+    /// A chair, sofa or other surface intended for sitting.
     Seat,
+    /// A door or door-sized opening.
     Door,
+    /// A window or similar transparent opening.
     Window,
+    /// A cabinet, cupboard or similar storage furniture.
     Cabinet,
+    /// A bed or other surface intended for lying down.
     Bed,
+    /// A plant or planter.
     Plant,
+    /// A staircase or individual stair surface.
     Stairs,
+    /// A television or similar display.
     Tv,
+    /// Another household appliance not covered by a more specific label.
     HomeAppliance,
+    /// The runtime found geometry but supplied no semantic label.
     #[default]
     None,
 }

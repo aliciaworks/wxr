@@ -22,6 +22,8 @@
 //!
 //! What is left is small enough to test without a headset, which is what [`mock`] is for.
 
+#![warn(missing_docs)]
+
 // The math the core speaks, so a backend does not have to guess which `glam` it means.
 pub use glam;
 

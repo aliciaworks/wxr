@@ -19,7 +19,9 @@ use crate::space::{Motion, Pose};
 /// Which hand a source is, if the runtime knows.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Handedness {
+    /// The source is, or is held in, the left hand.
     Left,
+    /// The source is, or is held in, the right hand.
     Right,
     /// A runtime that does not say, or a source that is not a hand - a gaze cursor, a tracker.
     #[default]
@@ -75,30 +77,55 @@ impl InputId {
 /// rather than the core carrying a name only one platform says.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub enum HandJoint {
+    /// The joint at the base of the hand, where it meets the forearm.
     Wrist,
+    /// The thumb's metacarpal bone, the segment nearest the wrist.
     ThumbMetacarpal,
+    /// The thumb's proximal phalanx, between metacarpal and distal phalanx.
     ThumbPhalanxProximal,
+    /// The thumb's distal phalanx, the segment before the tip.
     ThumbPhalanxDistal,
+    /// The end of the thumb.
     ThumbTip,
+    /// The index finger's metacarpal, in the palm.
     IndexFingerMetacarpal,
+    /// The index finger's proximal phalanx, nearest the palm.
     IndexFingerPhalanxProximal,
+    /// The index finger's intermediate phalanx.
     IndexFingerPhalanxIntermediate,
+    /// The index finger's distal phalanx, before the fingertip.
     IndexFingerPhalanxDistal,
+    /// The end of the index finger.
     IndexFingerTip,
+    /// The middle finger's metacarpal, in the palm.
     MiddleFingerMetacarpal,
+    /// The middle finger's proximal phalanx, nearest the palm.
     MiddleFingerPhalanxProximal,
+    /// The middle finger's intermediate phalanx.
     MiddleFingerPhalanxIntermediate,
+    /// The middle finger's distal phalanx, before the fingertip.
     MiddleFingerPhalanxDistal,
+    /// The end of the middle finger.
     MiddleFingerTip,
+    /// The ring finger's metacarpal, in the palm.
     RingFingerMetacarpal,
+    /// The ring finger's proximal phalanx, nearest the palm.
     RingFingerPhalanxProximal,
+    /// The ring finger's intermediate phalanx.
     RingFingerPhalanxIntermediate,
+    /// The ring finger's distal phalanx, before the fingertip.
     RingFingerPhalanxDistal,
+    /// The end of the ring finger.
     RingFingerTip,
+    /// The little finger's metacarpal, in the palm.
     PinkyFingerMetacarpal,
+    /// The little finger's proximal phalanx, nearest the palm.
     PinkyFingerPhalanxProximal,
+    /// The little finger's intermediate phalanx.
     PinkyFingerPhalanxIntermediate,
+    /// The little finger's distal phalanx, before the fingertip.
     PinkyFingerPhalanxDistal,
+    /// The end of the little finger.
     PinkyFingerTip,
 }
 
@@ -225,6 +252,7 @@ pub struct Axes {
 pub struct InputSource {
     /// The backend's own identity for this source, so an event can say which one it is about.
     pub id: InputId,
+    /// Which hand this source belongs to, or `Unknown` when that does not apply.
     pub handedness: Handedness,
     /// How the source is aimed, which is not what it is: a controller and a hand are both tracked pointers.
     pub target_ray_mode: TargetRayMode,
@@ -267,6 +295,7 @@ pub struct InputSource {
     /// same grip and different aims. WebXR models it the same way, with a grip space and a target ray space,
     /// which is where this shape comes from.
     pub grip: Pose,
+    /// Where the target ray starts and points, in the same reference space as [`InputSource::grip`].
     pub aim: Pose,
     /// How fast the source is moving, when the runtime tracks that - WebXR's `XRPose.linearVelocity` and
     /// `angularVelocity` on the source's grip.
@@ -285,6 +314,8 @@ pub struct InputSource {
     /// runtime answers it; `None` is a runtime that does not say, and a hand - which is not held, it is
     /// attached - is the same answer.
     pub held: Option<bool>,
+    /// The digital controls' current pressed state.
     pub buttons: Buttons,
+    /// The trigger and thumbstick's current analogue values.
     pub axes: Axes,
 }

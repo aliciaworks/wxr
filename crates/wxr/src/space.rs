@@ -18,7 +18,7 @@ pub enum SpaceKind {
     LocalFloor,
     /// The floor plane and the boundary the user walked in to define it.
     BoundedFloor,
-    /// An origin that moves as the runtime learns where the user is. For a walk of no fixed room.
+    /// An origin that drifts as the runtime improves its map, for content that does not need a fixed room.
     Unbounded,
 }
 
@@ -36,7 +36,9 @@ impl SpaceKind {
 /// out is a rig that took a day to find.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Pose {
+    /// Where the origin is, in metres along the parent space's axes.
     pub position: Vec3,
+    /// Which way the local axes point, as a unit quaternion in the parent space.
     pub orientation: Quat,
 }
 
@@ -47,6 +49,7 @@ impl Default for Pose {
 }
 
 impl Pose {
+    /// No translation and no rotation: the pose of a space in itself.
     pub const IDENTITY: Self = Self {
         position: Vec3::ZERO,
         orientation: Quat::IDENTITY,
@@ -183,6 +186,7 @@ pub struct TrackedPose {
 /// underneath - an unbounded one does - and a caller that cached a transform would be holding a stale one.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub struct ReferenceSpace {
+    /// Which reference-space semantics the backend gave this handle.
     pub kind: SpaceKind,
     id: u32,
 }

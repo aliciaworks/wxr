@@ -61,8 +61,10 @@ impl State {
 /// on the answer.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum InteractionMode {
+    /// Input has a pose in the XR scene: a controller, hand or gaze ray.
     #[default]
     WorldSpace,
+    /// Input is a finger or pointer on the flat display, with no world-space pose.
     ScreenSpace,
 }
 
@@ -99,6 +101,7 @@ impl Visibility {
 /// Something that happened to the session.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Event {
+    /// The session moved to a new lifecycle state.
     StateChanged(State),
     /// The session started or stopped being shown. WebXR's `visibilitychange`, and the other axis: a session
     /// that is shown is not a session that exists.
@@ -126,7 +129,9 @@ pub enum Event {
     /// re-read. `None` is a recenter whose size the runtime did not report, which is still news worth having:
     /// the next frame's poses are in the new origin either way.
     Reset {
+        /// The reference space whose origin moved.
         space: ReferenceSpace,
+        /// The new origin expressed in the previous coordinates, when the runtime reports it.
         transform: Option<Pose>,
     },
     /// The compositor lost a layer's picture and wants it drawn again - WebXR's `redraw`, delivered through the
@@ -221,14 +226,19 @@ pub enum Blend {
 /// runtime's own message formats one, and pays for it in the arm that was going to fail anyway.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    /// No runtime or device could be reached to answer the request.
     #[error("no runtime is available: {0}")]
     Unavailable(Cow<'static, str>),
+    /// The runtime exists but refused to create or continue the session.
     #[error("the runtime refused the session: {0}")]
     Rejected(Cow<'static, str>),
+    /// The requested reference space is not offered, or its handle is not this session's.
     #[error("the runtime offers no {0:?} space")]
     NoSpace(SpaceKind),
+    /// The runtime does not implement the requested capability.
     #[error("this runtime does not do {0}")]
     Unsupported(Cow<'static, str>),
+    /// A frame was built but could not be presented to the compositor.
     #[error("the frame could not be presented: {0}")]
     Present(Cow<'static, str>),
 }

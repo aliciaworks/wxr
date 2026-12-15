@@ -7,11 +7,14 @@
 /// How many pixels wide and tall.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Extent2d {
+    /// The horizontal size in pixels.
     pub width: u32,
+    /// The vertical size in pixels.
     pub height: u32,
 }
 
 impl Extent2d {
+    /// Make an extent from its width and height in pixels.
     pub fn new(width: u32, height: u32) -> Self {
         Self { width, height }
     }
@@ -47,6 +50,7 @@ pub enum ColorFormat {
     Rgba16Float,
     /// Ten bits each, packed. HDR at half the bandwidth.
     Rgb10a2Unorm,
+    /// A format the core has no name for; the backend must not pretend it is another one.
     Unknown,
 }
 
@@ -63,7 +67,9 @@ impl ColorFormat {
 /// in where they are drawn, not in what they are drawn as.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct ImageMeta {
+    /// The colour encoding every presented image uses.
     pub format: ColorFormat,
+    /// The width and height of every presented image in pixels.
     pub extent: Extent2d,
     /// Array layers per image: two for a stereo session that puts an eye in a layer, one when the eyes are
     /// two viewports of the same image.

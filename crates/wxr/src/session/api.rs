@@ -39,7 +39,7 @@ pub trait Session: Downcast {
     /// attachment an app *draws into*, which arrives with the image and needs no type of its own. An
     /// associated type like [`Session::Image`], and `()` for a session that measures nothing.
     type EnvironmentDepth;
-
+    /// Whether the app draws into compositor images or describes a scene the platform draws.
     fn presentation(&self) -> Presentation;
 
     /// What this session can do beyond what every session can, which is [`Features`] - what the backend

@@ -45,6 +45,7 @@ pub struct LightEstimate {
     /// answer when it has no direction is up, toward a light overhead, with no intensity - which is also what
     /// the default is.
     pub primary_direction: Vec3,
+    /// The brightest light's colour and intensity per RGB channel; zero when no estimate exists.
     pub primary_intensity: Vec3,
     /// The ambient light, as nine RGB coefficients in WebXR's order.
     pub harmonics: [Vec3; 9],

@@ -15,6 +15,7 @@ pub trait Backend {
     /// backend is told afterwards. The other order, where the runtime makes a device for the renderer to
     /// adopt, is how an XR layer ends up owning every graphics decision above it.
     type Device;
+    /// The live session this backend returns after a successful connection.
     type Session: Session;
 
     /// Connect, which is not the same as running: a session that arrives asynchronously comes back

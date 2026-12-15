@@ -45,6 +45,7 @@ impl Ray {
 /// put something where the ray landed wants the pose.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Hit {
+    /// Where the ray landed, in the space the hit test was asked for.
     pub pose: Pose,
     /// Which of the app's own sources aimed the ray, when it was one of theirs rather than one the app
     /// described - WebXR's `XRTransientInputHitTestResult.inputSource`. `None` for a source asked for along a
