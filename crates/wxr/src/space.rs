@@ -64,6 +64,20 @@ impl Pose {
     ///
     /// The order matters and is the same everywhere: a hand held relative to a shoulder, where the shoulder
     /// is relative to the floor, is `shoulder.then(hand)`.
+    ///
+    /// ```
+    /// use wxr::{glam::{Quat, Vec3}, Pose};
+    ///
+    /// let table = Pose {
+    ///     position: Vec3::new(0.0, 0.75, 0.0),
+    ///     orientation: Quat::IDENTITY,
+    /// };
+    /// let object = table.then(Pose {
+    ///     position: Vec3::new(0.25, 0.0, 0.0),
+    ///     orientation: Quat::IDENTITY,
+    /// });
+    /// assert_eq!(object.position, Vec3::new(0.25, 0.75, 0.0));
+    /// ```
     pub fn then(self, other: Pose) -> Pose {
         Pose {
             position: self.position + self.orientation * other.position,
@@ -72,6 +86,17 @@ impl Pose {
     }
 
     /// This pose seen from `from`: what it is relative to a space it was expressed in.
+    ///
+    /// ```
+    /// use wxr::{glam::{Quat, Vec3}, Pose};
+    ///
+    /// let table = Pose {
+    ///     position: Vec3::new(0.0, 0.75, 0.0),
+    ///     orientation: Quat::IDENTITY,
+    /// };
+    /// let origin_in_table = Pose::IDENTITY.relative_to(table);
+    /// assert_eq!(origin_in_table.position, Vec3::new(0.0, -0.75, 0.0));
+    /// ```
     pub fn relative_to(self, from: Pose) -> Pose {
         let inverse = from.orientation.inverse();
         Pose {
