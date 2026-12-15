@@ -1,13 +1,19 @@
 [package]
 name = "wxr-webxr"
 description = "A WebXR backend for wxr, for the browser."
-version.workspace = true
+# Patch versions move per crate; 0.1.1 only makes the generated browser API visible on docs.rs.
+version = "0.1.1"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 readme = "README.md"
 keywords = ["xr", "webxr", "wasm", "webgpu"]
 categories = ["api-bindings", "graphics"]
+
+# Everything public is cfg(wasm), so a Linux docs.rs build is a crate-level page with no API items.
+[package.metadata.docs.rs]
+default-target = "wasm32-unknown-unknown"
+targets = ["wasm32-unknown-unknown"]
 
 # Everything is under the target, because on anything but wasm this crate is empty: there is no WebXR
 # outside a browser, and a desktop build should not have to build a browser to know that.
