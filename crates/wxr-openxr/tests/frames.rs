@@ -103,6 +103,10 @@ fn views_replace_instead_of_accumulate_and_end_is_idempotent() {
         session
             .end(&mut frame)
             .expect("ending an already closed frame is a no-op, not a second submit");
+        session
+            .views(space, &mut frame)
+            .expect("views after close are empty, not a released image");
+        assert!(frame.views().is_empty());
         return;
     }
     panic!("the runtime gave no frame to draw in 120 turns");
