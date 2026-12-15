@@ -33,6 +33,17 @@ pub const IPD: f32 = 0.063;
 pub const PREDICTION: Duration = Duration::from_micros(11_000);
 
 /// A backend that invents a session.
+///
+/// # Example
+///
+/// ```
+/// use wxr::{Backend as _, Session as _};
+///
+/// let session = wxr::mock::MockBackend::default()
+///     .connect((), wxr::SessionMode::ImmersiveVr)?;
+/// assert_eq!(session.state(), wxr::State::Connecting);
+/// # Ok::<(), wxr::Error>(())
+/// ```
 #[derive(Clone, Debug)]
 pub struct MockBackend {
     /// The pixel size of the mock session's image.
