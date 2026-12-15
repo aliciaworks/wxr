@@ -114,6 +114,35 @@ fn an_offset_space_is_a_place_and_offsets_compose() {
 }
 
 #[test]
+fn a_rotated_offset_carries_the_child_and_the_inverse_view() {
+    let mut session = running();
+    let floor = session.space(SpaceKind::LocalFloor).expect("a floor");
+    let table = session
+        .offset_space(
+            floor,
+            Pose {
+                position: Vec3::new(0.0, 0.75, 0.0),
+                orientation: Quat::from_rotation_y(std::f32::consts::FRAC_PI_2),
+            },
+        )
+        .expect("a quarter-turned table");
+    let object = session
+        .offset_space(
+            table,
+            Pose {
+                position: Vec3::X,
+                orientation: Quat::IDENTITY,
+            },
+        )
+        .expect("an object one metre along the table's x axis");
+
+    let located = session.locate(object, floor).unwrap().unwrap().pose;
+    assert!((located.position - Vec3::new(0.0, 0.75, -1.0)).length() < 1e-5);
+    let back = session.locate(floor, object).unwrap().unwrap().pose;
+    assert!((back.position - Vec3::new(-1.0, -0.75, 0.0)).length() < 1e-5);
+}
+
+#[test]
 fn a_mock_space_seen_from_another_is_the_identity() {
     let mut session = running();
     let floor = session.space(SpaceKind::LocalFloor).expect("a floor");
