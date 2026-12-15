@@ -51,6 +51,32 @@
 //! eyes and a *per-view* texture view descriptor and viewport. That last part is the same shape the core
 //! already carries: `View::viewport` is exactly what a sub-image reports, and the two eyes are views of one
 //! texture rather than two textures.
+//!
+//! ## Quick start
+//!
+//! `WebXr::load` reads `navigator.xr`, and `wxr::Backend::connect` starts the asynchronous session. Keep the
+//! session in an `Rc<RefCell<_>>`: the animation handler and the caller's event pump both need it.
+//!
+//! ```no_run
+//! use std::{cell::RefCell, rc::Rc};
+//! use wxr::Backend as _;
+//!
+//! fn start(device: wgpu::Device) -> Result<(), wxr::Error> {
+//!     let webxr = wxr_webxr::WebXr::load()?;
+//!     let session = Rc::new(RefCell::new(webxr.connect(
+//!         wxr_webxr::Device { device },
+//!         wxr::SessionMode::ImmersiveVr,
+//!     )?));
+//!     session.borrow_mut().set_frame_handler(Box::new(move || {
+//!         // Poll events, then begin, locate views, draw and end each frame here.
+//!     }));
+//!     Ok(())
+//! }
+//! ```
+//!
+//! The session is `Connecting` before it is ready, so events still have to be pumped with `poll`. The
+//! [WebXR smoke page](https://github.com/aliciaworks/wxr/blob/main/crates/wxr-webxr-smoke/src/lib.rs) has the
+//! complete event pump, frame handler and drawing loop.
 
 #![cfg(target_family = "wasm")]
 #![warn(missing_docs)]
