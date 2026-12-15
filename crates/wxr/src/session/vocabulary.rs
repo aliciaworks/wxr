@@ -250,6 +250,17 @@ pub enum Error {
 /// one a display shows. It takes the session unsized, which is the half of the core that a trait object can
 /// still answer - see [`Downcast::as_backend`](crate::Downcast::as_backend) for the other half and why it
 /// cannot.
+///
+/// ```
+/// use wxr::{Backend as _, Session as _, should_render};
+///
+/// let mut session = wxr::mock::MockBackend::default()
+///     .connect((), wxr::SessionMode::ImmersiveVr)?;
+/// assert!(!should_render(&session), "a connecting session has no frame yet");
+/// while session.poll().is_some() {}
+/// assert!(should_render(&session));
+/// # Ok::<(), wxr::Error>(())
+/// ```
 pub fn should_render<S: Session + ?Sized>(session: &S) -> bool {
     session.state() == State::Ready
         && session.presentation() == Presentation::Composited
