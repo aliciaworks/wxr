@@ -15,9 +15,10 @@ use crate::arkit::{
 impl AppleSession {
     /// How finely ARKit is tracking one hand, when the platform has an answer.
     ///
-    /// `None` is a session with no hand provider, an [`wxr::Handedness::Unknown`] source, or a system older
-    /// than visionOS 26; the answer is ARKit's readback rather than a request, so a hand the runtime is
-    /// tracking at the baseline reads as [`HandFidelity::Nominal`] even on a device that can do better.
+    /// `None` is a session with no hand provider, an [`wxr::Handedness::Unknown`] source, a system older
+    /// than visionOS 26, or a provider whose latest anchors cannot be read yet. The answer is ARKit's
+    /// readback rather than a request, so a hand the runtime is tracking at the baseline reads as
+    /// [`HandFidelity::Nominal`] even on a device that can do better.
     pub fn hand_fidelity(&self, handedness: wxr::Handedness) -> Option<HandFidelity> {
         self.arkit.as_ref()?.hand_fidelity(handedness)
     }

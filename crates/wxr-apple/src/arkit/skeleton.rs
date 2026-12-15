@@ -208,7 +208,8 @@ impl ArKit {
     ///
     /// A property of the tracking rather than of a frame, so the latest anchors are read and no prediction
     /// is asked for. `None` is no hand provider, an [`wxr::Handedness::Unknown`] source - which is not a
-    /// hand - or a system older than visionOS 26, where the question does not exist.
+    /// hand - a system older than visionOS 26, or a provider whose latest anchors could not be read yet.
+    /// The last case is not a promise of nominal fidelity: it means there is no answer this instant.
     pub fn hand_fidelity(&self, handedness: wxr::Handedness) -> Option<HandFidelity> {
         let hands = self.hands.as_ref()?;
         if !objc2::available!(visionos = 26.0) {
