@@ -53,6 +53,7 @@
 //! texture rather than two textures.
 
 #![cfg(target_family = "wasm")]
+#![warn(missing_docs)]
 
 // The generated bindings name `alloc::string::String` rather than `std`'s, because they are generated as if
 // for a crate that may not have `std` - which is how `web-sys` is built.
@@ -61,6 +62,8 @@ extern crate alloc;
 // The whole WebXR API, generated from its IDL rather than taken from `web-sys` - which has the core, gates it
 // behind a build-wide cfg, and has none of the Layers module or the WebGPU binding at all. Generated and
 // committed, the way wgpu carries `webgpu_sys`; `Tools/refresh_webxr_idl.py` is how it is refreshed.
+// The generator does not promise prose for every IDL member; handwritten public items still warn above.
+#[allow(missing_docs)]
 pub mod sys;
 
 mod anchors;
@@ -100,6 +103,7 @@ use crate::sys::{XrDepthStateInit, XrSession, XrSessionInit, XrSessionMode, XrSy
 /// workspace's wgpu fork carries and upstream does not. A renderer with any other device gets a session with
 /// the head, the eyes and the timing and no images.
 pub struct Device {
+    /// The device the session's `XRGPUBinding` is constructed from.
     pub device: wgpu::Device,
 }
 
@@ -231,8 +235,10 @@ impl wxr::Backend for WebXr {
 /// What went wrong before a session existed.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    /// The code is not running in a page with a `window` to ask for a session.
     #[error("there is no window, so there is nothing to ask for a session")]
     NoWindow,
+    /// `navigator.xr` is absent, so this browser cannot start a WebXR session.
     #[error("this browser has no WebXR, and there is no other way to a headset from a page")]
     NoXr,
 }

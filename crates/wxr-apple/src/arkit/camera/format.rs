@@ -22,8 +22,11 @@ use objc2_ar_kit::{
 /// picture from one camera, so a [`CameraSample`](super::CameraSample) never reports [`Both`](CameraPosition::Both).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CameraPosition {
+    /// The left camera's picture.
     Left,
+    /// The right camera's picture.
     Right,
+    /// A format or stream that covers the stereo pair.
     Both,
     /// ARKit reported a position this binding does not name.
     Unknown,

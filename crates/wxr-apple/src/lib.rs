@@ -78,6 +78,7 @@
 //! is what makes one call fillable and the other a shape this platform simply does not have.
 
 #![cfg(target_vendor = "apple")]
+#![warn(missing_docs)]
 
 pub mod arkit;
 pub mod compositor;

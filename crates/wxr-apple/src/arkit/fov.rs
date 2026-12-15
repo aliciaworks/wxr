@@ -30,9 +30,13 @@ use crate::sys::{self, Float2};
 /// repeat - the provider is the only thing that needs to know, and it is told the object itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Preset {
+    /// Apple's preset A; the region it names is defined by the platform.
     A,
+    /// Apple's preset B; the region it names is defined by the platform.
     B,
+    /// Apple's preset C; the region it names is defined by the platform.
     C,
+    /// Apple's preset D; the region it names is defined by the platform.
     D,
 }
 

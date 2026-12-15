@@ -52,7 +52,9 @@ use crate::sys;
 /// texture index - and because that is what lets an importer answer for both. The depth is the drawable's own,
 /// not one this renderer made, which is the entire difference between submitting depth and keeping it.
 pub struct FrameImage {
+    /// The drawable's colour texture for this image.
     pub color: Retained<ProtocolObject<dyn MTLTexture>>,
+    /// The drawable's own depth texture, retained for exactly as long as the colour texture.
     pub depth: Retained<ProtocolObject<dyn MTLTexture>>,
     /// How densely this image is to be drawn, when the layer was configured to foveate: the compositor works
     /// the distribution out from where the wearer is looking, and the app is never told the gaze because it

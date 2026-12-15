@@ -8,6 +8,7 @@
 pub struct SpatialScaler;
 
 impl SpatialScaler {
+    /// Report that no scaler exists, whatever device and formats the caller supplies.
     pub fn new(
         _device: &wgpu::Device,
         _input: [u32; 2],
@@ -17,6 +18,7 @@ impl SpatialScaler {
         None
     }
 
+    /// Report that no scaling was encoded; the renderer keeps its own pass.
     pub fn encode(
         &self,
         _queue: &wgpu::Queue,

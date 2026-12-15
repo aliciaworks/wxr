@@ -34,6 +34,10 @@ pub struct AppleBackend {
 }
 
 impl AppleBackend {
+    /// Wrap the layer renderer the app's `CompositorLayer` closure received.
+    ///
+    /// The backend retains the layer, and starts with no reference images, objects, camera stream or
+    /// promised field of view; those are enabled by the builder methods that follow.
     pub fn new(renderer: Retained<cp_layer_renderer_t>) -> Self {
         Self {
             renderer,

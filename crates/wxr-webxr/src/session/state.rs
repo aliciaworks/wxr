@@ -49,7 +49,9 @@ pub(super) struct Space {
 /// and because that is what lets an importer answer for both. A layer made without a depth format has no depth
 /// texture, which is why this one is an `Option`: the specification says it is nullable.
 pub struct FrameImage {
+    /// The sub-image's colour texture, as the WebGPU binding hands it over.
     pub color: JsValue,
+    /// The matching depth texture, or `None` when the projection layer has no depth attachment.
     pub depth: Option<JsValue>,
 }
 
