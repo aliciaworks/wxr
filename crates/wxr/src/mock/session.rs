@@ -11,7 +11,7 @@ impl MockSession {
     /// that id was made as. The id is an index and the kind is public, so a caller can hold either half of a
     /// handle that was never this session's.
     fn has_space(&self, space: ReferenceSpace) -> bool {
-        self.spaces.get(space.id() as usize) == Some(&space.kind)
+        self.spaces.get(space.id() as usize).map(|(kind, _)| *kind) == Some(space.kind)
     }
 }
 
@@ -179,23 +179,24 @@ impl Session for MockSession {
             // a head origin where it asked for a floor would put the scene at eye height.
             return Err(Error::NoSpace(kind));
         }
-        self.spaces.push(kind);
+        self.spaces.push((kind, Pose::IDENTITY));
         Ok(ReferenceSpace::new(kind, (self.spaces.len() - 1) as u32))
     }
 
     fn offset_space(
         &mut self,
         space: ReferenceSpace,
-        _offset: Pose,
+        offset: Pose,
     ) -> Result<ReferenceSpace, Error> {
-        // Every mock space is the same place, so an offset one is a second name for it - which is enough to
-        // hold one, and holding one is the thing a caller is testing. The base still has to be one this
-        // session handed out: a mock that made a space from any handle would let a caller ship code that only
-        // works against a session which never checks.
+        // The base still has to be one this session handed out, and the offset is composed with it: an offset
+        // of an offset adds up, rather than becoming a second name for the origin.
+        let Some((_, base)) = self.spaces.get(space.id() as usize).copied() else {
+            return Err(Error::NoSpace(space.kind));
+        };
         if !self.has_space(space) {
             return Err(Error::NoSpace(space.kind));
         }
-        self.spaces.push(space.kind);
+        self.spaces.push((space.kind, base.then(offset)));
         Ok(ReferenceSpace::new(
             space.kind,
             (self.spaces.len() - 1) as u32,
@@ -207,15 +208,19 @@ impl Session for MockSession {
         space: ReferenceSpace,
         base: ReferenceSpace,
     ) -> Result<Option<TrackedPose>, Error> {
-        // Every mock space is the same place, so one seen from another is the identity - and both handles are
-        // still checked, because a mock that answered for a handle it never gave out would hide the very
-        // mistake the check exists for.
+        // Both handles still have to be this session's. The answer is the offset between the two places,
+        // which is identity for the ordinary spaces and real arithmetic for an offset one.
         for handle in [space, base] {
             if !self.has_space(handle) {
                 return Err(Error::NoSpace(handle.kind));
             }
         }
-        Ok(Some(TrackedPose::default()))
+        let pose = self.spaces[space.id() as usize].1;
+        let base = self.spaces[base.id() as usize].1;
+        Ok(Some(TrackedPose {
+            pose: pose.relative_to(base),
+            ..Default::default()
+        }))
     }
 
     fn begin(&mut self, now: Duration, out: &mut Frame) -> Result<(), Error> {

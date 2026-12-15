@@ -322,6 +322,35 @@ fn a_space_can_be_offset_from_another() {
 }
 
 #[test]
+fn an_offset_space_is_a_place_and_offsets_compose() {
+    let mut session = running();
+    let floor = session.space(SpaceKind::LocalFloor).expect("a floor");
+    let table = session
+        .offset_space(
+            floor,
+            Pose {
+                position: Vec3::new(0.0, 0.75, 0.0),
+                orientation: Quat::IDENTITY,
+            },
+        )
+        .expect("a table");
+    let object = session
+        .offset_space(
+            table,
+            Pose {
+                position: Vec3::new(0.25, 0.0, 0.0),
+                orientation: Quat::IDENTITY,
+            },
+        )
+        .expect("an object on the table");
+
+    let located = session.locate(object, floor).unwrap().unwrap().pose;
+    assert_eq!(located.position, Vec3::new(0.25, 0.75, 0.0));
+    let back = session.locate(floor, object).unwrap().unwrap().pose;
+    assert_eq!(back.position, Vec3::new(-0.25, -0.75, 0.0));
+}
+
+#[test]
 fn a_mock_space_seen_from_another_is_the_identity() {
     let mut session = running();
     let floor = session.space(SpaceKind::LocalFloor).expect("a floor");

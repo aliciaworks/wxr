@@ -141,9 +141,10 @@ pub struct MockSession {
     pending: VecDeque<Event>,
     extent: Extent2d,
     stereo: bool,
-    /// The kind of each space handed out, indexed by the handle's id. The core's handle carries its kind, so
-    /// both halves have to agree for the mock to treat it as one of its own.
-    spaces: Vec<SpaceKind>,
+    /// The kind and place of each space handed out, indexed by the handle's id. The core's handle carries
+    /// its kind, so both halves have to agree for the mock to treat it as one of its own; the pose is how an
+    /// offset space is a place rather than merely another handle.
+    spaces: Vec<(SpaceKind, Pose)>,
     frames: u64,
     /// Whether `begin` has opened a frame the caller can draw into and has not ended it yet.
     frame_open: bool,
