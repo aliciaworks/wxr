@@ -111,6 +111,7 @@ mod stereo;
 mod world;
 
 use accessory::Accessories;
+pub use accessory::AccessoryId;
 use authorization::Permissions;
 use barcode::Barcodes;
 use camera::Camera;

@@ -391,6 +391,7 @@ mod features;
 mod fidelity;
 mod frame;
 mod hits;
+mod identity;
 mod model;
 mod quality;
 mod queries;

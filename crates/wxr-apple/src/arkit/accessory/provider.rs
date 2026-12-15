@@ -11,7 +11,7 @@
 //! reports - a frame then does no string comparison and allocates nothing but the poses.
 
 use std::collections::HashMap;
-use std::ffi::{CStr, c_void};
+use std::ffi::c_void;
 use std::ptr::NonNull;
 use std::sync::Mutex;
 
@@ -21,13 +21,15 @@ use objc2_ar_kit::{
     ar_accessories_t, ar_accessory_anchor_t, ar_accessory_anchors_t,
     ar_accessory_location_name_aim, ar_accessory_location_name_grip, ar_accessory_t,
     ar_accessory_tracking_configuration_t, ar_accessory_tracking_provider_t, ar_data_providers_t,
-    ar_error_t, ar_session_t, ar_strings_t, ar_transform_correction_t,
+    ar_error_t, ar_session_t, ar_transform_correction_t,
 };
 use objc2_game_controller::GCDevice;
 use wxr::glam::Mat4;
 
 use super::super::as_data_provider;
+use super::identity::{self, AccessoryId};
 use super::model::Models;
+use super::names::Named;
 use crate::sys;
 
 /// Accessory tracking: the provider, the set it tracks, and the accessories that have loaded but are not in
@@ -46,6 +48,9 @@ pub(crate) struct Accessories {
     /// ARKit's own names for the loaded accessories, by the `GCDevice` each came from - the one place a
     /// controller has a name a person reads rather than a product category.
     pub(super) names: HashMap<usize, String>,
+    /// ARKit's UUID for each loaded accessory, by the same `GCDevice` key as the name: the hardware's own
+    /// name, which outlives the session and is what an app saves to recognise the device again.
+    pub(super) identifiers: HashMap<usize, AccessoryId>,
     /// The model each loaded accessory shipped, by the same address: read once here and kept as a path, for
     /// the reason [`super::model`] gives.
     pub(super) models: Models,
@@ -79,6 +84,7 @@ impl Accessories {
             loaded: Box::leak(Box::new(Mutex::new(Vec::new()))),
             named: HashMap::new(),
             names: HashMap::new(),
+            identifiers: HashMap::new(),
             models: Models::default(),
             predicted: None,
         })
@@ -120,6 +126,7 @@ impl Accessories {
             if let Some(name) = &ready.name {
                 self.names.insert(ready.device, name.clone());
             }
+            self.identifiers.insert(ready.device, ready.identifier);
             self.models.insert(ready.device, &ready.accessory);
         }
         match &self.provider {
@@ -219,6 +226,7 @@ impl Accessories {
                         named: loaded.named,
                         device: loaded.device,
                         name: loaded.name,
+                        identifier: loaded.identifier,
                     },
                 )
             })
@@ -234,6 +242,8 @@ struct Ready {
     device: usize,
     /// ARKit's own name for the accessory, copied while it was live.
     name: Option<String>,
+    /// ARKit's UUID for the accessory, read while it was live.
+    identifier: AccessoryId,
 }
 
 /// One loaded accessory on its way to the session's thread: the object itself, as an address, and what ARKit
@@ -246,61 +256,8 @@ struct Loaded {
     device: usize,
     /// ARKit's own name for the accessory, copied while it was live.
     name: Option<String>,
-}
-
-/// Which of the core's two named locations an accessory has.
-///
-/// A pad names a grip and an aim; a stylus names only an aim, which is why the grip falls back to the
-/// anchor's own transform rather than to a guessed offset. The grip surface is not one of the two the core
-/// has poses for: it is a surface, and neither the grip nor the aim is a plane.
-#[derive(Clone, Copy, Default)]
-struct Named {
-    grip: bool,
-    aim: bool,
-}
-
-impl Named {
-    /// Read the names ARKit reports for an accessory, once, while it is in hand.
-    ///
-    /// # Safety
-    ///
-    /// `accessory` must be a live accessory object from the generated crate.
-    unsafe fn of(accessory: &ar_accessory_t) -> Self {
-        let mut named = Self::default();
-        // SAFETY: the accessory is live, the collection the copy returns is `+1` and dropped here, and the
-        // callback reads only the strings ARKit hands it.
-        unsafe {
-            let names = ar_accessory_t::location_names(accessory);
-            ar_strings_t::enumerate_strings_f(
-                &names,
-                std::ptr::from_mut(&mut named).cast::<c_void>(),
-                note_location,
-            );
-        }
-        named
-    }
-}
-
-/// The enumerator `Named::of` hands ARKit: match a name against the two the core has poses for.
-///
-/// # Safety
-///
-/// Called by ARKit with the context `Named::of` passed, which outlives the call, and with a NUL-terminated
-/// string that is live for it.
-unsafe extern "C-unwind" fn note_location(
-    context: *mut c_void,
-    name: NonNull<std::ffi::c_char>,
-) -> bool {
-    // SAFETY: the context is the `Named` `of` passed, and every string below is NUL-terminated.
-    unsafe {
-        let named = &mut *context.cast::<Named>();
-        let name = CStr::from_ptr(name.as_ptr());
-        // SAFETY: the two statics are Apple's own NUL-terminated names.
-        named.grip |= name == CStr::from_ptr(ar_accessory_location_name_grip.as_ptr());
-        named.aim |= name == CStr::from_ptr(ar_accessory_location_name_aim.as_ptr());
-    }
-    // Every name is looked for; stopping early would save nothing on a collection of three strings.
-    true
+    /// ARKit's UUID for the accessory, read while it was live.
+    identifier: AccessoryId,
 }
 
 /// One frame's prediction: the provider to ask, the time to ask for, and the one anchor answers go into.
@@ -375,6 +332,8 @@ unsafe extern "C-unwind" fn loaded(
     // SAFETY: the accessory is live for the call, and the name is copied out of ARKit's own string rather
     // than held past it.
     let name = unsafe { sys::ar_accessory_get_name(Retained::as_ptr(&accessory).cast()) };
+    // SAFETY: the accessory is live for the call, and identifier fills its own sixteen bytes from it.
+    let identifier = unsafe { identity::of(&accessory) };
     slot.lock()
         .expect("the accessory mailbox is only written by a callback that cannot panic")
         .push(Loaded {
@@ -383,6 +342,7 @@ unsafe extern "C-unwind" fn loaded(
             // The same address a source is handed out under: `collect` finds the device this way.
             device: std::ptr::from_ref(device).cast::<c_void>() as usize,
             name,
+            identifier,
         });
 }
 

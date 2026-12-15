@@ -52,7 +52,9 @@
 //! accessory loads and kept beside its name. `model` is that half: a renderer that loads USDZ draws the
 //! thing in the wearer's hand instead of a box.
 
+mod identity;
 mod model;
+mod names;
 mod provider;
 
 use objc2::runtime::ProtocolObject;
@@ -60,6 +62,7 @@ use objc2_ar_kit::{ar_accessory_anchor_tracking_state_t, ar_accessory_chirality_
 use objc2_game_controller::GCDevice;
 use wxr::glam::Mat4;
 
+pub use identity::AccessoryId;
 pub(crate) use provider::Accessories;
 
 use super::ArKit;
@@ -165,6 +168,14 @@ impl ArKit {
     pub(crate) fn accessory_model(&self, device: usize) -> Option<&std::path::Path> {
         let model = self.accessories.as_ref()?.models.get(device)?;
         Some(model.as_path())
+    }
+
+    /// ARKit's UUID for the accessory behind a controller, when it has assigned one.
+    ///
+    /// The same value in every session for the same physical hardware, so it is the name an app saves when
+    /// it wants to recognise the device again. A controller that has not loaded an accessory has none yet.
+    pub(crate) fn accessory_identifier(&self, device: usize) -> Option<AccessoryId> {
+        self.accessories.as_ref()?.identifiers.get(&device).copied()
     }
 }
 

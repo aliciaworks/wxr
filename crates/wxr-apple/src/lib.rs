@@ -92,9 +92,10 @@ pub mod sys;
 mod gamecontroller;
 
 pub use arkit::{
-    ArKit, Barcode, CameraEnhancement, CameraFormat, CameraFrame, CameraPosition, CameraRegion,
-    CameraRegionError, CameraRegionImage, CameraSample, CameraType, FieldOfView, FieldOfViewAnchor,
-    Preset, Rectification, Room, RoomSurface, Symbologies, TrackedImage, TrackedObject,
+    AccessoryId, ArKit, Barcode, CameraEnhancement, CameraFormat, CameraFrame, CameraPosition,
+    CameraRegion, CameraRegionError, CameraRegionImage, CameraSample, CameraType, FieldOfView,
+    FieldOfViewAnchor, Preset, Rectification, Room, RoomSurface, Symbologies, TrackedImage,
+    TrackedObject,
 };
 pub use compositor::Compositor;
 pub use entry::run;
