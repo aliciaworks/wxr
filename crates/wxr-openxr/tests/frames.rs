@@ -11,6 +11,29 @@ use common::connect;
 use wxr::{Session as _, SpaceKind};
 
 #[test]
+fn an_ended_session_begins_with_exit_not_another_acquire() {
+    let Some((_turn, _, mut session)) = connect() else {
+        eprintln!("no OpenXR runtime on this machine; nothing to connect to");
+        return;
+    };
+    session.request_exit().expect("asking the runtime to exit");
+    for _ in 0..120 {
+        while session.poll().is_some() {}
+        if session.state() == wxr::State::Ended {
+            break;
+        }
+    }
+    assert_eq!(session.state(), wxr::State::Ended);
+
+    let mut frame = wxr::Frame::default();
+    session
+        .begin(std::time::Duration::ZERO, &mut frame)
+        .expect("an ended session says Exit rather than failing to wait");
+    assert_eq!(frame.state, wxr::FrameState::Exit);
+    assert!(session.image(0).is_none());
+}
+
+#[test]
 fn views_before_the_first_frame_have_no_image() {
     let Some((_turn, _, mut session)) = connect() else {
         eprintln!("no OpenXR runtime on this machine; nothing to connect to");
