@@ -192,6 +192,46 @@ jobs:
 
       - run: cargo clippy -p wxr -p wxr-render -p wxr-openxr --all-targets --target aarch64-linux-android -- -D warnings
 
+  # The native job has no OpenXR runtime, so its runtime suite reports skips. This job supplies one:
+  # Monado's null compositor and simulated HMD need no display or headset, and Mesa's lavapipe gives wgpu
+  # a Vulkan device without a GPU. It is a separate job because the service and the software driver are
+  # this suite's setup, not something the vocabulary, WebXR or Apple checks should have to install.
+  openxr:
+    name: openxr (monado)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Cache cargo
+        uses: actions/cache@v6
+        with:
+          path: ~/.cargo/registry
+          key: ${{ runner.os }}-openxr-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-openxr-cargo-
+      - uses: ./.github/actions/patched-deps
+
+      - name: The OpenXR runtime and a software Vulkan driver
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq monado-service libopenxr1-monado libopenxr-loader1 mesa-vulkan-drivers
+
+      # The null compositor answers should_render=false while still requiring the begin/end pair, which is
+      # exactly the path the frame integration suite covers. The simulated driver is the fallback when no
+      # headset is connected; the log is printed after the tests so a failure to start is visible too.
+      - name: Start the null-compositor runtime
+        run: |
+          MONADO_HEADLESS=1 monado-service > /tmp/wxr-monado.log 2>&1 &
+          echo $! > /tmp/wxr-monado.pid
+
+      - name: Run the OpenXR suite against it
+        run: cargo test -p wxr-openxr -- --nocapture
+
+      - name: The runtime's own log
+        if: always()
+        run: |
+          cat /tmp/wxr-monado.log
+          if test -f /tmp/wxr-monado.pid; then kill "$(cat /tmp/wxr-monado.pid)" 2>/dev/null || true; fi
+
   apple:
     name: visionos
     runs-on: ubuntu-latest
