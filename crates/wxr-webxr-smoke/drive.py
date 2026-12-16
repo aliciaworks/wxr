@@ -76,6 +76,27 @@ FAILED = "FAILED"
 PAGES = ("stub.html", "stub.html?gpu")
 
 
+def playwright_headless_shell() -> str | None:
+    """The headless Chromium Playwright installs, newest first, or `None` when it is not here.
+
+    The full Chrome for Testing app can lose its GPU process while this driver is attached, whereas the
+    headless shell speaks the same DevTools pipe without that windowing half. It is the one browser a clean
+    Playwright cache is guaranteed to have, so it is preferred over an app bundle when both are present.
+    """
+    root = os.path.expanduser("~/Library/Caches/ms-playwright")
+    if not os.path.isdir(root):
+        return None
+    candidates = sorted(
+        os.path.join(root, entry, "chrome-headless-shell-mac-arm64", "chrome-headless-shell")
+        for entry in os.listdir(root)
+        if entry.startswith("chromium_headless_shell-")
+    )
+    for candidate in reversed(candidates):
+        if os.access(candidate, os.X_OK):
+            return candidate
+    return None
+
+
 def find_browser(explicit: str | None) -> str | None:
     """The browser to drive, or `None` if this machine has none worth driving."""
     if explicit:
@@ -85,6 +106,8 @@ def find_browser(explicit: str | None) -> str | None:
     for name in BROWSERS:
         if path := shutil.which(name):
             return path
+    if path := playwright_headless_shell():
+        return path
     for path in MACOS_BROWSERS:
         path = os.path.expanduser(path)
         if os.access(path, os.X_OK):
@@ -208,6 +231,8 @@ class Pipe:
                 return None
             if answer.get("id") == wanted:
                 return answer
+            if answer.get("method") in ("Runtime.consoleAPICalled", "Runtime.exceptionThrown"):
+                print(f"smoke: browser: {json.dumps(answer)[:1200]}", flush=True)
 
 
 def open_page(browser: str, url: str) -> tuple[subprocess.Popen, Pipe, str]:
