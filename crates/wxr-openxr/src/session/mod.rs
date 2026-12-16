@@ -412,7 +412,13 @@ impl wxr::Session for OpenXrSession {
     fn request_exit(&mut self) -> Result<(), wxr::Error> {
         self.session
             .request_exit()
-            .map_err(|error| wxr::Error::Rejected(format!("{error:?}").into()))
+            .map_err(|error| wxr::Error::Rejected(format!("{error:?}").into()))?;
+        // The app asked to stop, so it stops now rather than waiting for a runtime event that may arrive
+        // after another acquire. The later state-change event is still polled and is idempotent.
+        self.openxr_state = xr::SessionState::EXITING;
+        self.state = wxr::State::Ended;
+        self.visibility = wxr::Visibility::Hidden;
+        Ok(())
     }
 }
 

@@ -39,14 +39,8 @@ fn an_ended_session_begins_with_exit_not_another_acquire() {
         .begin(std::time::Duration::ZERO, &mut frame)
         .expect("begin the session before asking it to exit");
     session.request_exit().expect("asking the runtime to exit");
-    for _ in 0..120 {
-        while session.poll().is_some() {}
-        if session.state() == wxr::State::Ended {
-            break;
-        }
-        // The service needs a turn of its own to post EXITING; polling without yielding only spins.
-        std::thread::sleep(std::time::Duration::from_millis(16));
-    }
+    // Requesting exit is itself the end of the app's frame loop, not a reason to acquire while waiting
+    // for a runtime event. The poll below still reports Lost once the event queue is drained.
     assert_eq!(session.state(), wxr::State::Ended);
 
     session
