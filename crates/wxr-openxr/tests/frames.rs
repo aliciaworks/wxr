@@ -26,6 +26,18 @@ fn an_ended_session_begins_with_exit_not_another_acquire() {
         eprintln!("no OpenXR runtime on this machine; nothing to connect to");
         return;
     };
+    // xrRequestExitSession is only valid on a running session: get READY and begin one first, or the
+    // runtime correctly answers ERROR_SESSION_NOT_RUNNING instead of the state this test is about.
+    for _ in 0..120 {
+        while session.poll().is_some() {}
+        if session.openxr_state() == openxr::SessionState::READY {
+            break;
+        }
+    }
+    let mut frame = wxr::Frame::default();
+    session
+        .begin(std::time::Duration::ZERO, &mut frame)
+        .expect("begin the session before asking it to exit");
     session.request_exit().expect("asking the runtime to exit");
     for _ in 0..120 {
         while session.poll().is_some() {}
@@ -35,7 +47,6 @@ fn an_ended_session_begins_with_exit_not_another_acquire() {
     }
     assert_eq!(session.state(), wxr::State::Ended);
 
-    let mut frame = wxr::Frame::default();
     session
         .begin(std::time::Duration::ZERO, &mut frame)
         .expect("an ended session says Exit rather than failing to wait");
