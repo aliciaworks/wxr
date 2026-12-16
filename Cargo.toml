@@ -20,7 +20,7 @@ exclude = ["vendor/objc2"]
 
 [workspace.package]
 edition = "2024"
-version = "0.1.1"
+version = "0.1.2"
 license = "MIT"
 repository = "https://github.com/aliciaworks/wxr"
 # The oldest rustc this is claimed to build with, and the floor edition 2024 itself sets: `cargo msrv` puts
