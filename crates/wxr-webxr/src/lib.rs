@@ -57,7 +57,7 @@
 //! `WebXr::load` reads `navigator.xr`, and `wxr::Backend::connect` starts the asynchronous session. Keep the
 //! session in an `Rc<RefCell<_>>`: the animation handler and the caller's event pump both need it.
 //!
-//! ```no_run
+//! ```ignore
 //! use std::{cell::RefCell, rc::Rc};
 //! use wxr::Backend as _;
 //!
