@@ -219,7 +219,8 @@ impl Renderer {
     ///
     /// The session is taken mutably because presenting is part of drawing: a frame that is drawn and not
     /// presented is a frame the headset never sees, and leaving the two to be called separately is leaving
-    /// them to be called out of order.
+    /// them to be called out of order. A frame that is not `FrameState::Render` returns zero and is not
+    /// ended here: the backend closes a wait frame itself, so the caller must not submit it a second time.
     pub fn draw<S, I>(
         &mut self,
         device: &wgpu::Device,
