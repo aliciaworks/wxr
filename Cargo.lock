@@ -5036,7 +5036,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "wxr"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "glam",
  "log",
@@ -5045,7 +5045,7 @@ dependencies = [
 
 [[package]]
 name = "wxr-apple"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "block2",
  "dispatch2",
@@ -5068,7 +5068,7 @@ dependencies = [
 
 [[package]]
 name = "wxr-conformance"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "servo-webxr-api",
  "wxr",
@@ -5076,7 +5076,7 @@ dependencies = [
 
 [[package]]
 name = "wxr-openxr"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ash",
  "log",
@@ -5091,7 +5091,7 @@ dependencies = [
 
 [[package]]
 name = "wxr-render"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "log",
  "pollster",
@@ -5101,7 +5101,7 @@ dependencies = [
 
 [[package]]
 name = "wxr-webxr"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "js-sys",
  "log",
@@ -5116,7 +5116,7 @@ dependencies = [
 
 [[package]]
 name = "wxr-webxr-smoke"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "js-sys",
  "log",
