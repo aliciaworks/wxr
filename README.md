@@ -25,7 +25,7 @@ The core does not choose a graphics API or create a device. A backend supplies t
 renderer draws into them, and `Downcast::as_backend` provides an escape hatch to the native API when the
 common vocabulary is deliberately not enough.
 
-**Status:** `0.1.0`, experimental. The API can still change as backends and applications exercise it.
+**Status:** `0.1.x`, experimental. The API can still change as backends and applications exercise it.
 
 ## Packages
 

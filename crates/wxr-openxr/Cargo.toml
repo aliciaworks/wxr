@@ -12,8 +12,8 @@ categories = ["api-bindings", "graphics"]
 # The same rule as `wxr-webxr`, the other way round: OpenXR is a native API, so on a browser this crate is
 # empty rather than broken.
 [target.'cfg(all(not(target_family = "wasm"), not(target_vendor = "apple")))'.dependencies]
-wxr = { path = "../wxr", version = "0.1.0" }
-wxr-render = { path = "../wxr-render", version = "0.1.0" }
+wxr = { path = "../wxr", version = "0.1.1" }
+wxr-render = { path = "../wxr-render", version = "0.1.1" }
 # The renderer's layer. The device a session is given is a wgpu device; nothing here creates one.
 wgpu = { workspace = true, features = ["vulkan"] }
 # `loaded` (the default) loads the runtime at run time rather than linking it, so this builds on a machine

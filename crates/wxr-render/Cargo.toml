@@ -10,7 +10,7 @@ keywords = ["xr", "webxr", "openxr", "wgpu"]
 categories = ["api-bindings", "graphics"]
 
 [dependencies]
-wxr = { path = "../wxr", version = "0.1.0" }
+wxr = { path = "../wxr", version = "0.1.1" }
 # On both families: the arithmetic is the same everywhere, and a browser draws with the same wgpu.
 wgpu = { workspace = true }
 log = { workspace = true }

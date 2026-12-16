@@ -9,7 +9,7 @@ The crate is the seam, not the renderer or a runtime. `Session::Image` is an ass
 Vulkan image, a WebXR texture and a Metal texture are not one type, and `Downcast::as_backend` is the way
 back to a platform's own API when the common vocabulary deliberately leaves something out.
 
-This is `0.1.0`: the core is usable and tested, but its API may still change as the backends and real
+This is `0.1.1`: the core is usable and tested, but its API may still change as the backends and real
 applications exercise it.
 
 ## Without a headset
