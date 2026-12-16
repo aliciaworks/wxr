@@ -44,6 +44,8 @@ fn an_ended_session_begins_with_exit_not_another_acquire() {
         if session.state() == wxr::State::Ended {
             break;
         }
+        // The service needs a turn of its own to post EXITING; polling without yielding only spins.
+        std::thread::sleep(std::time::Duration::from_millis(16));
     }
     assert_eq!(session.state(), wxr::State::Ended);
 
