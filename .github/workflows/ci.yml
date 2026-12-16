@@ -267,6 +267,30 @@ jobs:
           cargo semver-checks check-release -p wxr-openxr --target aarch64-unknown-linux-musl
           cargo semver-checks check-release -p wxr-webxr --target wasm32-unknown-unknown
 
+  # Dependency advisories and licences are checked as well as the public API. The one exception is
+  # documented in deny.toml: webdriver 0.54.0's cookie ^0.16 requirement has no patched compatible release.
+  audit:
+    name: audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Cache cargo
+        uses: actions/cache@v6
+        with:
+          path: ~/.cargo/registry
+          key: ${{ runner.os }}-audit-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-audit-cargo-
+      - uses: ./.github/actions/patched-deps
+      - name: Install the auditors
+        run: cargo install cargo-audit cargo-deny --locked
+      - name: Check vulnerabilities
+        run: cargo audit --ignore RUSTSEC-2026-0594
+      - name: Check licences, advisories, bans and sources
+        run: cargo deny check
+
   apple:
     name: visionos
     runs-on: ubuntu-latest
