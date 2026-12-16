@@ -11,6 +11,16 @@ use common::connect;
 use wxr::{Session as _, SpaceKind};
 
 #[test]
+fn a_runtime_was_actually_provided() {
+    if std::env::var_os("WXR_OPENXR_REQUIRED").is_none() {
+        eprintln!("WXR_OPENXR_REQUIRED is not set; the connection check is skipped");
+        return;
+    }
+    let (_turn, _backend, session) = common::required();
+    assert_eq!(session.state(), wxr::State::Ready);
+}
+
+#[test]
 fn an_ended_session_begins_with_exit_not_another_acquire() {
     let Some((_turn, _, mut session)) = connect() else {
         eprintln!("no OpenXR runtime on this machine; nothing to connect to");

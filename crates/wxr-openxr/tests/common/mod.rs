@@ -18,6 +18,20 @@ use wxr::Backend as _;
 /// while holding it should not turn every later test into a failure about a lock.
 pub static RUNTIME: Mutex<()> = Mutex::new(());
 
+/// The same connection, required rather than skipped. Used only by the CI check that says a runtime was
+/// actually provided, so a startup mistake cannot pass as another skip.
+#[allow(
+    dead_code,
+    reason = "only the suites with a runtime precondition call this"
+)]
+pub fn required() -> (
+    MutexGuard<'static, ()>,
+    wxr_openxr::OpenXr,
+    wxr_openxr::OpenXrSession,
+) {
+    connect().expect("an OpenXR runtime is required for this check, but none could be connected")
+}
+
 /// Connect to whatever this machine has, or say there is nothing to connect to.
 ///
 /// The `None` is a machine with no runtime, which is a fact about the machine rather than a failure of

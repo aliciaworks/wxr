@@ -220,10 +220,13 @@ jobs:
       # headset is connected; the log is printed after the tests so a failure to start is visible too.
       - name: Start the null-compositor runtime
         run: |
-          MONADO_HEADLESS=1 monado-service > /tmp/wxr-monado.log 2>&1 &
+          XRT_COMPOSITOR_NULL=1 SIMULATED_ENABLE=1 XRT_NO_STDIN=1 monado-service > /tmp/wxr-monado.log 2>&1 &
           echo $! > /tmp/wxr-monado.pid
 
       - name: Run the OpenXR suite against it
+        env:
+          XR_RUNTIME_JSON: /usr/share/openxr/1/openxr_monado.json
+          WXR_OPENXR_REQUIRED: "1"
         run: cargo test -p wxr-openxr -- --nocapture
 
       - name: The runtime's own log
