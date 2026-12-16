@@ -250,6 +250,11 @@ impl Renderer {
             .resize_with(session.image_count(), || None);
         let clear_depth = depth_state(self.depth).clear;
 
+        // One encoder per frame, not one per eye: each pass still has its own clear, viewport and depth
+        // attachment, but the two eyes are one submission to the compositor's queue.
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("wxr frame"),
+        });
         let mut drawn = 0;
         for (index, view) in frame.views().iter().enumerate() {
             // A viewport with no pixels, or one that reaches outside the image, is no place to draw:
@@ -301,9 +306,6 @@ impl Renderer {
             // The colour, the depth, and nothing else: what a scene *is* belongs to whatever is being drawn,
             // and this crate's job is the part that is the same for all of them - the attachments, and what
             // an empty buffer is worth in the convention this target insists on.
-            let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("wxr frame"),
-            });
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("wxr eye"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -345,8 +347,10 @@ impl Renderer {
                 scene.draw(device, queue, view, occlusion.as_ref(), &mut pass);
             }
             drop(pass);
-            queue.submit(Some(encoder.finish()));
             drawn += 1;
+        }
+        if drawn > 0 {
+            queue.submit(Some(encoder.finish()));
         }
 
         // The last view is over too, and its depth buffer belongs to the frame that `end` is about to hand
