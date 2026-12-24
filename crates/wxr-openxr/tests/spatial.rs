@@ -1,7 +1,7 @@
 #![cfg(all(not(target_family = "wasm"), not(target_vendor = "apple")))]
 //! The four ways a runtime can say what the room is, asked of one and given a turn to answer.
 //!
-//! Split out of `runtime.rs` for the size rule, and kept as its own suite because it is the question the
+//! Split out of `runtime.rs`, and kept as its own suite because it is the question the
 //! layers are asked: the capability bit in `Session::features` and the answer the matching method gives are
 //! the same fact read in two places, and a bit that says yes where the method says no is a promise the
 //! session is not keeping.

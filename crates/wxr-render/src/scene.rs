@@ -26,8 +26,8 @@ use wxr::FieldOfView;
 use crate::projection::{Depth, perspective};
 
 // The shader is a page of WGSL in a crate that is Rust, and it is the part of this module whose length
-// has nothing to do with anything else here - which is the size rule's own argument for a split rather
-// than a longer file. What it says about `textureLoad` is on it, where it is read.
+// has nothing to do with anything else here - which is the argument for a split rather than a longer file.
+// What it says about `textureLoad` is on it, where it is read.
 mod occlusion;
 mod shader;
 

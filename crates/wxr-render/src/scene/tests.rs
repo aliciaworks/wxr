@@ -2,7 +2,7 @@
 //!
 //! The field of view has to survive the round trip through a projection, the two triangle depths have to stay
 //! ordered, and the occlusion uniform has to be the bytes the shader reads - a mismatch there is a picture that
-//! is wrong rather than a build that fails. Split out of `scene.rs` for the size rule: the scene itself is the
+//! is wrong rather than a build that fails. Split out of `scene.rs`: the scene itself is the
 //! drawing, and this is the handful of facts it rests on.
 
 use super::*;

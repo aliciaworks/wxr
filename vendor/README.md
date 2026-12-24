@@ -22,5 +22,3 @@ for their path-dependency closure and resolves the symlinks, with no download, c
 `Tools/gates.sh`.
 
 Unlike the patched wgpu releases under `target/forks`, this tree is checked in and needs no bootstrap step.
-The 500-line source rule does not scan third-party vendored code; it remains in force for every first-party
-Rust source file.

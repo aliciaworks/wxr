@@ -1,6 +1,6 @@
 //! What a room's depth does to a fragment, for both ways a depth buffer can mean a distance.
 //!
-//! Split out of `mod.rs` for the size rule, and it is the half that is about a *number* rather than about
+//! Split out of `mod.rs`, and it is the half that is about a *number* rather than about
 //! drawing: [`wxr::DepthEncoding`] says a buffer is either a distance times a scale or a projection between
 //! two planes, and the shader has to get both right rather than one of them. Two encodings is also the shape
 //! this file is tested in - each one gets the case that would pass if the other's arithmetic had been used.

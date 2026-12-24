@@ -13,15 +13,12 @@ cd "$(dirname "$0")/.."
 
 step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 
-step "size (temporary rule: nothing over 500 lines)"
-python3 Tools/check_file_sizes.py
-
 # The README is where anyone starts, and its shell blocks name crates, examples and scripts by path. A name
 # that is not there wastes the reader's time before the command can teach them anything, and nothing else
 # notices: `gates.sh` runs those commands, but a command run here is not a command a reader can run there,
 # and a path that stopped existing when a file moved is the kind of rot that survives a green build. This is
 # existence only, not behaviour - that is what the rest of this file is for - and it is offline and instant,
-# so it belongs beside the size rule rather than after the toolchain.
+# so it belongs first, before the toolchain.
 step "the paths the README names"
 python3 Tools/check_readme_paths.py
 

@@ -1,6 +1,6 @@
 //! The room's depth, as the scene tests against it: what a depth value means, and which slice an eye reads.
 //!
-//! Split out of `mod.rs` for the size rule, and it is the half that is about a *number* rather than about
+//! Split out of `mod.rs`, and it is the half that is about a *number* rather than about
 //! drawing: [`Occlusion`] is the core's `DepthInfo` in the shader's terms, and [`OcclusionUniform`] is the
 //! same thing laid out for the uniform buffer. The two are together because one is the other's source, and a
 //! reader who changes the layout should see the meaning it has to match.
