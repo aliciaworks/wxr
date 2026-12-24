@@ -1,12 +1,11 @@
-diff --git a/wgpu-core/src/instance.rs b/wgpu-core/src/instance.rs
-index 26a3050a4..8ad90d503 100644
---- a/wgpu-core/src/instance.rs
-+++ b/wgpu-core/src/instance.rs
-@@ -1165,6 +1165,7 @@ impl Global {
-             force_fallback_adapter: desc.force_fallback_adapter,
-             compatible_surface: compatible_surface.as_deref(),
-             apply_limit_buckets: desc.apply_limit_buckets,
-+            xr_compatible: desc.xr_compatible,
-         };
-         let adapter = self.instance.request_adapter(&desc, backends)?;
-         let id = self.hub.adapters.prepare(id_in).assign(Arc::new(adapter));
+diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu-core/src/instance.rs b/wgpu-core/src/instance.rs
+--- a/wgpu-core/src/instance.rs	2006-07-24 09:21:28
++++ b/wgpu-core/src/instance.rs	2026-12-24 12:23:05
+@@ -430,6 +430,7 @@
+                 force_fallback_adapter: false,
+                 compatible_surface: None,
+                 apply_limit_buckets,
++                xr_compatible: false,
+             },
+             backends,
+         )

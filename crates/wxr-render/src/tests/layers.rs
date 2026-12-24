@@ -45,6 +45,7 @@ impl Import for Keeping {
             format: wgpu::TextureFormat::Rgba8UnormSrgb,
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         *self.last.borrow_mut() = Some(texture.clone());
         Some(texture)

@@ -31,6 +31,7 @@ fn texel(
         format: wgpu::TextureFormat::R32Float,
         usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     });
     queue.write_texture(
         wgpu::TexelCopyTextureInfo {
@@ -94,6 +95,7 @@ fn typed_texel(
         format: wgpu::TextureFormat::Depth16Unorm,
         usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     });
     let raw = (value.clamp(0.0, 1.0) * u16::MAX as f32).round() as u16;
     queue.write_texture(
@@ -147,6 +149,7 @@ fn typed_room(
         format: wgpu::TextureFormat::Depth16Unorm,
         usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     });
     for (layer, value) in values.iter().enumerate() {
         let raw = (value.clamp(0.0, 1.0) * u16::MAX as f32).round() as u16;

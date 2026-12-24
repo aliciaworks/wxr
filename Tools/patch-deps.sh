@@ -43,8 +43,8 @@ fetch() {
 	echo "patch-deps: $name $version"
 }
 
-fetch wgpu 30.0.1
-fetch wgpu-core 30.0.1
-fetch wgpu-hal 30.0.1
-fetch wgpu-types 30.0.1
+fetch wgpu 31.0.1
+fetch wgpu-core 31.0.1
+fetch wgpu-hal 31.0.1
+fetch wgpu-types 31.0.1
 fetch raw-window-metal 1.1.0

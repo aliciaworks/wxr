@@ -1,7 +1,7 @@
 //! A WebXR backend for wxr, for the browser.
 //!
 //! Renderers that already own an XRWebGLLayer and XRSession can disable the
-//! default `webgpu` feature. Keep a [`FrameSampler`] for each session and sample
+//! default `webgpu` feature. Keep a `FrameSampler` for each session and sample
 //! it inside the XR animation callback. This path shares the WebGPU backend's
 //! input decoder and pose conversion, and has no graphics dependency.
 //!

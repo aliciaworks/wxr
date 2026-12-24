@@ -50,6 +50,7 @@ fn centre_pixel_with(
         format,
         usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     });
     let depth_texture = device.create_texture(&wgpu::TextureDescriptor {
         label: Some("test depth"),
@@ -60,6 +61,7 @@ fn centre_pixel_with(
         format: DEPTH_FORMAT,
         usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     });
     let readback = device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("test readback"),
@@ -288,6 +290,7 @@ impl Import for WrongDepth {
             format: wgpu::TextureFormat::Depth24Plus,
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         }))
     }
 }
@@ -377,6 +380,7 @@ impl Import for Plain {
             // layer test has an importer of its own.
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         }))
     }
 }

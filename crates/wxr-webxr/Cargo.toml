@@ -28,7 +28,7 @@ wxr = { path = "../wxr", version = "0.1.2" }
 wxr-render = { path = "../wxr-render", version = "0.1.2", optional = true }
 thiserror = { workspace = true }
 log = { workspace = true, optional = true }
-wgpu = { workspace = true, optional = true }
+wgpu = { workspace = true, optional = true, features = ["webgpu"] }
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = { version = "0.4", optional = true }
 js-sys = "0.3"

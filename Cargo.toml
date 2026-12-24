@@ -47,9 +47,11 @@ glam = "0.34"
 # The renderer's layer, and the reason the core does not need one: a backend is *given* a device, and what
 # it is given is a wgpu device.
 #
-# 30, because `wgpu-hal`'s backends grew `texture_from_raw` in it - Vulkan's `Device::texture_from_raw`, and
-# Metal's - and without it there is no way to wrap a compositor's image as a wgpu texture, which is the whole
-# of what an OpenXR or an Apple backend has to do with one.
+# 31, the release this workspace is written against. `wgpu-hal`'s backends grew `texture_from_raw` in 30 -
+# Vulkan's `Device::texture_from_raw`, and Metal's - without which there is no way to wrap a compositor's
+# image as a wgpu texture, which is the whole of what an OpenXR or an Apple backend has to do with one; 31
+# is also what the patches below are written against. Default features off because the crates name what
+# they use: std, wgsl and metal here, vulkan from `wxr-openxr`, webgpu from `wxr-webxr` on wasm.
 #
 # **From the registry, and that is the point.** A WebXR *app* needs one field upstream does not have -
 # `RequestAdapterOptions::xr_compatible`, without which a wgpu device cannot be an XR-compatible one and

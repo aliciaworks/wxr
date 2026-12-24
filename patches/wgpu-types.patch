@@ -1,8 +1,7 @@
-diff --git a/wgpu-types/src/adapter.rs b/wgpu-types/src/adapter.rs
-index a146a4b..89faa94 100644
---- a/wgpu-types/src/adapter.rs
-+++ b/wgpu-types/src/adapter.rs
-@@ -54,6 +54,15 @@ pub struct RequestAdapterOptions<S> {
+diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu-types/src/adapter.rs b/wgpu-types/src/adapter.rs
+--- a/wgpu-types/src/adapter.rs	2006-07-24 09:21:28
++++ b/wgpu-types/src/adapter.rs	2026-12-24 12:23:05
+@@ -56,6 +56,15 @@
      ///
      #[doc = link_to_wgc_docs!(["limit bucketing"]: "limits/index.html#Limit-bucketing")]
      pub apply_limit_buckets: bool,
@@ -18,7 +17,7 @@ index a146a4b..89faa94 100644
  }
  
  impl<S> Default for RequestAdapterOptions<S> {
-@@ -63,6 +72,7 @@ impl<S> Default for RequestAdapterOptions<S> {
+@@ -65,6 +74,7 @@
              force_fallback_adapter: false,
              compatible_surface: None,
              apply_limit_buckets: false,

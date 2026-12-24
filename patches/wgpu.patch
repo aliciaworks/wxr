@@ -1,8 +1,7 @@
-diff --git a/wgpu/src/backend/webgpu.rs b/wgpu/src/backend/webgpu.rs
-index 870e98a4b..435805a94 100644
---- a/wgpu/src/backend/webgpu.rs
-+++ b/wgpu/src/backend/webgpu.rs
-@@ -1692,6 +1692,11 @@ impl dispatch::InstanceInterface for ContextWebGpu {
+diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu/src/backend/webgpu.rs b/wgpu/src/backend/webgpu.rs
+--- a/wgpu/src/backend/webgpu.rs	2006-07-24 09:21:28
++++ b/wgpu/src/backend/webgpu.rs	2026-12-24 12:23:05
+@@ -1706,6 +1706,11 @@
          if let Some(mapped_pref) = mapped_power_preference {
              mapped_options.set_power_preference(mapped_pref);
          }
@@ -14,17 +13,16 @@ index 870e98a4b..435805a94 100644
  
          if let Some(gpu) = &self.gpu {
              let adapter_promise = gpu.request_adapter_with_options(&mapped_options);
-diff --git a/wgpu/src/backend/wgpu_core.rs b/wgpu/src/backend/wgpu_core.rs
-index 0494b96ac..adb0fb9a4 100644
---- a/wgpu/src/backend/wgpu_core.rs
-+++ b/wgpu/src/backend/wgpu_core.rs
-@@ -867,6 +867,9 @@ impl dispatch::InstanceInterface for ContextWgpuCore {
+diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu/src/backend/wgpu_core.rs b/wgpu/src/backend/wgpu_core.rs
+--- a/wgpu/src/backend/wgpu_core.rs	2006-07-24 09:21:28
++++ b/wgpu/src/backend/wgpu_core.rs	2026-12-24 12:23:05
+@@ -848,6 +848,9 @@
                      .compatible_surface
-                     .map(|surface| surface.inner.as_core().id),
+                     .map(|surface| &*surface.inner.as_core().wgpu_surface),
                  apply_limit_buckets: false,
 +                // A note for the browser backend and nothing else: there is no native WebXR adapter to ask
 +                // for, so the flag is carried and never acted on here.
 +                xr_compatible: false,
              },
              wgt::Backends::all(),
-             None,
+         );
