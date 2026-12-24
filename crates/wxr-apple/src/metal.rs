@@ -85,11 +85,17 @@ pub unsafe fn texture(
                     | wgpu::TextureUsages::COPY_SRC
                     | wgpu::TextureUsages::TEXTURE_BINDING,
                 view_formats: &[],
+                texture_binding_view_dimension: Some(if layers > 1 {
+                    wgpu::TextureViewDimension::D2Array
+                } else {
+                    wgpu::TextureViewDimension::D2
+                }),
             },
             // The compositor has not told us what state the texture is in, and `UNINITIALIZED` is wgpu's way of
             // saying "transition it yourself, the contents are mine to discard" - which is true: every frame
             // clears it.
             wgpu::TextureUses::UNINITIALIZED,
+            true,
         )
     })
 }

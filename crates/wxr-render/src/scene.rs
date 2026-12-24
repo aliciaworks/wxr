@@ -116,6 +116,7 @@ impl Scene {
             format: wgpu::TextureFormat::R32Float,
             usage: wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         let no_depth_typed = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("wxr no typed depth"),
@@ -130,6 +131,7 @@ impl Scene {
             format: wgpu::TextureFormat::Depth32Float,
             usage: wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         let no_depth_view = no_depth.create_view(&wgpu::TextureViewDescriptor::default());
         let no_depth_typed_view =

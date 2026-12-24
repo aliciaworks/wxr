@@ -462,9 +462,9 @@ extern "C" {
 impl CGColorSpace {
     #[doc(alias = "CGColorSpaceCreateWithName")]
     #[inline]
-    pub fn with_name(name: &CFString) -> Option<CFRetained<CGColorSpace>> {
+    pub fn with_name(name: Option<&CFString>) -> Option<CFRetained<CGColorSpace>> {
         extern "C-unwind" {
-            fn CGColorSpaceCreateWithName(name: &CFString) -> Option<NonNull<CGColorSpace>>;
+            fn CGColorSpaceCreateWithName(name: Option<&CFString>) -> Option<NonNull<CGColorSpace>>;
         }
         let ret = unsafe { CGColorSpaceCreateWithName(name) };
         ret.map(|ret| unsafe { CFRetained::from_raw(ret) })

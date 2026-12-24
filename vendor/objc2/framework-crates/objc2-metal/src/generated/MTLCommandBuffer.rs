@@ -430,7 +430,7 @@ extern_protocol!(
         /// Add a block to be called when this command buffer has completed execution.
         #[unsafe(method(addCompletedHandler:))]
         #[unsafe(method_family = none)]
-        fn addCompletedHandler(&self, block: &MTLCommandBufferHandler);
+        unsafe fn addCompletedHandler(&self, block: *const MTLCommandBufferHandler);
 
         /// Synchronously wait for this command buffer to complete.
         #[unsafe(method(waitUntilCompleted))]

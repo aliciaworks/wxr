@@ -96,7 +96,7 @@ impl wxr_render::Import for Images {
             wxr_render::DEPTH_FORMAT,
             // Read-write, because a pass both tests against it and writes the nearer fragment: this is the
             // buffer the app *draws* its depth into, not one the runtime filled.
-            wgpu::TextureUses::DEPTH_STENCIL_WRITE,
+            wgpu::TextureUses::DEPTH_WRITE,
             wgpu::TextureUsages::RENDER_ATTACHMENT,
             image.depth?,
         )
@@ -203,6 +203,7 @@ fn wrap(
         format,
         usage: hal_usage,
         memory_flags: wgpu::hal::MemoryFlags::empty(),
+        texture_binding_view_dimension: Some(binding_dimension(size)),
         view_formats: Vec::new(),
     };
     // SAFETY: the image is the runtime's and stays valid while the session does, which is longer than this
@@ -234,11 +235,22 @@ fn wrap(
                 format,
                 usage,
                 view_formats: &[],
+                texture_binding_view_dimension: Some(binding_dimension(size)),
             },
             // The image arrived from a compositor that has not told us what state it is in, and
             // `UNINITIALIZED` is wgpu's way of saying "transition it yourself, the contents are mine to
             // discard" - which is true: every frame clears it, and the depth map is refilled every frame too.
             wgpu::TextureUses::UNINITIALIZED,
+            // The runtime owns the image and wgpu need not clear it on import.
+            true,
         )
     })
+}
+
+fn binding_dimension(size: wgpu::Extent3d) -> wgpu::TextureViewDimension {
+    if size.depth_or_array_layers > 1 {
+        wgpu::TextureViewDimension::D2Array
+    } else {
+        wgpu::TextureViewDimension::D2
+    }
 }

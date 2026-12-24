@@ -387,13 +387,12 @@ fn read(texture: &ProtocolObject<dyn MTLTexture>, size: usize, texel: usize) -> 
     command.waitUntilCompleted();
     // `contents` hands back a pointer and promises nothing about it, so what the two statements below
     // have to establish is the one thing it does not: that the memory is this function's to read.
-    let contents = buffer.contents();
-    if contents.is_null() {
-        return None;
-    }
+
     // SAFETY: the buffer is shared, so its contents are the CPU's to read now the command buffer is done,
     // and it is `FACES * face` bytes long - which is the length asked for below.
-    Some(unsafe { std::slice::from_raw_parts(contents.cast::<u8>(), FACES * face).to_vec() })
+    Some(unsafe {
+        std::slice::from_raw_parts(buffer.contents().cast::<u8>().as_ptr(), FACES * face).to_vec()
+    })
 }
 
 /// Six faces of bytes as six faces of RGBA, in the order the projection reads them.

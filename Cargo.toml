@@ -62,7 +62,7 @@ glam = "0.34"
 # page - the one crate here that *asks* for an XR-compatible adapter - gets the field, and a crate that depends
 # on wxr resolves `wgpu` from the registry and unifies with the renderer it already has. An app that wants a
 # WebXR session patches it in the same way; the README says so.
-wgpu = "30"
+wgpu = { version = "31", default-features = false, features = ["std", "wgsl", "metal"] }
 thiserror = "2"
 log = "0.4"
 

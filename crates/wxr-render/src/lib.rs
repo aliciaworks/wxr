@@ -423,6 +423,7 @@ impl Renderer {
                 format: DEPTH_FORMAT,
                 usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             });
             *self.depth_textures.get_mut(index)? = Some(OwnDepth {
                 texture,

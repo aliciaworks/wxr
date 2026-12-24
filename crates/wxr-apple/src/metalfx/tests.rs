@@ -117,6 +117,7 @@ fn texture(device: &wgpu::Device, size: u32, clear: bool) -> wgpu::Texture {
         format: wgpu::TextureFormat::Bgra8Unorm,
         usage,
         view_formats: &[],
+        texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
     })
 }
 

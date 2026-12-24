@@ -120,10 +120,7 @@ pub(super) unsafe fn read_vectors(source: &ar_geometry_source_t) -> Vec<Vec3> {
         let stride = ar_geometry_source_t::stride(source);
         let offset = ar_geometry_source_t::offset(source);
         let buffer = ar_geometry_source_t::buffer(source);
-        let base = buffer.contents().cast::<u8>();
-        if base.is_null() {
-            return Vec::new();
-        }
+        let base = buffer.contents().cast::<u8>().as_ptr();
         (0..count)
             .map(|i| {
                 let at = base.add(offset + i * stride).cast::<f32>();
@@ -157,10 +154,7 @@ pub(super) unsafe fn read_indices(faces: &ar_geometry_element_t) -> Vec<u32> {
         };
         let bytes = ar_geometry_element_t::bytes_per_index(faces);
         let buffer = ar_geometry_element_t::buffer(faces);
-        let base = buffer.contents().cast::<u8>();
-        if base.is_null() {
-            return Vec::new();
-        }
+        let base = buffer.contents().cast::<u8>().as_ptr();
         // Two widths and no others: an index list is 16- or 32-bit, and a third is a mesh this cannot read -
         // and empty is the honest answer to that, as it is for a format above.
         let read: fn(*const u8) -> u32 = match bytes {
@@ -255,10 +249,7 @@ unsafe fn read_classifications(source: &ar_geometry_source_t) -> Vec<i64> {
         let offset = ar_geometry_source_t::offset(source);
         let format = ar_geometry_source_t::format(source);
         let buffer = ar_geometry_source_t::buffer(source);
-        let base = buffer.contents().cast::<u8>();
-        if base.is_null() {
-            return Vec::new();
-        }
+        let base = buffer.contents().cast::<u8>().as_ptr();
         // `ar_mesh_classification_t` is an integer enum, and which width the runtime wrote is what its format
         // says - so each of the integer formats is read as itself and widened, and a float or a vector is a
         // source this cannot read.
