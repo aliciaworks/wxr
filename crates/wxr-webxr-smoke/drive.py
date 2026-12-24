@@ -208,6 +208,8 @@ class Pipe:
                 return None
             if answer.get("id") == wanted:
                 return answer
+            if answer.get("method") in ("Runtime.consoleAPICalled", "Runtime.exceptionThrown"):
+                print(f"smoke: browser: {json.dumps(answer)[:1200]}", flush=True)
 
 
 def open_page(browser: str, url: str) -> tuple[subprocess.Popen, Pipe, str]:

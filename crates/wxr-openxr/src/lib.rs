@@ -16,6 +16,8 @@
 //! loop is the core's `begin` / `views` / `end`, with `Wait` frames left to the backend to finish:
 //!
 //! ```no_run
+//! # #[cfg(all(not(target_family = "wasm"), not(target_vendor = "apple")))]
+//! # mod quick_start {
 //! use wxr::{Backend as _, Session as _};
 //!
 //! fn connect(
@@ -36,6 +38,7 @@
 //!     }
 //!     Ok(())
 //! }
+//! # }
 //! ```
 //!
 //! Device creation and a complete frame loop are in

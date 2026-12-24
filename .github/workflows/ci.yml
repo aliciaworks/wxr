@@ -107,6 +107,56 @@ jobs:
       # The whole workspace, because a host-only crate is empty here and a wasm-only one is not.
       - run: cargo clippy --workspace --all-targets --target wasm32-unknown-unknown -- -D warnings
 
+  # The browser half: the WebXR smoke page driven through a real Chromium over the DevTools pipe, and the
+  # frame sampler's Node consumer. Both run a build no clippy job can see and neither was run by CI
+  # before. Chromium comes from Playwright's download only - no Node project, no Playwright library; the
+  # driver is handed the headless shell's path through WXR_BROWSER. Two wasm-bindgen CLIs, one per lock they bind
+  # against: the workspace's 0.2.129 for the smoke page and Tools/frame-sampler's pinned 0.2.130 for its
+  # Node test. The smoke is two pages and the gpu one needs WebGPU on a runner with no GPU, which the
+  # driver asks Chromium for with its SwiftShader flags.
+  web:
+    name: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Playwright's own variable: the download goes under the checkout, where the cache below can find
+      # it without knowing the runner's home layout.
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Cache cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+          key: ${{ runner.os }}-web-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-web-cargo-
+      - name: Cache Chromium
+        uses: actions/cache@v6
+        with:
+          path: .playwright
+          key: ${{ runner.os }}-playwright-1.66.1-chromium
+      - uses: ./.github/actions/patched-deps
+      - name: wasm-bindgen
+        run: |
+          for version in 0.2.129 0.2.130; do
+            mkdir -p "$HOME/.wasm-bindgen/$version"
+            curl -sSfL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$version/wasm-bindgen-$version-x86_64-unknown-linux-musl.tar.gz" \
+              | tar -xz -C "$HOME/.wasm-bindgen/$version" --strip-components=1
+          done
+      - name: Chromium
+        run: npx --yes playwright@1.66.1 install --with-deps chromium
+      - name: The WebXR smoke page in Chromium
+        run: |
+          browser=$(ls -d "$PLAYWRIGHT_BROWSERS_PATH"/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell | sort -V | tail -1)
+          PATH="$HOME/.wasm-bindgen/0.2.129:$PATH" WXR_BROWSER="$browser" python3 crates/wxr-webxr-smoke/drive.py
+      - name: The frame sampler in Node
+        run: PATH="$HOME/.wasm-bindgen/0.2.130:$PATH" sh Tools/frame-sampler/test.sh
+
   # The other half of the same argument, for the targets that were never in it - and done the stronger way,
   # because a public repository gets arm64 runners free. `wxr-openxr`'s dependency gate is
   # `all(not(wasm), not(target_vendor = "apple"))`, which is a claim about Windows and every Linux, and
