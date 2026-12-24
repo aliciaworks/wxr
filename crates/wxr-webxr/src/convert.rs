@@ -3,10 +3,12 @@
 //! Everything here is one direction or the other between what the generated WebXR bindings report and what the
 //! core says, kept together so the mappings can be read next to each other.
 
+#[cfg(feature = "webgpu")]
 use crate::sys::{
-    DomPointInit, XrHandJoint, XrPose, XrReferenceSpace, XrReferenceSpaceType, XrRigidTransform,
-    XrSessionMode, XrVisibilityState,
+    DomPointInit, XrHandJoint, XrReferenceSpace, XrReferenceSpaceType, XrSessionMode,
+    XrVisibilityState,
 };
+use crate::sys::{XrPose, XrRigidTransform};
 
 use wxr::glam::{Quat, Vec3};
 
@@ -14,6 +16,7 @@ use wxr::glam::{Quat, Vec3};
 ///
 /// It is the same vocabulary: WebXR is where the core's [`wxr::Visibility`] came from, three rungs and all.
 /// Nothing is folded and nothing is invented.
+#[cfg(feature = "webgpu")]
 pub(crate) fn visibility(state: XrVisibilityState) -> wxr::Visibility {
     match state {
         XrVisibilityState::Visible => wxr::Visibility::Visible,
@@ -26,6 +29,7 @@ pub(crate) fn visibility(state: XrVisibilityState) -> wxr::Visibility {
 }
 
 /// Which browser session mode a core one is, which is WebXR's own three values.
+#[cfg(feature = "webgpu")]
 pub(crate) fn session_mode(mode: wxr::SessionMode) -> XrSessionMode {
     match mode {
         wxr::SessionMode::Inline => XrSessionMode::Inline,
@@ -35,6 +39,7 @@ pub(crate) fn session_mode(mode: wxr::SessionMode) -> XrSessionMode {
 }
 
 /// Which WebXR reference space a core one is.
+#[cfg(feature = "webgpu")]
 pub(crate) fn reference_space_type(kind: wxr::SpaceKind) -> XrReferenceSpaceType {
     match kind {
         wxr::SpaceKind::Viewer => XrReferenceSpaceType::Viewer,
@@ -47,6 +52,7 @@ pub(crate) fn reference_space_type(kind: wxr::SpaceKind) -> XrReferenceSpaceType
 }
 
 /// A space at `offset` inside `base`, which is WebXR's `getOffsetReferenceSpace`.
+#[cfg(feature = "webgpu")]
 pub(crate) fn offset_reference_space(
     base: &XrReferenceSpace,
     offset: wxr::Pose,
@@ -59,6 +65,7 @@ pub(crate) fn offset_reference_space(
 ///
 /// A position is a point and a quaternion one with four coordinates, which is the shape the constructor asks
 /// for - the constructor, because an `XRRigidTransform` has no setters worth using.
+#[cfg(feature = "webgpu")]
 pub(crate) fn rigid(pose: wxr::Pose) -> Result<XrRigidTransform, wxr::Error> {
     let position = DomPointInit::new();
     position.set_x(pose.position.x as f64);
@@ -77,6 +84,7 @@ pub(crate) fn rigid(pose: wxr::Pose) -> Result<XrRigidTransform, wxr::Error> {
 ///
 /// A one-to-one match, because it is WebXR's own list: the core took the names from the specification rather
 /// than inventing a vocabulary of its own.
+#[cfg(feature = "webgpu")]
 pub(crate) fn hand_joint(joint: wxr::HandJoint) -> XrHandJoint {
     match joint {
         wxr::HandJoint::Wrist => XrHandJoint::Wrist,
@@ -155,6 +163,7 @@ pub(crate) fn motion(pose: &XrPose) -> Option<wxr::Motion> {
 /// have to be read back out of it. The matrix is column-major and this is the standard inverse - the
 /// horizontal scale is the first element, the vertical the sixth, and the two offsets are what make the
 /// projection asymmetric.
+#[cfg(feature = "webgpu")]
 pub(crate) fn field_of_view(projection: &[f32]) -> wxr::FieldOfView {
     let at = |index: usize| projection[index];
     let (x_scale, y_scale) = (at(0), at(5));

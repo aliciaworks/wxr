@@ -13,38 +13,7 @@
 
 use super::*;
 
-use crate::sys::{GamepadHapticActuator, XrInputSource};
-
-/// The gamepad a source carries, if it carries one.
-///
-/// A controller has one, and a hand, a gaze cursor and a transient screen pointer have none. It is a separate
-/// question from the actuator below because a frame asks several things of the same gamepad - what buttons
-/// are down, what the axes say, whether it can be felt - and the getter hands back a new wrapper each call.
-/// Reading it once per source per frame is what keeps those questions from making objects the frame drops.
-pub(super) fn gamepad(source: &XrInputSource) -> Option<web_sys::Gamepad> {
-    let value = source.gamepad();
-    (!value.is_null_or_undefined())
-        .then_some(value)
-        .and_then(|value| value.dyn_into::<web_sys::Gamepad>().ok())
-}
-
-/// The actuator a gamepad buzzes with, if it has one.
-///
-/// `Gamepad.hapticActuators` is the list and the first is the one every platform that has one puts first: a
-/// controller with two motors is a controller with an order, and the specification does not say which motor
-/// is which. A gamepad with no actuators is a source that cannot be felt - which is `None`, and what
-/// `InputSource::haptics` and `Features::HAPTICS` are both built on.
-pub(super) fn actuator_of(gamepad: &web_sys::Gamepad) -> Option<GamepadHapticActuator> {
-    gamepad
-        .haptic_actuators()
-        .iter()
-        .find_map(|value| value.dyn_into::<GamepadHapticActuator>().ok())
-}
-
-/// The actuator a source buzzes with, if it has a gamepad and one on it.
-pub(super) fn actuator(source: &XrInputSource) -> Option<GamepadHapticActuator> {
-    actuator_of(&gamepad(source)?)
-}
+pub(super) use crate::sampler::actuator;
 
 impl WebXrSession {
     /// `GamepadHapticActuator.pulse`, which the browser measures in milliseconds.
@@ -68,20 +37,7 @@ impl WebXrSession {
             .ok_or_else(|| wxr::Error::Unsupported("haptics".into()))?;
         let actuator = actuator(&input)
             .ok_or_else(|| wxr::Error::Unsupported("haptics on this source".into()))?;
-        // `clamp` passes NaN through, and `pulse` takes a WebIDL `double`, whose conversion rejects NaN with a
-        // `TypeError` - an exception out of the wasm frame rather than a buzz. NaN is not an intensity, so it
-        // becomes the quiet end of the range, and the infinities keep the clamp.
-        let intensity = if intensity.is_nan() {
-            0.0
-        } else {
-            intensity.clamp(0.0, 1.0)
-        };
-        let _ = actuator.pulse(
-            intensity as f64,
-            // Fractional rather than whole milliseconds: a sub-millisecond buzz truncated to zero is no
-            // buzz at all, and the browser takes the number as a double.
-            duration.as_secs_f64() * 1000.0,
-        );
+        let _ = crate::sampler::pulse(&actuator, intensity, duration);
         Ok(())
     }
 
@@ -98,6 +54,11 @@ impl WebXrSession {
             .ok_or_else(|| wxr::Error::Unsupported("haptics".into()))?;
         let actuator = actuator(&input)
             .ok_or_else(|| wxr::Error::Unsupported("haptics on this source".into()))?;
+        if !js_sys::Reflect::get(&actuator, &JsValue::from_str("reset"))
+            .is_ok_and(|reset| reset.is_function())
+        {
+            return Err(wxr::Error::Unsupported("haptic reset".into()));
+        }
         let _ = actuator.reset();
         Ok(())
     }

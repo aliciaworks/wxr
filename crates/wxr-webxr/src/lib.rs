@@ -1,5 +1,12 @@
 //! A WebXR backend for wxr, for the browser.
 //!
+//! Renderers that already own an XRWebGLLayer and XRSession can disable the
+//! default `webgpu` feature. Keep a [`FrameSampler`] for each session and sample
+//! it inside the XR animation callback. This path shares the WebGPU backend's
+//! input decoder and pose conversion, and has no graphics dependency.
+//!
+//! With the default features enabled:
+//!
 //! WebXR is the one of the three platforms that is a *specification* rather than a vendor's API, which is
 //! why the core is shaped like it - and it is also the one that does not fit a synchronous session. Three
 //! things arrive as promises or as callbacks instead of as calls:
@@ -92,34 +99,54 @@ extern crate alloc;
 #[allow(missing_docs)]
 pub mod sys;
 
+#[cfg(feature = "webgpu")]
 mod anchors;
 mod convert;
+mod sampler;
+pub use sampler::{ControllerDetails, EyeView, FrameSampler};
+#[cfg(feature = "webgpu")]
 mod depth;
+#[cfg(feature = "webgpu")]
 mod hit;
+#[cfg(feature = "webgpu")]
 mod import;
 mod input;
+#[cfg(feature = "webgpu")]
 mod layers;
+#[cfg(feature = "webgpu")]
 mod light;
+#[cfg(feature = "webgpu")]
 mod planes;
+#[cfg(feature = "webgpu")]
 mod session;
+#[cfg(feature = "webgpu")]
 mod throws;
 
+#[cfg(feature = "webgpu")]
 pub use import::Images;
+#[cfg(feature = "webgpu")]
 pub use session::{FrameImage, WebXrSession};
 
 /// The transform the world-understanding modules reach by name, kept at the root so a module can say
 /// `crate::transform`.
 pub(crate) use convert::transform;
 
+#[cfg(feature = "webgpu")]
 use std::cell::RefCell;
+#[cfg(feature = "webgpu")]
 use std::rc::Rc;
 
 use wasm_bindgen::prelude::*;
+#[cfg(feature = "webgpu")]
 use wasm_bindgen_futures::JsFuture;
 
+#[cfg(feature = "webgpu")]
 use crate::convert::session_mode;
+#[cfg(feature = "webgpu")]
 use crate::session::Connect;
-use crate::sys::{XrDepthStateInit, XrSession, XrSessionInit, XrSessionMode, XrSystem};
+#[cfg(feature = "webgpu")]
+use crate::sys::{XrDepthStateInit, XrSession, XrSessionInit};
+use crate::sys::{XrSessionMode, XrSystem};
 
 /// What the renderer made.
 ///
@@ -128,6 +155,7 @@ use crate::sys::{XrDepthStateInit, XrSession, XrSessionInit, XrSessionMode, XrSy
 /// will accept, though - one from an adapter requested with `xrCompatible: true`, which is the field this
 /// workspace's wgpu fork carries and upstream does not. A renderer with any other device gets a session with
 /// the head, the eyes and the timing and no images.
+#[cfg(feature = "webgpu")]
 pub struct Device {
     /// The device the session's `XRGPUBinding` is constructed from.
     pub device: wgpu::Device,
@@ -177,6 +205,7 @@ impl WebXr {
 
 /// A feature list as the browser takes it: an array of strings, which is what a `FrozenArray<DOMString>` is on
 /// the way in as well as on the way out.
+#[cfg(feature = "webgpu")]
 fn features(names: &[&str]) -> JsValue {
     let array = js_sys::Array::new();
     for name in names {
@@ -185,6 +214,7 @@ fn features(names: &[&str]) -> JsValue {
     array.into()
 }
 
+#[cfg(feature = "webgpu")]
 impl wxr::Backend for WebXr {
     type Device = Device;
     type Session = WebXrSession;

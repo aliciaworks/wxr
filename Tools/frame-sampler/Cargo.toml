@@ -1,0 +1,14 @@
+# An independent consumer, to test with the registry dependencies.
+[workspace]
+[package]
+name = "frame-sampler"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wxr-webxr = { path = "../../crates/wxr-webxr", default-features = false }
+wasm-bindgen = "=0.2.130"
