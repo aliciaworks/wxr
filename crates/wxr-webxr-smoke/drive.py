@@ -230,6 +230,11 @@ def open_page(browser: str, url: str) -> tuple[subprocess.Popen, Pipe, str]:
         # One target, and `=new` rather than the bare flag because which one the bare flag means has moved
         # about across releases - and this one is the headless that behaves like the browser.
         "--headless=new",
+        # Ubuntu 24.04 restricts unprivileged user namespaces through AppArmor, which leaves the zygote's
+        # sandbox setup trapping (SIGTRAP) on a CI runner before the browser answers for its targets. The
+        # profile is thrown away and the page is this repository's own, so the sandbox has nothing to
+        # protect here.
+        "--no-sandbox",
         "--no-first-run",
         "--no-default-browser-check",
         # A profile that is thrown away, so a run cannot be helped or hindered by whatever the last left.
