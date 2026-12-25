@@ -25,7 +25,11 @@ job.
   death as above.
 - **`wgpu-hal`** (base 31.0.1) - the `MTLRasterizationRate` objc2 feature and
   `Texture::set_rasterization_rate_map`, so a visionOS fixed-foveation rate map can be attached to a
-  wgpu texture. wxr-apple is the only caller (`src/metal.rs`), and wxr-render already keeps the
+  wgpu texture; plus the `MTLArgument` and `MTLGPUAddress` features its base code needs but no longer
+  declares: objc2-metal 0.3.2 moved `MTLIndexType` and `MTLBuffer::gpuAddress` behind those features,
+  and a lock that resolves 0.3.x to 0.3.2 fails to compile the base's Metal layer without them. The
+  drift is why the patch names them: a patch and its base are one fact, and 0.3.2 is the base the
+  lock resolves. wxr-apple is the only caller (`src/metal.rs`), and wxr-render already keeps the
   neutral side of this seam: `Import::target_rate_map` and the opaque `RateMap`, which is what keeps
   the Metal type out of the renderer. **Dies when** upstream wgpu-hal exposes a rate-map setter, or
   when wxr-apple sets the map on the raw `MTLTexture` handle it already holds and this patch stops

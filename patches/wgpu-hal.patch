@@ -1,7 +1,21 @@
 diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu-hal/Cargo.toml b/wgpu-hal/Cargo.toml
 --- a/wgpu-hal/Cargo.toml	2006-07-24 09:21:28
-+++ b/wgpu-hal/Cargo.toml	2026-12-24 12:23:05
-@@ -452,6 +452,7 @@
++++ b/wgpu-hal/Cargo.toml	2026-12-25 21:49:54
+@@ -438,6 +438,7 @@
+     "MTLCommandBuffer",
+     "MTLCommandEncoder",
+     "MTLCommandQueue",
++    "MTLArgument",
+     "MTLArgumentEncoder",
+     "MTLComputeCommandEncoder",
+     "MTLComputePass",
+@@ -447,11 +448,13 @@
+     "MTLDevice",
+     "MTLDrawable",
+     "MTLEvent",
++    "MTLGPUAddress",
+     "MTLIndirectCommandBuffer",
+     "MTLIndirectCommandEncoder",
      "MTLLibrary",
      "MTLPipeline",
      "MTLPixelFormat",
@@ -11,7 +25,7 @@ diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu-hal/Cargo.toml b/wgpu-hal/Carg
      "MTLRenderPipeline",
 diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu-hal/src/metal/command.rs b/wgpu-hal/src/metal/command.rs
 --- a/wgpu-hal/src/metal/command.rs	2006-07-24 09:21:28
-+++ b/wgpu-hal/src/metal/command.rs	2026-12-24 12:23:05
++++ b/wgpu-hal/src/metal/command.rs	2026-12-25 21:47:40
 @@ -935,6 +935,9 @@
  
          autoreleasepool(|_| {
@@ -55,7 +69,7 @@ diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu-hal/src/metal/command.rs b/wgp
              let mut sba_index = 0;
 diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu-hal/src/metal/device.rs b/wgpu-hal/src/metal/device.rs
 --- a/wgpu-hal/src/metal/device.rs	2006-07-24 09:21:28
-+++ b/wgpu-hal/src/metal/device.rs	2026-12-24 12:23:05
++++ b/wgpu-hal/src/metal/device.rs	2026-12-25 21:47:40
 @@ -440,6 +440,7 @@
              array_layers,
              mip_levels,
@@ -90,7 +104,7 @@ diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu-hal/src/metal/device.rs b/wgpu
  
 diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu-hal/src/metal/mod.rs b/wgpu-hal/src/metal/mod.rs
 --- a/wgpu-hal/src/metal/mod.rs	2006-07-24 09:21:28
-+++ b/wgpu-hal/src/metal/mod.rs	2026-12-24 12:23:05
++++ b/wgpu-hal/src/metal/mod.rs	2026-12-25 21:47:40
 @@ -51,7 +51,8 @@
      MTLBlitCommandEncoder, MTLBuffer, MTLCommandBuffer, MTLCommandQueue, MTLComputeCommandEncoder,
      MTLComputePipelineState, MTLCounterSampleBuffer, MTLCullMode, MTLDepthClipMode,
@@ -145,7 +159,7 @@ diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu-hal/src/metal/mod.rs b/wgpu-ha
  impl crate::DynTextureView for TextureView {}
 diff -ruN --exclude=*.orig --exclude=*.rej a/wgpu-hal/src/metal/surface.rs b/wgpu-hal/src/metal/surface.rs
 --- a/wgpu-hal/src/metal/surface.rs	2006-07-24 09:21:28
-+++ b/wgpu-hal/src/metal/surface.rs	2026-12-24 12:23:05
++++ b/wgpu-hal/src/metal/surface.rs	2026-12-25 21:47:40
 @@ -418,6 +418,8 @@
                      height: extent.height,
                      depth: 1,
