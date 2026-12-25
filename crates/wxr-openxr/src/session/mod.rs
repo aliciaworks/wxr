@@ -279,12 +279,32 @@ impl wxr::Session for OpenXrSession {
 
     fn foveated_rendering(&self) -> Result<bool, wxr::Error> {
         // The creation-time cache of the system property: a runtime without the extension is not answering,
-        // and one with it says the system foveates on its own. Whether it is applying that right now is the
-        // per-frame follow-up the core's method documents.
+        // and one with it says the system foveates on its own. Whether it is applying that right now is
+        // `foveated_rendering_active`, below.
         if !self.foveated_rendering {
             return Err(wxr::Error::Unsupported("foveated rendering".into()));
         }
         Ok(true)
+    }
+
+    fn foveated_rendering_active(&self) -> Result<bool, wxr::Error> {
+        if !self.foveated_rendering {
+            return Err(wxr::Error::Unsupported("foveated rendering".into()));
+        }
+        // The gaze, located against the view space at the frame's predicted time - the reading the
+        // extension's own consumers take, and not one of its chains: an orientation that is tracked is a
+        // runtime that is following the wearer's eyes, and therefore foveating. A session that could not
+        // make the space is an unknown, and a frame the runtime will not locate against is one too, rather
+        // than a no it has not earned.
+        let Some(space) = &self.combined_eye else {
+            return Err(wxr::Error::Unsupported("foveated rendering".into()));
+        };
+        let (location, _velocity) = space
+            .relate(&self.view, self.predicted)
+            .map_err(|error| wxr::Error::Present(format!("{error:?}").into()))?;
+        Ok(location
+            .location_flags
+            .contains(xr::SpaceLocationFlags::ORIENTATION_TRACKED))
     }
 
     /// The near and far planes the scene draws with, from `XrCompositionLayerDepthInfoKHR`; saying it turns depth on.

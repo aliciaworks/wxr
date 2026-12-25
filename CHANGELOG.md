@@ -22,11 +22,14 @@ workspace, in which a minor bump is a breaking one.
   rectangles, a frame acquires one image from each, `views` locates the four with each naming its own
   image, and `end` submits a projection layer of four. `Session::image_meta(index)` answers each
   image's own meta, and `wxr-render` draws every view at the size its image is; see `docs/quad-views.md`.
-- **Gaze-driven foveation** (`wxr`, `wxr-openxr`): `Features::FOVEATED_RENDERING` and
-  `Session::foveated_rendering`, which asks whether the runtime foveates on its own rather than by the
-  app's `set_foveation` request. The mock answers behind a flag; the OpenXR backend reads
-  `XR_VARJO_foveated_rendering`'s system property once at creation. Whether the runtime is applying it
-  *right now* - the per-frame configuration and locate chains - is a documented follow-up, not a guess.
+- **Gaze-driven foveation** (`wxr`, `wxr-openxr`): `Features::FOVEATED_RENDERING`,
+  `Session::foveated_rendering` and `Session::foveated_rendering_active`, which ask whether the runtime
+  foveates on its own rather than by the app's `set_foveation` request, and whether it is following the
+  wearer's eyes this frame. The mock answers both behind a flag; the OpenXR backend reads
+  `XR_VARJO_foveated_rendering`'s system property once at creation and locates the extension's combined
+  eye space per frame - the reading the extension's own consumers take. The extension's two chains are
+  requests for foveated views rather than readings, and that request half is not landed; see
+  `docs/foveated-rendering.md`.
 - `MockBackend` is `#[non_exhaustive]`: it grows a field per capability a test can ask for, and a
   downstream exhaustive literal is a compile error waiting for the next one. Build it with `Default`
   and assign the fields a test needs.

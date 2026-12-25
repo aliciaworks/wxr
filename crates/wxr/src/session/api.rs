@@ -123,11 +123,24 @@ pub trait Session: Downcast {
     /// This is the other half of the foveation story: `set_foveation` is the app telling the compositor how
     /// much to blur, and this asks whether the runtime is already doing the smarter thing itself, where the
     /// blur follows the eyes. What a platform can honestly answer differs: OpenXR's
-    /// `XR_VARJO_foveated_rendering` reports whether the *system* supports it, and whether the runtime is
-    /// applying it right now is read per frame from the configuration and locate chains - a follow-up this
-    /// method does not guess at. `Err(Unsupported)` where the platform has no such concept, which is most of
-    /// them: a runtime without the extension is not answering, and silence is the honest answer.
+    /// `XR_VARJO_foveated_rendering` reports whether the *system* supports it, and
+    /// [`foveated_rendering_active`](Session::foveated_rendering_active) is the per-frame half - whether
+    /// the runtime is following the wearer's eyes right now. `Err(Unsupported)` where the platform has no
+    /// such concept, which is most of them: a runtime without the extension is not answering, and silence
+    /// is the honest answer.
     fn foveated_rendering(&self) -> Result<bool, Error> {
+        Err(Error::Unsupported("foveated rendering".into()))
+    }
+
+    /// Whether the runtime is foveating *this* frame - whether the wearer's gaze is tracked and the
+    /// runtime's own foveation is engaged, as opposed to [`foveated_rendering`](Session::foveated_rendering)
+    /// saying the system supports it.
+    ///
+    /// A per-frame question, answered from the gaze: a runtime that follows the wearer's eyes is foveating,
+    /// and one whose eye tracking has lapsed is not. It is meaningful inside a frame, where the predicted
+    /// display time exists; a session whose runtime would not answer says `Err(Unsupported)` rather than a
+    /// no it has not earned, and a platform without gaze-driven foveation at all answers the same way.
+    fn foveated_rendering_active(&self) -> Result<bool, Error> {
         Err(Error::Unsupported("foveated rendering".into()))
     }
 

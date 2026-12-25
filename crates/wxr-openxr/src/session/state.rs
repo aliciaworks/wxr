@@ -90,6 +90,11 @@ pub struct OpenXrSession {
     /// Whether the system foveates on its own, read once from the system property at creation: a fact about
     /// the runtime rather than the frame, so it is a cache here and not a query per call.
     pub(super) foveated_rendering: bool,
+    /// The combined eye space - the wearer's gaze - made once at creation where the runtime foveates on
+    /// its own, and located per frame against the view space to learn whether the runtime is following the
+    /// eyes right now. `None` where the runtime would not make the space, which is an unknown rather than
+    /// a no.
+    pub(super) combined_eye: Option<xr::Space>,
     /// The swapchains a granted request made, one per quad view, each sized from its configuration view's
     /// recommended rectangle. Empty while the request is not granted.
     pub(super) quad_swapchains: Vec<xr::Swapchain<xr::Vulkan>>,

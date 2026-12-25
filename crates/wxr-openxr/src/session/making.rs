@@ -176,6 +176,24 @@ impl OpenXrSession {
         // can" is a fact at the one moment the system properties are asked, and not a hope per call.
         let foveated_rendering =
             display::foveated_rendering_supported(&backend.instance, backend.system);
+        // The combined eye space is the gaze, and it is how a frame learns the runtime is following the
+        // wearer's eyes: made once, where the system says the runtime foveates on its own, and located per
+        // frame against the view space. A runtime that will not make it leaves the session without one,
+        // and `foveated_rendering_active` then says so rather than guessing.
+        let combined_eye = if foveated_rendering {
+            match session.create_reference_space(
+                xr::ReferenceSpaceType::COMBINED_EYE_VARJO,
+                xr::Posef::IDENTITY,
+            ) {
+                Ok(space) => Some(space),
+                Err(error) => {
+                    log::debug!("wxr-openxr: no combined eye space: {error:?}");
+                    None
+                }
+            }
+        } else {
+            None
+        };
         let planes = PlaneDetector::new(&session, backend.spatial.planes);
         let anchors = Anchors::new(
             &session,
@@ -215,6 +233,7 @@ impl OpenXrSession {
             keyboard_supported: backend.keyboard_tracking,
             quad_views: backend.quad_views,
             foveated_rendering,
+            combined_eye,
             quad_rendering: false,
             quad_swapchains: Vec::new(),
             quad_images: Vec::new(),

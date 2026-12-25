@@ -352,6 +352,10 @@ fn the_foveating_runtime_is_a_flag_and_the_floor_is_silence() {
         matches!(session.foveated_rendering(), Ok(true)),
         "the flag is the runtime that follows the eyes"
     );
+    assert!(
+        matches!(session.foveated_rendering_active(), Ok(true)),
+        "a runtime that foveates on its own is following the eyes"
+    );
 }
 
 #[test]

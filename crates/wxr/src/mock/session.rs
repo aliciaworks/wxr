@@ -106,6 +106,16 @@ impl Session for MockSession {
         Ok(true)
     }
 
+    fn foveated_rendering_active(&self) -> Result<bool, Error> {
+        if !self.foveated_rendering {
+            return Err(Error::Unsupported("foveated rendering".into()));
+        }
+        // A mock's runtime tracks the wearer's eyes whenever it foveates: there is no gaze to lapse here,
+        // so the flag is both halves of the story, and a test that wants the lapse asks a runtime that
+        // says so.
+        Ok(true)
+    }
+
     fn quad_views_frame(&mut self, space: ReferenceSpace) -> Result<Vec<QuadViewFrame>, Error> {
         if !self.quad_views {
             return Err(Error::Unsupported("quad views".into()));
