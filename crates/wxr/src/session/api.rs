@@ -267,6 +267,17 @@ pub trait Session: Downcast {
         Err(Error::Unsupported("quad views".into()))
     }
 
+    /// Ask for the session to draw with the quad-views configuration from now on, and to keep answering
+    /// [`Session::quad_views_frame`] for the frames that follow.
+    ///
+    /// The request is opt-in because it changes what a frame carries: four located views and four images
+    /// instead of two and one, which is a frame every existing caller draws differently. A session whose
+    /// runtime lacks [`Features::QUAD_VIEWS`] says [`Error::Unsupported`] and changes nothing; a session
+    /// that has it grants the request, and the stereo answer stands until the next frame.
+    fn set_quad_views(&mut self, _enabled: bool) -> Result<(), Error> {
+        Err(Error::Unsupported("quad views".into()))
+    }
+
     /// Fill in the part of one view's picture the display shows, and let an empty mask mean the whole view.
     /// `view` indexes the frame's views, which is what [`Event::VisibilityMaskChanged`] carries; the mask is in
     /// that eye's view space on the plane `z = -1`, as [VisibilityMask] describes. A session without

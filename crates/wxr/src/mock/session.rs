@@ -89,6 +89,14 @@ impl Session for MockSession {
         ])
     }
 
+    fn set_quad_views(&mut self, enabled: bool) -> Result<(), Error> {
+        if enabled && !self.quad_views {
+            return Err(Error::Unsupported("quad views".into()));
+        }
+        self.quad_rendering = enabled;
+        Ok(())
+    }
+
     fn quad_views_frame(&mut self, space: ReferenceSpace) -> Result<Vec<QuadViewFrame>, Error> {
         if !self.quad_views {
             return Err(Error::Unsupported("quad views".into()));

@@ -58,6 +58,14 @@ sub-image, all in the space the views were located in. A frame whose locate
 answered anything other than four valid views submits no projection layer,
 which is what a frame with no views already does.
 
+**The image model is the constraint the render half inherits.** A stereo frame
+names one image and separates the eyes by array layer: `Session::image` answers
+for index zero only, `image_count` is one, and a view's `layer` is its eye. Four
+quad views of differing sizes cannot share one image's layers, so the quad path
+needs four swapchains and a frame whose images are the four acquired handles -
+and the mock's single-image model has to grow with it or the mock will lie about
+what a quad frame carries.
+
 **Verification, honestly.** Monado does not carry the extension, so no CI job
 can run this path; the openxr job compiles it and the mock tests its shape.
 Real verification is a Varjo or Quest runtime by hand, and until that happens

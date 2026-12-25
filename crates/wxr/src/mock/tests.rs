@@ -385,12 +385,28 @@ fn the_quad_views_answer_in_the_runtime_order_and_only_when_asked_for() {
         "the inner view opens narrower"
     );
 
-    let mut session = MockBackend::default()
+    // The request is refused where the configuration is not, granted where it is, and undone by asking
+    // again with false. The frames themselves do not change until the render half lands, so what the test
+    // can check here is the request's own semantics.
+    let mut plain = MockBackend::default()
         .connect((), SessionMode::ImmersiveVr)
         .expect("the mock connects");
-    let space = session.space(SpaceKind::LocalFloor).expect("a floor");
     assert!(
-        session.quad_views_frame(space).is_err(),
+        plain.set_quad_views(true).is_err(),
+        "a session without the configuration cannot be asked to draw quad"
+    );
+    let plain_space = plain.space(SpaceKind::LocalFloor).expect("a floor");
+    assert!(
+        plain.quad_views_frame(plain_space).is_err(),
         "the floor locates nothing"
+    );
+
+    let space = session.space(SpaceKind::LocalFloor).expect("a floor");
+    assert!(session.set_quad_views(true).is_ok());
+    assert!(session.quad_views_frame(space).is_ok());
+    assert!(session.set_quad_views(false).is_ok());
+    assert!(
+        session.quad_views_frame(space).is_ok(),
+        "withdrawing the request leaves the configuration, not the session, in place"
     );
 }

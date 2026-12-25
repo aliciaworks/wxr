@@ -120,6 +120,7 @@ impl Backend for MockBackend {
             stereo: self.stereo,
             quad_layers: self.quad_layers,
             quad_views: self.quad_views,
+            quad_rendering: false,
             hands: self.hands,
             spaces: Vec::new(),
             frames: 0,
@@ -171,6 +172,9 @@ pub struct MockSession {
     image: u32,
     quad_layers: bool,
     quad_views: bool,
+    /// Whether the quad-views request was granted, which is what makes `views` answer the four rather than
+    /// the pair. Off until [`crate::Session::set_quad_views`] says otherwise, and off on the floor.
+    quad_rendering: bool,
     /// Whether the sources are hands, which is what makes `hand` answer with something rather than with an
     /// empty skeleton. A session without it is the floor, and the mock's default.
     hands: bool,
