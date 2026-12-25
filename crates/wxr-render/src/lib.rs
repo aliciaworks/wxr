@@ -258,15 +258,20 @@ impl Renderer {
         });
         let mut drawn = 0;
         for (index, view) in frame.views().iter().enumerate() {
+            // A session whose images differ in size - a quad-views frame, whose four images are four
+            // rectangles - answers each image's own meta; one whose images share a shape answers the
+            // frame's, and the fallback is the frame's meta for the images the session will not describe
+            // individually. The view is drawn at the size its image is, not at the size the frame says.
+            let view_meta = session.image_meta(view.image).unwrap_or(meta);
             // A viewport with no pixels, or one that reaches outside the image, is no place to draw:
             // `set_viewport` refuses both as a validation error rather than a blank picture. Leave the view
             // out, the way a session that could not place it does.
-            if !viewport_fits(view.viewport, meta.extent) {
+            if !viewport_fits(view.viewport, view_meta.extent) {
                 continue;
             }
             // An array layer past the image's own is not a view of it: a session that says so is malformed,
             // and a colour view of the layer would be a validation error rather than a picture.
-            if view.layer >= meta.layers {
+            if view.layer >= view_meta.layers {
                 continue;
             }
             // The room's depth, if this session measured any: imported and let go of in one breath, because the
@@ -285,7 +290,7 @@ impl Renderer {
             };
             // Wrapped here, per view, per frame: the session's handle for *this* frame is the only one that
             // can be drawn into, and a cache would make the first frame's textures outlive their frame.
-            let Some(texture) = importer.texture(device, meta, image) else {
+            let Some(texture) = importer.texture(device, view_meta, image) else {
                 continue;
             };
             // One layer per eye, which is what the viewport is expressed in.
@@ -294,7 +299,7 @@ impl Renderer {
                 array_layer_count: Some(1),
                 ..Default::default()
             });
-            let Some(depth) = self.depth_for(device, importer, meta, view.image, image) else {
+            let Some(depth) = self.depth_for(device, importer, view_meta, view.image, image) else {
                 continue;
             };
             // A one-layer measurement is the view's own; a layered one is indexed by the view.

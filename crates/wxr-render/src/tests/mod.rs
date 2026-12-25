@@ -5,13 +5,13 @@ use std::sync::{Mutex, MutexGuard};
 
 /// One GPU, one test at a time.
 ///
-/// Six of these tests make a device, and two of those go further and read a pixel back off it - which is a
-/// submit followed by `PollType::Wait { timeout: None }`, a wait with no end on it. They used to do all of
-/// it at once. On a machine whose GPU is otherwise idle that works; on one where the display server and a
-/// browser are using it too, the suite deadlocks somewhere inside the driver, and what the hang looks like
-/// is *all six* "running for over 60 seconds" with no CPU time at all.
+/// Twenty-one of these tests make a device, and seven of those go further and read a pixel back off it -
+/// which is a submit followed by `PollType::Wait { timeout: None }`, a wait with no end on it. They used to
+/// do all of it at once. On a machine whose GPU is otherwise idle that works; on one where the display
+/// server and a browser are using it too, the suite deadlocks somewhere inside the driver, and what the
+/// hang looks like is *all of them* "running for over 60 seconds" with no CPU time at all.
 ///
-/// All six and not the two is the part worth keeping. The two unbounded waits are the ones with no way out
+/// All twenty-one and not the seven is the part worth keeping. The two unbounded waits are the ones with no way out
 /// of them, and the other four are stuck behind those, so a fix aimed at the wait would have been a fix for
 /// two thirds of a deadlock. It also does not reproduce when the same binary is run on its own, which is
 /// what made it look like two other things first.
