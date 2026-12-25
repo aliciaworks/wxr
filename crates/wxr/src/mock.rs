@@ -68,6 +68,10 @@ pub struct MockBackend {
     /// two - which it does not by default, for the reason the layers are not: the floor is two eyes and
     /// nothing else, and a test that wants the foveated pair asks for it.
     pub quad_views: bool,
+    /// Whether this mock's runtime foveates on its own - gaze-driven, per the runtime's settings - which it
+    /// does not by default, for the reason the quad views are not: the floor is a runtime that draws what it
+    /// is told and nothing more, and a test that wants the foveating runtime asks for it.
+    pub foveated_rendering: bool,
     /// Whether the two sources are hands with skeletons behind them, which they are not by default for the
     /// same reason the layers are not: a session without hand tracking is the floor, and a test that wants
     /// fingers asks for them.
@@ -91,6 +95,7 @@ impl Default for MockBackend {
             ],
             quad_layers: false,
             quad_views: false,
+            foveated_rendering: false,
             hands: false,
         }
     }
@@ -124,6 +129,7 @@ impl Backend for MockBackend {
             stereo: self.stereo,
             quad_layers: self.quad_layers,
             quad_views: self.quad_views,
+            foveated_rendering: self.foveated_rendering,
             quad_rendering: false,
             quad_image_handles: [0; 4],
             hands: self.hands,
@@ -177,6 +183,9 @@ pub struct MockSession {
     image: u32,
     quad_layers: bool,
     quad_views: bool,
+    /// Whether this runtime foveates on its own, which is what [`Session::foveated_rendering`](crate::Session::foveated_rendering)
+    /// answers for: `false` is a runtime with no such concept, the floor's answer.
+    foveated_rendering: bool,
     /// Whether the quad-views request was granted, which is what makes `views` answer the four rather than
     /// the pair. Off until [`crate::Session::set_quad_views`] says otherwise, and off on the floor.
     quad_rendering: bool,

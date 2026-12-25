@@ -87,6 +87,9 @@ pub struct OpenXrSession {
     /// Whether the quad-views request was granted, which is what makes a frame carry four located views
     /// and four images rather than the pair.
     pub(super) quad_rendering: bool,
+    /// Whether the system foveates on its own, read once from the system property at creation: a fact about
+    /// the runtime rather than the frame, so it is a cache here and not a query per call.
+    pub(super) foveated_rendering: bool,
     /// The swapchains a granted request made, one per quad view, each sized from its configuration view's
     /// recommended rectangle. Empty while the request is not granted.
     pub(super) quad_swapchains: Vec<xr::Swapchain<xr::Vulkan>>,

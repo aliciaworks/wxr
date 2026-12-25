@@ -159,6 +159,11 @@ impl OpenXrSession {
         if self.quad_views {
             features = features.union(wxr::Features::QUAD_VIEWS);
         }
+        // The foveating runtime is a system property turned into a cache at creation, so the bit is set
+        // from the cache: a session answers `foveated_rendering` only where the runtime has the extension.
+        if self.foveated_rendering {
+            features = features.union(wxr::Features::FOVEATED_RENDERING);
+        }
         // Whether the display can say which part of a view it shows, which is a fact about the instance that
         // was turned into a cache at session creation rather than asked now.
         if self.visibility_masks.is_some() {
@@ -166,4 +171,38 @@ impl OpenXrSession {
         }
         features
     }
+}
+
+/// Whether the system foveates on its own, from `XrSystemFoveatedRenderingPropertiesVARJO` chained to
+/// `xrGetSystemProperties` - the one fact `XR_VARJO_foveated_rendering` states at the system level.
+///
+/// `false` when the instance was not made with the extension, would not answer, or answered no - the three
+/// cases where there is no foveating runtime to ask. What the query cannot say is whether the runtime is
+/// applying it *right now*: that is per-frame state in the configuration and locate chains, and a follow-up
+/// this does not guess at.
+pub(crate) fn foveated_rendering_supported(instance: &xr::Instance, system: xr::SystemId) -> bool {
+    // A runtime that does not know the structure would reject the chain rather than ignore it, so it is
+    // asked only where the extension was enabled.
+    if instance.exts().varjo_foveated_rendering.is_none() {
+        return false;
+    }
+    let mut properties =
+        openxr_sys::SystemFoveatedRenderingPropertiesVARJO::out(std::ptr::null_mut());
+    let mut system_properties = openxr_sys::SystemProperties::out(properties.as_mut_ptr().cast());
+    // SAFETY: both structures are live out-parameters with their headers filled in, and the instance and
+    // system are the runtime's own and outlive the call.
+    let result = unsafe {
+        (instance.fp().get_system_properties)(
+            instance.as_raw(),
+            system,
+            system_properties.as_mut_ptr(),
+        )
+    };
+    if result != openxr_sys::Result::SUCCESS {
+        log::debug!("wxr-openxr: no foveated rendering support: {result:?}");
+        return false;
+    }
+    // SAFETY: success is the runtime's promise that it filled in every structure in the chain it was given.
+    let properties = unsafe { properties.assume_init() };
+    properties.supports_foveated_rendering.into()
 }

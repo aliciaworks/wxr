@@ -172,6 +172,10 @@ impl OpenXrSession {
         // four then answers with an honest refusal rather than a handle that never arrives - which is why
         // they are decided here, at the one moment where "this runtime can" is a fact rather than a hope.
         let simultaneous_supported = simultaneous::supported(&backend.instance, backend.system);
+        // The foveating runtime, read here for the same reason the simultaneous support is: "this runtime
+        // can" is a fact at the one moment the system properties are asked, and not a hope per call.
+        let foveated_rendering =
+            display::foveated_rendering_supported(&backend.instance, backend.system);
         let planes = PlaneDetector::new(&session, backend.spatial.planes);
         let anchors = Anchors::new(
             &session,
@@ -210,6 +214,7 @@ impl OpenXrSession {
             user_presence: None,
             keyboard_supported: backend.keyboard_tracking,
             quad_views: backend.quad_views,
+            foveated_rendering,
             quad_rendering: false,
             quad_swapchains: Vec::new(),
             quad_images: Vec::new(),

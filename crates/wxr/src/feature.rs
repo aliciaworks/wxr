@@ -87,6 +87,12 @@ impl Features {
     /// is where the four are read; the bit is what says they exist.
     pub const QUAD_VIEWS: Self = Self(1 << 16);
 
+    /// A runtime that foveates on its own: gaze-driven, following the wearer's eyes per the runtime's
+    /// settings rather than the app's request in [`crate::Session::set_foveation`], as `XR_VARJO_foveated_rendering`
+    /// describes. [`crate::Session::foveated_rendering`] is where the answer is read; the bit is what says
+    /// there is one.
+    pub const FOVEATED_RENDERING: Self = Self(1 << 17);
+
     /// Whether every bit of `other` is in this set.
     pub const fn contains(self, other: Self) -> bool {
         self.0 & other.0 == other.0

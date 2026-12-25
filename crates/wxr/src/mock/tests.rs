@@ -335,6 +335,26 @@ fn a_session_without_hands_is_asked_nothing_about_them() {
 }
 
 #[test]
+fn the_foveating_runtime_is_a_flag_and_the_floor_is_silence() {
+    let session = running();
+    assert!(
+        session.foveated_rendering().is_err(),
+        "a runtime that does not foveate on its own has nothing to answer"
+    );
+
+    let session = MockBackend {
+        foveated_rendering: true,
+        ..Default::default()
+    }
+    .connect((), SessionMode::ImmersiveVr)
+    .expect("the mock connects");
+    assert!(
+        matches!(session.foveated_rendering(), Ok(true)),
+        "the flag is the runtime that follows the eyes"
+    );
+}
+
+#[test]
 fn the_quad_views_answer_in_the_runtime_order_and_only_when_asked_for() {
     let session = MockBackend::default()
         .connect((), SessionMode::ImmersiveVr)

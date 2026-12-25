@@ -97,6 +97,15 @@ impl Session for MockSession {
         Ok(())
     }
 
+    fn foveated_rendering(&self) -> Result<bool, Error> {
+        // A mock that says yes says the runtime is doing it: the floor answers `Unsupported`, and the flag
+        // is what a test turns on to have a foveating runtime to draw against.
+        if !self.foveated_rendering {
+            return Err(Error::Unsupported("foveated rendering".into()));
+        }
+        Ok(true)
+    }
+
     fn quad_views_frame(&mut self, space: ReferenceSpace) -> Result<Vec<QuadViewFrame>, Error> {
         if !self.quad_views {
             return Err(Error::Unsupported("quad views".into()));

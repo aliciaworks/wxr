@@ -117,6 +117,20 @@ pub trait Session: Downcast {
     /// so a compositor that does not foveate ignores it; nothing is sent by default.
     fn set_foveation(&mut self, _amount: f32) {}
 
+    /// Whether the runtime foveates on its own - gaze-driven, following the wearer's eyes per the runtime's
+    /// own settings, and not the app's [`set_foveation`](Session::set_foveation) request above.
+    ///
+    /// This is the other half of the foveation story: `set_foveation` is the app telling the compositor how
+    /// much to blur, and this asks whether the runtime is already doing the smarter thing itself, where the
+    /// blur follows the eyes. What a platform can honestly answer differs: OpenXR's
+    /// `XR_VARJO_foveated_rendering` reports whether the *system* supports it, and whether the runtime is
+    /// applying it right now is read per frame from the configuration and locate chains - a follow-up this
+    /// method does not guess at. `Err(Unsupported)` where the platform has no such concept, which is most of
+    /// them: a runtime without the extension is not answering, and silence is the honest answer.
+    fn foveated_rendering(&self) -> Result<bool, Error> {
+        Err(Error::Unsupported("foveated rendering".into()))
+    }
+
     /// The refresh rates the display offers, in hertz, appended to `out` - `XR_FB_display_refresh_rate`'s
     /// list. Empty by default: a session whose platform does not let an app choose has no list to offer.
     fn refresh_rates(&mut self, _out: &mut Vec<f32>) {}

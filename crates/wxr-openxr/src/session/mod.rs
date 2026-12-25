@@ -277,6 +277,16 @@ impl wxr::Session for OpenXrSession {
         self.set_foveation_impl(amount)
     }
 
+    fn foveated_rendering(&self) -> Result<bool, wxr::Error> {
+        // The creation-time cache of the system property: a runtime without the extension is not answering,
+        // and one with it says the system foveates on its own. Whether it is applying that right now is the
+        // per-frame follow-up the core's method documents.
+        if !self.foveated_rendering {
+            return Err(wxr::Error::Unsupported("foveated rendering".into()));
+        }
+        Ok(true)
+    }
+
     /// The near and far planes the scene draws with, from `XrCompositionLayerDepthInfoKHR`; saying it turns depth on.
     fn set_depth_range(&mut self, range: wxr::DepthRange) {
         self.depth_range = Some(range);

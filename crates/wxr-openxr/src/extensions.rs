@@ -80,6 +80,10 @@ pub(crate) fn requested(supported: &xr::ExtensionSet) -> Requested {
     // the compositor samples. Both only from a runtime that lists them, like the two above.
     extensions.fb_foveation = supported.fb_foveation;
     extensions.fb_swapchain_update_state = supported.fb_swapchain_update_state;
+    // And the foveation the runtime does on its own: gaze-driven, per its own settings, with the app's
+    // `set_foveation` not in the loop. Same rule - only from a runtime that lists it - and the system
+    // property below is what a session reads to answer whether the runtime has it.
+    extensions.varjo_foveated_rendering = supported.varjo_foveated_rendering;
 
     // The three composition-layer shapes beyond the core quad, asked for the same way: each only from a
     // runtime that lists it. What the instance was made with is what a session can hand over, so it is
