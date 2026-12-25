@@ -330,6 +330,20 @@ impl wxr::Session for OpenXrSession {
         }
     }
 
+    fn image_meta(&self, index: usize) -> Option<wxr::ImageMeta> {
+        if self.quad_rendering {
+            // Four images of their own, each a rectangle of its own: the meta a renderer wraps an image
+            // with is the image's, not the frame's - and the sizes differing is the point of the feature.
+            let extent = *self.quad_extents.get(index)?;
+            return Some(wxr::ImageMeta {
+                format: self.color,
+                extent,
+                layers: 1,
+            });
+        }
+        (index == 0).then(|| self.images())
+    }
+
     fn image(&self, index: usize) -> Option<&Self::Image> {
         if self.quad_rendering {
             // The frame-open fact, read from the quad side: `quad_held` is what says a quad frame took its

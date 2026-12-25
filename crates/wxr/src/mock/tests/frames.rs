@@ -161,6 +161,16 @@ fn a_layer_picture_belongs_to_a_frame_that_is_open() {
 }
 
 #[test]
+fn a_stereo_session_answers_one_meta_and_only_one() {
+    // The default answers the frame's single meta for index zero and silence past it: a session whose
+    // images share one shape has one meta, and an index it does not have is not one to invent.
+    let session = running();
+    let meta = session.images();
+    assert_eq!(session.image_meta(0), Some(meta));
+    assert!(session.image_meta(1).is_none(), "there is no second image");
+}
+
+#[test]
 fn a_quad_frame_carries_four_views_and_four_images() {
     // A session behind the quad configuration, run until it is shown - the floor of `running`, with the
     // configuration present, because the request is only grantable where it is.
@@ -204,6 +214,18 @@ fn a_quad_frame_carries_four_views_and_four_images() {
         inner.width < outer.width && inner.height < outer.height,
         "the inner view is the smaller rectangle"
     );
+    // Each image answers its own meta: the outer pair at the session's extent, the inner pair at the half
+    // they draw at - which is what lets a renderer make each texture at the size the image actually is.
+    let outer = session.image_meta(0).expect("the outer image has a meta");
+    assert_eq!(outer.extent, session_extent());
+    assert_eq!(outer.layers, 1, "a quad view is the only view of its image");
+    let inner = session.image_meta(2).expect("the inner image has a meta");
+    assert!(
+        inner.extent.width < outer.extent.width && inner.extent.height < outer.extent.height,
+        "the inner meta is the smaller rectangle"
+    );
+    assert!(session.image_meta(4).is_none(), "a fifth meta is not there");
+
     // The session answers four images, distinct, and nothing once the frame is closed.
     assert_eq!(session.image_count(), 4);
     let mut handles: Vec<u32> = (0..4)
@@ -221,4 +243,9 @@ fn a_quad_frame_carries_four_views_and_four_images() {
         session.image(0).is_none(),
         "a closed frame hands out nothing"
     );
+}
+
+/// The extent the default mock backend presents, which is what the outer quad views draw at.
+fn session_extent() -> crate::Extent2d {
+    MockBackend::default().extent
 }

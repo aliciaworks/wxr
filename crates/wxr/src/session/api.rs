@@ -161,6 +161,18 @@ pub trait Session: Downcast {
     /// The image at `index`, as this platform names it.
     fn image(&self, index: usize) -> Option<&Self::Image>;
 
+    /// The meta of the image at `index` - its format, extent and layers - for a renderer that wraps each
+    /// image at the size the image actually is.
+    ///
+    /// The default is conservative on purpose: it answers the frame's single [`Session::images`] for index
+    /// zero and nothing past it, which is right for a session whose images all share one shape and honest
+    /// silence for the ones it will not describe. A session whose images differ in size - a quad-views
+    /// frame, whose four images are four rectangles - overrides this, and a renderer that gets `None` falls
+    /// back to the frame's meta rather than guessing a size.
+    fn image_meta(&self, index: usize) -> Option<ImageMeta> {
+        (index == 0).then(|| self.images())
+    }
+
     /// How many layers this session may hand the compositor at once, when the runtime names a number -
     /// WebXR's `maxRenderLayers`. `None` is not zero: an unpublished limit is asked by making a layer.
     fn max_render_layers(&self) -> Option<u32> {

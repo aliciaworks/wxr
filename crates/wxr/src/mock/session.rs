@@ -177,6 +177,28 @@ impl Session for MockSession {
         }
     }
 
+    fn image_meta(&self, index: usize) -> Option<ImageMeta> {
+        if self.quad_rendering {
+            // The four are four rectangles: the outer pair at the session's extent, the inner pair at the
+            // half they draw at - the same sizes `views` gives their viewports, so the mock's two halves
+            // tell one story.
+            if index >= self.quad_image_handles.len() {
+                return None;
+            }
+            let extent = if index < 2 {
+                self.extent
+            } else {
+                Extent2d::new(self.extent.width / 2, self.extent.height / 2)
+            };
+            return Some(ImageMeta {
+                format: ColorFormat::Rgba8Srgb,
+                extent,
+                layers: 1,
+            });
+        }
+        (index == 0).then(|| self.images())
+    }
+
     fn image(&self, index: usize) -> Option<&Self::Image> {
         if self.quad_rendering {
             // Four, one per view, behind the same frame-open fact the stereo answer reads - and the guard
