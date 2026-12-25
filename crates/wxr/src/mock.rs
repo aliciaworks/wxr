@@ -45,6 +45,10 @@ pub const PREDICTION: Duration = Duration::from_micros(11_000);
 /// # Ok::<(), wxr::Error>(())
 /// ```
 #[derive(Clone, Debug)]
+/// Non-exhaustive on purpose: this struct grows a field per capability a test can ask for, and a
+/// downstream literal that names every field is a compile error waiting for the next capability. Build one
+/// with [`Default`](Default::default) and assign the fields a test needs, the way the tree's own tests do.
+#[non_exhaustive]
 pub struct MockBackend {
     /// The pixel size of the mock session's image.
     pub extent: Extent2d,

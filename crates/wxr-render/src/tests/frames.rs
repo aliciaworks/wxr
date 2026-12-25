@@ -40,6 +40,46 @@ fn a_frame_with_two_eyes_draws_twice_and_presents() {
 }
 
 #[test]
+fn a_quad_frame_draws_four_passes_and_presents() {
+    let Some((_turn, device, queue)) = device() else {
+        return;
+    };
+
+    // The same mock the two-eye frame is drawn on, with the quad configuration asked for: the renderer
+    // cannot tell a quad frame from a stereo one beyond what the session says - four views, each naming
+    // its own image - and the per-image metas are what make the inner pair's textures the smaller
+    // rectangles they are drawn at.
+    let mut backend = wxr::mock::MockBackend::default();
+    backend.quad_views = true;
+    let mut session = backend
+        .connect((), wxr::SessionMode::ImmersiveVr)
+        .expect("the mock connects");
+    while let Some(event) = session.poll() {
+        if matches!(
+            event,
+            wxr::Event::VisibilityChanged(wxr::Visibility::Visible)
+        ) {
+            break;
+        }
+    }
+    let space = session.space(wxr::SpaceKind::LocalFloor).expect("a floor");
+    session
+        .set_quad_views(true)
+        .expect("the configuration is there to be asked for");
+
+    let mut frame = wxr::Frame::default();
+    session.begin(Duration::ZERO, &mut frame).expect("a frame");
+    session.views(space, &mut frame).expect("views");
+    assert_eq!(frame.views().len(), 4, "the mock presents four quad views");
+
+    let mut renderer = Renderer::new([0.1, 0.1, 0.1, 1.0]);
+    let drawn = renderer
+        .draw(&device, &queue, &mut session, &Plain, &mut frame)
+        .expect("the frame draws");
+    assert_eq!(drawn, 4, "one pass per quad view");
+}
+
+#[test]
 fn a_triangle_is_drawn_with_each_eye_own_projection() {
     let Some((_turn, device, queue)) = device() else {
         return;
@@ -76,13 +116,14 @@ fn a_triangle_is_drawn_with_each_eye_own_projection() {
 
 /// A session at the rung where it can draw, with images of a given shape.
 fn session_at(extent: wxr::Extent2d, stereo: bool) -> wxr::mock::MockSession {
-    let mut session = wxr::mock::MockBackend {
-        extent,
-        stereo,
-        ..Default::default()
-    }
-    .connect((), wxr::SessionMode::ImmersiveVr)
-    .expect("the mock connects");
+    // Assigned rather than written as a literal: the mock is non-exhaustive so that the next capability
+    // field it grows is not a compile error downstream.
+    let mut backend = wxr::mock::MockBackend::default();
+    backend.extent = extent;
+    backend.stereo = stereo;
+    let mut session = backend
+        .connect((), wxr::SessionMode::ImmersiveVr)
+        .expect("the mock connects");
     while let Some(event) = session.poll() {
         if matches!(
             event,
