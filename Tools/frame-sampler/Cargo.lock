@@ -192,7 +192,7 @@ dependencies = [
 
 [[package]]
 name = "wxr"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "glam",
  "thiserror",
@@ -200,7 +200,7 @@ dependencies = [
 
 [[package]]
 name = "wxr-webxr"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "js-sys",
  "thiserror",
