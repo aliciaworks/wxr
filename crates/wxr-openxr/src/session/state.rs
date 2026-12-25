@@ -84,6 +84,12 @@ pub struct OpenXrSession {
     /// Whether the instance was made with `XR_VARJO_quad_views`, which is what makes the four-view
     /// configuration - and so [`wxr::Session::quad_views`] - available at all.
     pub(super) quad_views: bool,
+    /// Whether the quad-views request was granted, which is what makes a frame carry four located views
+    /// and four images rather than the pair.
+    pub(super) quad_rendering: bool,
+    /// The swapchains a granted request made, one per quad view, each sized from its configuration view's
+    /// recommended rectangle. Empty while the request is not granted.
+    pub(super) quad_swapchains: Vec<xr::Swapchain<xr::Vulkan>>,
     pub(super) predicted: xr::Time,
     /// Which image the frame took, until it is given back.
     pub(super) held: Option<u32>,

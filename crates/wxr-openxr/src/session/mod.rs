@@ -82,6 +82,61 @@ impl wxr::Session for OpenXrSession {
         self.features_impl()
     }
 
+    fn set_quad_views(&mut self, enabled: bool) -> Result<(), wxr::Error> {
+        if !self.quad_views {
+            return Err(wxr::Error::Unsupported("quad views".into()));
+        }
+        if !enabled {
+            self.quad_swapchains.clear();
+            self.quad_rendering = false;
+            return Ok(());
+        }
+        // The request grants itself swapchains, one per quad view, each sized from its own configuration
+        // view's recommended rectangle - the outer and the inner regions' different densities are the whole
+        // point, and one swapchain for both would throw the inner one away.
+        let views = self
+            .instance
+            .enumerate_view_configuration_views(
+                self.system,
+                xr::ViewConfigurationType::PRIMARY_STEREO_WITH_FOVEATED_INSET,
+            )
+            .map_err(|error| {
+                wxr::Error::from(Error::runtime(
+                    "enumerating the quad view configuration",
+                    error,
+                ))
+            })?;
+        if views.len() != 4 {
+            return Err(wxr::Error::Unsupported("quad views".into()));
+        }
+        let mut swapchains = Vec::with_capacity(4);
+        for view in &views {
+            let swapchain = self
+                .session
+                .create_swapchain(&xr::SwapchainCreateInfo {
+                    create_flags: xr::SwapchainCreateFlags::EMPTY,
+                    usage_flags: xr::SwapchainUsageFlags::COLOR_ATTACHMENT
+                        | xr::SwapchainUsageFlags::SAMPLED,
+                    format: self.format,
+                    sample_count: 1,
+                    width: view.recommended_image_rect_width,
+                    height: view.recommended_image_rect_height,
+                    face_count: 1,
+                    // One view per swapchain: the eyes are no longer array layers here, the four are four
+                    // images, which is what makes their rectangles allowed to differ.
+                    array_size: 1,
+                    mip_count: 1,
+                })
+                .map_err(|error| {
+                    wxr::Error::from(Error::runtime("create the quad swapchain", error))
+                })?;
+            swapchains.push(swapchain);
+        }
+        self.quad_swapchains = swapchains;
+        self.quad_rendering = true;
+        Ok(())
+    }
+
     fn quad_views_frame(
         &mut self,
         space: wxr::ReferenceSpace,

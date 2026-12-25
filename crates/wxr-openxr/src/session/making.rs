@@ -210,6 +210,8 @@ impl OpenXrSession {
             user_presence: None,
             keyboard_supported: backend.keyboard_tracking,
             quad_views: backend.quad_views,
+            quad_rendering: false,
+            quad_swapchains: Vec::new(),
             predicted: xr::Time::from_nanos(0),
             held: None,
             begun: false,
