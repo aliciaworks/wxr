@@ -23,12 +23,11 @@ than a second guess.
 - The mock answers both behind a `quad_views` flag, in the fixed order, so a
   test can check order and flags without a runtime.
 
-The backend half of the render has since landed: `set_quad_views` makes the four
+The render half has since landed, on both sides: `set_quad_views` makes the four
 swapchains on grant, `begin` acquires one image from each, `views` locates the
 four in the quad configuration with each naming its own image at layer zero, and
 `end` submits a projection layer of four views - with the mock answering the same
-shape behind its flag. What has *not* landed is the renderer's side of it: see
-the constraint below.
+shape behind its flag, and the renderer drawing four passes at four sizes.
 
 ## The render half, pinned
 
@@ -74,17 +73,19 @@ can run this path; the openxr job compiles it and the mock tests its shape.
 Real verification is a Varjo or Quest runtime by hand, and until that happens
 the request is opt-in so no stereo session anywhere depends on a guess.
 
-## The constraint the renderer has not yet grown
+## The per-image meta, and how the renderer reads it
 
-`wxr-render` draws a frame from one `ImageMeta` - one extent and one layer count
-for the whole frame - and imports every view's image with it. A stereo frame fits
-that shape: two array layers of one image. A quad frame does not: its four images
-have four rectangles that differ, and the backend's honest single answer (the
-outer rectangle, one layer) misreports the inner ones' size. Until `ImageMeta`
-grows per-view extents - or the renderer asks the session per view - a quad frame
-compiles, submits and mocks correctly, but `wxr-render` should not be pointed at
-one. This is the next piece of the render half, and it is in `wxr-render` rather
-than in the backends.
+A frame carries one `ImageMeta` - one format, extent and layer count for the whole
+frame - and a quad frame's four images have four rectangles that differ, so one
+meta cannot describe them all. The vocabulary answers with `Session::image_meta`
+instead of stretching `images()`: the meta of the image at an index, for a
+renderer that wraps each image at the size the image actually is. The default is
+conservative - the frame's single meta for index zero, silence past it - so a
+session whose images share one shape is unchanged, and a renderer that gets
+`None` falls back to the frame's meta rather than guessing a size. The quad
+backends override it with each rectangle of their own; `wxr-render` asks per view
+and draws the inner pair at the smaller rectangles they are for, which the
+end-to-end mock test pins.
 
 ## What the frame's views do not carry yet
 

@@ -20,8 +20,11 @@ workspace, in which a minor bump is a breaking one.
   `XR_VARJO_quad_views` and `PRIMARY_STEREO_WITH_FOVEATED_INSET`. The backend half of the render has
   landed with it: `set_quad_views` makes four swapchains sized from the configuration's recommended
   rectangles, a frame acquires one image from each, `views` locates the four with each naming its own
-  image, and `end` submits a projection layer of four. The renderer's side - per-view extents, because
-  `wxr-render` draws a frame from one `ImageMeta` - is still to come; see `docs/quad-views.md`.
+  image, and `end` submits a projection layer of four. `Session::image_meta(index)` answers each
+  image's own meta, and `wxr-render` draws every view at the size its image is; see `docs/quad-views.md`.
+- `MockBackend` is `#[non_exhaustive]`: it grows a field per capability a test can ask for, and a
+  downstream exhaustive literal is a compile error waiting for the next one. Build it with `Default`
+  and assign the fields a test needs.
 
 ### Changed
 
