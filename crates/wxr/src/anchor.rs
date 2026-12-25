@@ -83,7 +83,10 @@ impl FromStr for AnchorId {
                 }
                 continue;
             }
-            let value = character.to_digit(16).ok_or(NotAnAnchorId)? as u8;
+            // A hex digit is 0-15 and cannot leave the byte, said as a conversion rather than a cast so
+            // the invariant is the compiler's business too.
+            let value = u8::try_from(character.to_digit(16).ok_or(NotAnAnchorId)?)
+                .expect("a hex digit fits in a byte");
             if digits >= 32 {
                 return Err(NotAnAnchorId);
             }
