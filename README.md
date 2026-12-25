@@ -63,6 +63,26 @@ See [the API documentation](https://docs.rs/wxr) and [the complete escape-hatch 
 The OpenXR examples live in [`crates/wxr-openxr/examples`](crates/wxr-openxr/examples), and the browser smoke
 page is in [`crates/wxr-webxr-smoke`](crates/wxr-webxr-smoke).
 
+## Frame sampler
+
+`wxr-webxr` drives the session loop for a renderer that hands its frames to wxr. A renderer that
+already owns its XR animation callback and its WebGL context cannot hand over the loop, and
+`FrameSampler` is the other door: one sampler per session, `sample()` called synchronously inside the
+owning callback, and the tracking, the views and the input sources read off it afterwards.
+
+```rust
+let mut sampler = FrameSampler::default();
+// inside the session's XR animation callback:
+sampler.sample(&frame, &reference_space, &layer)?;
+let head = sampler.head;   // Option<wxr::Pose>, absent when tracking is unavailable
+let views = &sampler.views; // per eye: pose, WebGL projection, framebuffer viewport
+let inputs = &sampler.inputs; // this frame's controllers and hands
+```
+
+Tracking loss clears the previous sample, so a stale frame is never rendered. The Node consumer under
+[`Tools/frame-sampler`](Tools/frame-sampler) is the executable spec of this contract, and
+[`crates/wxr-webxr-smoke`](crates/wxr-webxr-smoke) covers the loop-owning path in a browser.
+
 ## Design
 
 - **WebXR is the shared vocabulary**, not a wrapper around OpenXR. It is the smallest of the three APIs, so

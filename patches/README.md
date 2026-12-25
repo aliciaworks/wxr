@@ -1,0 +1,49 @@
+# The wgpu patches, and when each one dies
+
+`[patch.crates-io]` points at `target/forks/*`, which `Tools/patch-deps.sh` materialises from the
+crates.io releases below plus the diffs in this directory. The forks' remotes are gone, so these diffs
+are the only copy of what changed; this file is what makes them reviewable without re-reading every
+hunk.
+
+Each patch names the base it was written against, and `Tools/patch-deps.sh` fetches exactly that base:
+a patch and its base are one fact. Two failure modes are already loud, and neither needs a canary -
+`patch-deps.sh` runs `patch -p2 -s` under `set -eu`, so a diff that no longer applies fails the job
+that materialises the forks; and if `Cargo.toml`'s `wgpu` requirement ever drifts from a patched
+base, cargo itself refuses the patch whose version does not satisfy the requirement. What is *not*
+loud is the next person wondering why five diffs against a released crate exist. That is this file's
+job.
+
+- **`wgpu-types`** (base 31.0.1) - one field, `RequestAdapterOptions::xr_compatible`. WebXR's browser
+  backend keeps a flag on the adapter that `XRGPUBinding` checks and there is no way to ask for
+  later; upstream has the field proposed and not landed. **Dies when** upstream wgpu carries the
+  field, or when the request moves wholly to the DOM binding (`GpuRequestAdapterOptions::
+  set_xr_compatible`, which wxr-webxr's `sys` already binds) and wgpu stops carrying it at all.
+- **`wgpu`** (base 31.0.1) - the webgpu backend forwards that field to
+  `GpuRequestAdapterOptions::set_xr_compatible(true)`; the native path carries `false` with a note
+  that there is no native WebXR adapter to ask. **Dies with** `wgpu-types`: one field, three diffs.
+- **`wgpu-core`** (base 31.0.1) - the native request path initialises the new field to `false`. Same
+  death as above.
+- **`wgpu-hal`** (base 31.0.1) - the `MTLRasterizationRate` objc2 feature and
+  `Texture::set_rasterization_rate_map`, so a visionOS fixed-foveation rate map can be attached to a
+  wgpu texture. wxr-apple is the only caller (`src/metal.rs`), and wxr-render already keeps the
+  neutral side of this seam: `Import::target_rate_map` and the opaque `RateMap`, which is what keeps
+  the Metal type out of the renderer. **Dies when** upstream wgpu-hal exposes a rate-map setter, or
+  when wxr-apple sets the map on the raw `MTLTexture` handle it already holds and this patch stops
+  being the way in. Setting the map on the raw `MTLTexture` handle was considered and is not
+  available: Metal takes the rate map on the *render pass* - `MTLRenderPassDescriptor::setRasterizationRateMap`
+  at pass begin - not on the texture, the objc2 `MTLTexture` has no rate-map property at all, and the
+  render pass belongs to wgpu-hal rather than to wxr-apple. The patch sits at the only layer that can
+  apply the map, which is why it stays until upstream moves.
+- **`raw-window-metal`** (base 1.1.0) - build fixes that make the crate stand alone (its own
+  `[workspace]`, an `alloc`-based `Box`) so the forked tree compiles it without the upstream
+  workspace around it. **Dies when** the fork stops needing a standalone raw-window-metal, which is
+  whenever the other four do.
+
+## When the seam comes back
+
+A neutral-type seam over these fields (wxr-owned enums, per-backend translation behind a cfg, a CI
+build against unpatched wgpu) was considered and deferred: there are two functional fields and one
+Metal call site, the renderer already owns the neutral rate-map type, and every seam piece would be
+deleted at retirement anyway. It comes back if the leak sites multiply past the two above, or if
+upstream adoption stalls while the patches grow - until then the patches stay small, pinned and
+loudly failing, which is cheaper than indirection that outlives its reason.

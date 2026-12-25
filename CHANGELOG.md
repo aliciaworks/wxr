@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to this workspace are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the versioning is SemVer as a `0.x`
+workspace, in which a minor bump is a breaking one.
+
+## [Unreleased]
+
+### Added
+
+- **Frame sampler** (`wxr-webxr`): `FrameSampler` for renderers that own their XR animation callback
+  and their WebGL context - the viewer pose, the per-eye views with their WebGL projection and
+  viewport, the frame's input sources with grip and aim validity and analogue squeeze, and haptics -
+  without a second session and without a WebGPU device.
+- A web CI job drives the WebXR smoke page in a headless Chromium and runs the frame-sampler Node
+  consumer, so both halves of the web path are verified on every push.
+
+### Changed
+
+- **wgpu 31**: the workspace and its `patches/` fork move from wgpu 30 to 31, together with the
+  objc2 bindings that ship with it. A consumer on wgpu 30 must move with it. The fork patches are
+  rebased to the 31.0.1 releases; `patches/README.md` records what each carries and when it dies.
+- The smoke page's browser runs without its sandbox on CI runners, where AppArmor restricts
+  unprivileged user namespaces and the zygote's sandbox setup would otherwise trap at startup.
+
+## [0.1.2] - 2026-12-16
+
+- The `request_exit` fix, one command encoder per stereo frame, the OpenXR quick-start and the
+  WebXR frame-loop guidance.
+
+## [0.1.1] - 2026-12-16
+
+- One version across the workspace and its internal dependencies; the completed public documentation,
+  the mock offset-space behaviour, and the OpenXR guard that keeps views out of an unacquired frame.
+
+## [0.1.0] - 2026-12-15
+
+- The core and the three backend packages, prepared and published.
