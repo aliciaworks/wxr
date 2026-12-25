@@ -94,6 +94,38 @@ impl OpenXrSession {
             .begin()
             .map_err(|error| wxr::Error::Present(format!("{error:?}").into()))?;
 
+        // A granted quad request changes what a frame takes: one image from each of its four swapchains
+        // and nothing from the stereo one, because the four views are the frame and an image no view names
+        // is one nobody draws into. The four are one unit, like the stereo colour-and-depth pair below.
+        if self.quad_rendering {
+            if let Err(error) = self.acquire_quad_images() {
+                self.abandon_quad_frame();
+                return Err(error);
+            }
+            // All four are now this frame's, which is the quadruple `image` hands the renderer.
+            self.record_quad_frame_images();
+        } else {
+            self.acquire_frame_images()?;
+        }
+
+        // Each layer has a swapchain of its own, and each is taken in the same frame the eyes are: an image the
+        // runtime has not handed over is not one an app may draw into, and waiting is unbounded for the reason
+        // the eyes' wait is - the runtime is the one that knows when it is free.
+        for index in 0..self.layers.len() {
+            if let Err(error) = self.acquire_layer(index) {
+                self.abandon_frame();
+                return Err(error);
+            }
+        }
+        Ok(())
+    }
+
+    /// Take the stereo frame's images: the colour pair, the depth image beside it, and the motion vectors
+    /// beside those.
+    ///
+    /// The pair is the unit: a colour image the app may draw into beside a depth image it may not is no
+    /// frame at all, so any failure in here abandons whatever was taken and the frame closes empty.
+    fn acquire_frame_images(&mut self) -> Result<(), wxr::Error> {
         let held = match self.swapchain.acquire_image() {
             Ok(held) => held,
             Err(error) => {
@@ -127,17 +159,62 @@ impl OpenXrSession {
         }
         // Both images are now this frame's, which is the pair `image` hands the renderer.
         self.record_frame_images();
+        Ok(())
+    }
 
-        // Each layer has a swapchain of its own, and each is taken in the same frame the eyes are: an image the
-        // runtime has not handed over is not one an app may draw into, and waiting is unbounded for the reason
-        // the eyes' wait is - the runtime is the one that knows when it is free.
-        for index in 0..self.layers.len() {
-            if let Err(error) = self.acquire_layer(index) {
-                self.abandon_frame();
-                return Err(error);
+    /// Give back a quad frame's images that could not all be taken, the way [`Self::abandon_frame`] does
+    /// for the stereo pair.
+    fn abandon_quad_frame(&mut self) {
+        for (index, swapchain) in self.quad_swapchains.iter_mut().enumerate() {
+            if self.quad_held[index].take().is_some() {
+                let _ = swapchain.release_image();
             }
         }
+    }
+
+    /// Take one image from each quad swapchain for this frame, in the configuration's order.
+    ///
+    /// The four are one unit for the reason the stereo pair is: a frame whose three views have an image and
+    /// whose fourth does not is not a frame that can be drawn, so any failure here leaves the caller to
+    /// abandon all four.
+    fn acquire_quad_images(&mut self) -> Result<(), wxr::Error> {
+        self.quad_held = vec![None; self.quad_swapchains.len()];
+        for (index, swapchain) in self.quad_swapchains.iter_mut().enumerate() {
+            let held = swapchain
+                .acquire_image()
+                .map_err(|error| wxr::Error::Present(format!("{error:?}").into()))?;
+            // Unbounded, for the reason the stereo wait is unbounded: the runtime is the one that knows
+            // when the image is free.
+            if let Err(error) = swapchain.wait_image(xr::Duration::INFINITE) {
+                return Err(wxr::Error::Present(format!("{error:?}").into()));
+            }
+            self.quad_held[index] = Some(held);
+        }
         Ok(())
+    }
+
+    /// The four images are now this frame's, which is the quadruple `image` hands the renderer. Written in
+    /// one place for the same reason [`Self::record_frame_images`] is: there is no stale quadruple to clear
+    /// when a frame ends.
+    fn record_quad_frame_images(&mut self) {
+        self.quad_frame_images = vec![None; self.quad_swapchains.len()];
+        for (index, images) in self.quad_images.iter().enumerate() {
+            let Some(held) = self.quad_held[index] else {
+                continue;
+            };
+            // The runtime names an image it enumerated, so this is always a hit - and a miss is no picture
+            // rather than image zero, which would be drawing into a texture nobody presents.
+            let Some(color) = images.get(held as usize).copied() else {
+                continue;
+            };
+            // A quad frame carries no depth or motion chain: the projection layer names colour only, and
+            // the depth mapping for four views is the follow-up recorded in docs/quad-views.md.
+            self.quad_frame_images[index] = Some(crate::import::SwapchainImage {
+                color,
+                depth: None,
+                motion: None,
+            });
+        }
     }
 
     /// Take one app layer's image for this frame, if that layer still exists.
@@ -187,6 +264,11 @@ impl OpenXrSession {
         space: wxr::ReferenceSpace,
         out: &mut wxr::Frame,
     ) -> Result<(), wxr::Error> {
+        // A granted quad request changes what `views` answers: the four are located in the quad
+        // configuration and each names its own swapchain's image.
+        if self.quad_rendering {
+            return self.quad_views_impl(space, out);
+        }
         // Asking for views twice in one frame replaces them; it does not give the frame four eyes, nor a head
         // from the first answer over no eyes. The frame's whole answer goes before anything here can fail, and
         // with it the runtime's own views and the space they were located in - so a second call that fails
@@ -272,6 +354,95 @@ impl OpenXrSession {
         }
         // The layer is submitted after this, and the runtime reads the poses above relative to the space
         // they were located in - which is not always the first space the app made.
+        self.located = located;
+        self.view_space = Some(space.id() as usize);
+        Ok(())
+    }
+    /// The quad half of `views_impl`: locate the four in `PRIMARY_STEREO_WITH_FOVEATED_INSET` and give each
+    /// one its own swapchain's image, at layer zero - the eyes are separated by images here, not by layers.
+    pub(super) fn quad_views_impl(
+        &mut self,
+        space: wxr::ReferenceSpace,
+        out: &mut wxr::Frame,
+    ) -> Result<(), wxr::Error> {
+        // The same replace-not-append rule as `views_impl`, and for the same reason: a second call that
+        // fails must not leave the first call's eyes in a frame it did not answer for.
+        out.reset();
+        self.located.clear();
+        self.view_space = None;
+        let Some(index) = self.space_index(space) else {
+            return Err(wxr::Error::NoSpace(space.kind));
+        };
+        // No frame has acquired a quad image yet, so there is nothing for a view to name - the same
+        // refusal `views_impl` makes, read from the quad side.
+        if self.quad_held.iter().all(Option::is_none) {
+            return Ok(());
+        }
+        let reference = &self.spaces[index];
+        let (state, located) = self
+            .session
+            .locate_views(
+                xr::ViewConfigurationType::PRIMARY_STEREO_WITH_FOVEATED_INSET,
+                self.predicted,
+                reference,
+            )
+            .map_err(|error| wxr::Error::Present(format!("{error:?}").into()))?;
+        // Validity is checked the way the stereo path checks it: a runtime that will not say where the
+        // eyes are leaves the frame without views rather than putting them at the origin with an identity
+        // orientation, and `end` then submits no projection layer.
+        if !state.contains(xr::ViewStateFlags::POSITION_VALID)
+            || !state.contains(xr::ViewStateFlags::ORIENTATION_VALID)
+        {
+            return Ok(());
+        }
+        if located.len() != 4 {
+            return Err(wxr::Error::Present(
+                "the runtime located an odd number of quad views".into(),
+            ));
+        }
+        // The head, in the same space the views are in - the same check and the same reasons as the stereo
+        // path: a scene that wants the camera on the wearer rather than on an eye asks for it.
+        if let Ok((location, velocity)) = self.view.relate(reference, self.predicted)
+            && is_located(location.location_flags)
+        {
+            out.viewer = pose(location.pose);
+            out.motion = crate::motion(&velocity);
+            out.emulated_position = !location
+                .location_flags
+                .contains(xr::SpaceLocationFlags::POSITION_TRACKED);
+        }
+        // The configuration's fixed order: the outer pair, then the inner foveated pair.
+        let eyes = [
+            wxr::Eye::Left,
+            wxr::Eye::Right,
+            wxr::Eye::Left,
+            wxr::Eye::Right,
+        ];
+        let views = out.views_mut();
+        for (index, view) in located.iter().enumerate() {
+            let extent = self.quad_extents[index];
+            views.push(wxr::View {
+                eye: eyes[index],
+                pose: pose(view.pose),
+                fov: field_of_view(view.fov),
+                // Each view draws into its own image, so its viewport is that image's size - and the sizes
+                // are allowed to differ, which is the density difference quad views exist for.
+                viewport: wxr::Viewport {
+                    x: 0,
+                    y: 0,
+                    width: extent.width,
+                    height: extent.height,
+                },
+                // The image is the quad swapchain's index, and the layer is zero: the eyes are no longer
+                // array layers of one image, they are four images.
+                image: index,
+                layer: 0,
+                is_first_person_observer: false,
+                recommended_viewport_scale: None,
+            });
+        }
+        // The layer is submitted after this, and the runtime reads the poses above relative to the space
+        // they were located in - the same fact the stereo path records for `end`.
         self.located = located;
         self.view_space = Some(space.id() as usize);
         Ok(())

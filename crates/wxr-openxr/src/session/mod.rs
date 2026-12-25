@@ -88,6 +88,10 @@ impl wxr::Session for OpenXrSession {
         }
         if !enabled {
             self.quad_swapchains.clear();
+            self.quad_images.clear();
+            self.quad_held.clear();
+            self.quad_frame_images.clear();
+            self.quad_extents.clear();
             self.quad_rendering = false;
             return Ok(());
         }
@@ -110,6 +114,8 @@ impl wxr::Session for OpenXrSession {
             return Err(wxr::Error::Unsupported("quad views".into()));
         }
         let mut swapchains = Vec::with_capacity(4);
+        let mut images = Vec::with_capacity(4);
+        let mut extents = Vec::with_capacity(4);
         for view in &views {
             let swapchain = self
                 .session
@@ -130,9 +136,21 @@ impl wxr::Session for OpenXrSession {
                 .map_err(|error| {
                     wxr::Error::from(Error::runtime("create the quad swapchain", error))
                 })?;
+            // The handles are enumerated here, at request time, and never again - the same handles come
+            // back every frame, and what moves is which one `acquire_image` names.
+            let handles = swapchain.enumerate_images().map_err(|error| {
+                wxr::Error::from(Error::runtime("enumerate the quad swapchain", error))
+            })?;
+            images.push(handles);
+            extents.push(wxr::Extent2d::new(
+                view.recommended_image_rect_width,
+                view.recommended_image_rect_height,
+            ));
             swapchains.push(swapchain);
         }
         self.quad_swapchains = swapchains;
+        self.quad_images = images;
+        self.quad_extents = extents;
         self.quad_rendering = true;
         Ok(())
     }
@@ -148,8 +166,9 @@ impl wxr::Session for OpenXrSession {
             return Err(wxr::Error::NoSpace(space.kind));
         };
         // No frame has acquired an image yet, so there is nothing to locate against: the same refusal
-        // `views` makes, for the same reason.
-        if self.held.is_none() {
+        // `views` makes, for the same reason. A quad frame opens on the quad side, and `held` stays
+        // `None` while a quad request is granted.
+        if self.held.is_none() && self.quad_held.iter().all(Option::is_none) {
             return Ok(Vec::new());
         }
         let reference = &self.spaces[index];
@@ -288,16 +307,38 @@ impl wxr::Session for OpenXrSession {
     fn images(&self) -> wxr::ImageMeta {
         wxr::ImageMeta {
             format: self.color,
-            extent: self.extent,
-            layers: 2,
+            // A quad frame carries four images whose sizes may differ, and the meta is one - so until the
+            // renderer learns per-view extents, the outer rectangle is the honest single answer: it is the
+            // larger region and the inner ones fit inside it. Recorded in docs/quad-views.md.
+            extent: if self.quad_rendering {
+                self.quad_extents.first().copied().unwrap_or(self.extent)
+            } else {
+                self.extent
+            },
+            // A layered target puts an eye in a layer; a quad frame is four images of their own, with no
+            // layers left to separate the eyes.
+            layers: if self.quad_rendering { 1 } else { 2 },
         }
     }
 
     fn image_count(&self) -> usize {
-        1
+        if self.quad_rendering {
+            // Four: one image per quad view, and no array layers to separate the eyes.
+            self.quad_swapchains.len()
+        } else {
+            1
+        }
     }
 
     fn image(&self, index: usize) -> Option<&Self::Image> {
+        if self.quad_rendering {
+            // The frame-open fact, read from the quad side: `quad_held` is what says a quad frame took its
+            // images, the way `held` says a stereo one did.
+            if !self.quad_held.iter().any(Option::is_some) {
+                return None;
+            }
+            return self.quad_frame_images.get(index)?.as_ref();
+        }
         // The pair this frame acquired, which the compositor will present - not the first of either
         // swapchain's, which are different images on most frames. `held` is what says a frame is open.
         self.held?;

@@ -159,3 +159,66 @@ fn a_layer_picture_belongs_to_a_frame_that_is_open() {
     session.end(&mut frame).unwrap();
     assert!(session.layer_image(layer).is_none(), "and it is over");
 }
+
+#[test]
+fn a_quad_frame_carries_four_views_and_four_images() {
+    // A session behind the quad configuration, run until it is shown - the floor of `running`, with the
+    // configuration present, because the request is only grantable where it is.
+    let mut session = MockBackend {
+        quad_views: true,
+        ..Default::default()
+    }
+    .connect((), SessionMode::ImmersiveVr)
+    .expect("the mock connects");
+    while let Some(event) = session.poll() {
+        if let Event::VisibilityChanged(Visibility::Visible) = event {
+            break;
+        }
+    }
+    let space = session.space(SpaceKind::LocalFloor).expect("a floor");
+    session
+        .set_quad_views(true)
+        .expect("the configuration is there to be asked for");
+
+    let mut frame = Frame::default();
+    session.begin(Duration::ZERO, &mut frame).unwrap();
+    session.views(space, &mut frame).unwrap();
+
+    // The four, in the configuration's order: the outer pair, then the inner foveated pair.
+    assert_eq!(frame.views().len(), 4);
+    let eyes: Vec<Eye> = frame.views().iter().map(|view| view.eye).collect();
+    assert_eq!(
+        eyes,
+        vec![Eye::Left, Eye::Right, Eye::Left, Eye::Right],
+        "the configuration's fixed order"
+    );
+    // Each view names its own image at layer zero: the eyes are separated by images here, not by layers.
+    for (index, view) in frame.views().iter().enumerate() {
+        assert_eq!(view.image, index, "view {index} names its own image");
+        assert_eq!(view.layer, 0);
+    }
+    // The inner pair draws at the smaller rectangles their density is for.
+    let outer = frame.views()[0].viewport;
+    let inner = frame.views()[2].viewport;
+    assert!(
+        inner.width < outer.width && inner.height < outer.height,
+        "the inner view is the smaller rectangle"
+    );
+    // The session answers four images, distinct, and nothing once the frame is closed.
+    assert_eq!(session.image_count(), 4);
+    let mut handles: Vec<u32> = (0..4)
+        .map(|index| *session.image(index).expect("a frame is open"))
+        .collect();
+    handles.sort_unstable();
+    handles.dedup();
+    assert_eq!(handles.len(), 4, "four views, four handles");
+    assert!(
+        session.image(4).is_none(),
+        "a fifth image is not there to be asked for"
+    );
+    session.end(&mut frame).unwrap();
+    assert!(
+        session.image(0).is_none(),
+        "a closed frame hands out nothing"
+    );
+}

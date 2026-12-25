@@ -90,6 +90,22 @@ pub struct OpenXrSession {
     /// The swapchains a granted request made, one per quad view, each sized from its configuration view's
     /// recommended rectangle. Empty while the request is not granted.
     pub(super) quad_swapchains: Vec<xr::Swapchain<xr::Vulkan>>,
+    /// Each quad swapchain's enumerated image handles, in the configuration's order - one list per
+    /// swapchain, because each swapchain's handles are its own. Enumerated when the request is granted and
+    /// never again: the handles are the images the runtime made with the swapchain, and what changes frame
+    /// to frame is which one `acquire_image` names.
+    pub(super) quad_images: Vec<Vec<u64>>,
+    /// Which image each quad swapchain took this frame. The `Option` is the frame-open fact itself, read the
+    /// way `held` is: all `None` is a frame that has taken nothing.
+    pub(super) quad_held: Vec<Option<u32>>,
+    /// The renderer's per-quad-swapchain frame images, in the configuration's order. Written in one place,
+    /// [`super::frames::OpenXrSession::record_quad_frame_images`], so there is no stale quadruple to clear
+    /// when a frame ends - the same reason `frame_image` is written in one.
+    pub(super) quad_frame_images: Vec<Option<SwapchainImage>>,
+    /// Each quad swapchain's size in pixels, from its configuration view's recommended rectangle. The four
+    /// are allowed to differ - that density difference is what quad views are for - and each view's viewport
+    /// is its own image's size.
+    pub(super) quad_extents: Vec<wxr::Extent2d>,
     pub(super) predicted: xr::Time,
     /// Which image the frame took, until it is given back.
     pub(super) held: Option<u32>,

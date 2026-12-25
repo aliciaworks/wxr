@@ -121,6 +121,7 @@ impl Backend for MockBackend {
             quad_layers: self.quad_layers,
             quad_views: self.quad_views,
             quad_rendering: false,
+            quad_image_handles: [0; 4],
             hands: self.hands,
             spaces: Vec::new(),
             frames: 0,
@@ -175,6 +176,10 @@ pub struct MockSession {
     /// Whether the quad-views request was granted, which is what makes `views` answer the four rather than
     /// the pair. Off until [`crate::Session::set_quad_views`] says otherwise, and off on the floor.
     quad_rendering: bool,
+    /// The image handles a quad frame hands out, one per view, written by `begin`. The mock's handles are
+    /// symbolic, but they have to be distinct per view: a mock that handed one handle to all four would lie
+    /// about what a quad frame carries, and a renderer's cache would look right exactly where it is wrong.
+    quad_image_handles: [u32; 4],
     /// Whether the sources are hands, which is what makes `hand` answer with something rather than with an
     /// empty skeleton. A session without it is the floor, and the mock's default.
     hands: bool,

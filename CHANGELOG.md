@@ -17,8 +17,11 @@ workspace, in which a minor bump is a breaking one.
 - **Quad views** (`wxr`, `wxr-openxr`): `Features::QUAD_VIEWS`, a `QuadView` for the configuration
   and a `QuadViewFrame` for the located half, behind `Session::quad_views` and
   `Session::quad_views_frame`. The mock answers both behind a flag and the OpenXR backend reads
-  `XR_VARJO_quad_views` and `PRIMARY_STEREO_WITH_FOVEATED_INSET`. The render half - which image each
-  of the four draws into - is still to come.
+  `XR_VARJO_quad_views` and `PRIMARY_STEREO_WITH_FOVEATED_INSET`. The backend half of the render has
+  landed with it: `set_quad_views` makes four swapchains sized from the configuration's recommended
+  rectangles, a frame acquires one image from each, `views` locates the four with each naming its own
+  image, and `end` submits a projection layer of four. The renderer's side - per-view extents, because
+  `wxr-render` draws a frame from one `ImageMeta` - is still to come; see `docs/quad-views.md`.
 
 ### Changed
 

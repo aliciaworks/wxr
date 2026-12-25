@@ -12,7 +12,7 @@ impl OpenXrSession {
         // caller was told `Wait` and has nothing to hand back. Ending it again is a call-order error at the
         // runtime - an image released that was never acquired - and this is the end of a frame that was never
         // begun, which is nothing at all.
-        if self.held.is_none() {
+        if self.held.is_none() && self.quad_held.iter().all(Option::is_none) {
             return Ok(());
         }
 
@@ -20,7 +20,13 @@ impl OpenXrSession {
         // frame between `xrBeginFrame` and `xrEndFrame` is one the next `xrBeginFrame` cannot start, and an
         // app that gets an error here is still going to ask for the next frame. The images that could be
         // released are; the empty end is what says this frame has nothing to draw and closes the pair.
-        self.held = None;
+        let stereo_held = self.held.take().is_some();
+        // The quad images' open state, taken at the same moment for the same reason the layers' are below.
+        let quad_held: Vec<bool> = self
+            .quad_held
+            .iter_mut()
+            .map(|held| held.take().is_some())
+            .collect();
         // Which layers this frame took an image for, taken before the release below clears `held`. A layer
         // made between `begin` and now is not one of them: nothing has been drawn into it, and its swapchain
         // has no image this frame for a sub-image to name - the runtime refuses one, and a picture nobody drew
@@ -45,8 +51,18 @@ impl OpenXrSession {
             .is_some_and(|motion| motion.held.is_some());
         let warping = self.space_warp && motion_held && depth_held;
         let mut failed = None;
-        if let Err(error) = self.swapchain.release_image() {
+        if stereo_held && let Err(error) = self.swapchain.release_image() {
             failed = Some(wxr::Error::Present(format!("{error:?}").into()));
+        }
+        // The four quad images are given back the same way: a release that fails is recorded but not
+        // returned early, because the frame is closing whether the releases worked or not.
+        for (index, held) in quad_held.iter().enumerate() {
+            if *held
+                && let Err(error) = self.quad_swapchains[index].release_image()
+                && failed.is_none()
+            {
+                failed = Some(wxr::Error::Present(format!("{error:?}").into()));
+            }
         }
         if let Err(error) = self.release_target_depth()
             && failed.is_none()
@@ -95,13 +111,30 @@ impl OpenXrSession {
             (true, Some((depth, range)), Some(motion)) => Some((motion, depth, range)),
             _ => None,
         };
-        let (views, chain, _warp_chain) = depth_submission::projection_views(
-            &self.swapchain,
-            &self.located,
-            extent,
-            submitted,
-            warp,
-        );
+        // A quad frame's layer names four images, one per view, each at array layer zero - the eyes are
+        // separated by images rather than layers, so the stereo builder, which names one swapchain and
+        // chains depth to it, does not apply. The depth mapping for four views is the follow-up recorded
+        // in docs/quad-views.md, and a chain that guessed at it would reproject the inner views with the
+        // wrong distances.
+        let (views, chain, _warp_chain) = if self.quad_rendering {
+            (
+                Self::quad_projection_views(
+                    &self.located,
+                    &self.quad_swapchains,
+                    &self.quad_extents,
+                ),
+                Vec::new(),
+                Vec::new(),
+            )
+        } else {
+            depth_submission::projection_views(
+                &self.swapchain,
+                &self.located,
+                extent,
+                submitted,
+                warp,
+            )
+        };
         // The same space the eyes were located in. The first space an app made was not necessarily the one
         // it asked for its views in, and a projection layer whose space disagrees with its view poses is a
         // scene at the wrong place - which is invisible until someone offsets a space and then very visible.
@@ -159,6 +192,45 @@ impl OpenXrSession {
         self.measured = None;
         self.depth_asked = false;
         ended
+    }
+
+    /// A quad frame's projection views: four, in the configuration's order, each naming its own
+    /// swapchain's image at array layer zero and a rect of its own size.
+    ///
+    /// A view whose swapchain or rect is missing leaves the frame without a projection layer rather than
+    /// one with a hole in it: a projection layer is required to have a view, and a view that names an
+    /// image the runtime never handed over is a validation error, not a black region.
+    fn quad_projection_views<'a>(
+        located: &'a [xr::View],
+        swapchains: &'a [xr::Swapchain<xr::Vulkan>],
+        extents: &'a [wxr::Extent2d],
+    ) -> Vec<xr::CompositionLayerProjectionView<'a, xr::Vulkan>> {
+        located
+            .iter()
+            .enumerate()
+            .filter_map(|(index, view)| {
+                let swapchain = swapchains.get(index)?;
+                let extent = extents.get(index)?;
+                Some(
+                    xr::CompositionLayerProjectionView::new()
+                        .pose(view.pose)
+                        .fov(view.fov)
+                        .sub_image(
+                            xr::SwapchainSubImage::new()
+                                .swapchain(swapchain)
+                                // Layer zero: each quad view is the only view of its own image.
+                                .image_array_index(0)
+                                .image_rect(xr::Rect2Di {
+                                    offset: xr::Offset2Di { x: 0, y: 0 },
+                                    extent: xr::Extent2Di {
+                                        width: extent.width as i32,
+                                        height: extent.height as i32,
+                                    },
+                                }),
+                        ),
+                )
+            })
+            .collect()
     }
 }
 

@@ -23,9 +23,12 @@ than a second guess.
 - The mock answers both behind a `quad_views` flag, in the fixed order, so a
   test can check order and flags without a runtime.
 
-What is not landed is the render half: a session that actually draws with the
-quad configuration. It is entangled with the swapchain, so the swapchain
-decision is pinned here first.
+The backend half of the render has since landed: `set_quad_views` makes the four
+swapchains on grant, `begin` acquires one image from each, `views` locates the
+four in the quad configuration with each naming its own image at layer zero, and
+`end` submits a projection layer of four views - with the mock answering the same
+shape behind its flag. What has *not* landed is the renderer's side of it: see
+the constraint below.
 
 ## The render half, pinned
 
@@ -70,6 +73,18 @@ what a quad frame carries.
 can run this path; the openxr job compiles it and the mock tests its shape.
 Real verification is a Varjo or Quest runtime by hand, and until that happens
 the request is opt-in so no stereo session anywhere depends on a guess.
+
+## The constraint the renderer has not yet grown
+
+`wxr-render` draws a frame from one `ImageMeta` - one extent and one layer count
+for the whole frame - and imports every view's image with it. A stereo frame fits
+that shape: two array layers of one image. A quad frame does not: its four images
+have four rectangles that differ, and the backend's honest single answer (the
+outer rectangle, one layer) misreports the inner ones' size. Until `ImageMeta`
+grows per-view extents - or the renderer asks the session per view - a quad frame
+compiles, submits and mocks correctly, but `wxr-render` should not be pointed at
+one. This is the next piece of the render half, and it is in `wxr-render` rather
+than in the backends.
 
 ## What the frame's views do not carry yet
 

@@ -156,17 +156,37 @@ impl Session for MockSession {
         ImageMeta {
             format: ColorFormat::Rgba8Srgb,
             extent: self.extent,
-            // A layered target puts an eye in a layer; otherwise each eye is an image of its own.
-            layers: if self.stereo { 2 } else { 1 },
+            // A layered target puts an eye in a layer; otherwise each eye is an image of its own. A quad
+            // frame is the same answer at four times the scale: each view is an image of its own, and the
+            // inner ones' smaller rectangles are what `views` gives their viewports.
+            layers: if self.stereo && !self.quad_rendering {
+                2
+            } else {
+                1
+            },
         }
     }
 
     fn image_count(&self) -> usize {
-        // One image either way: stereo is two layers of it, which is what makes `layers` worth reporting.
-        1
+        if self.quad_rendering {
+            // A quad frame carries four images, one per view: the eyes are no longer array layers.
+            self.quad_image_handles.len()
+        } else {
+            // One image either way: stereo is two layers of it, which is what makes `layers` worth reporting.
+            1
+        }
     }
 
     fn image(&self, index: usize) -> Option<&Self::Image> {
+        if self.quad_rendering {
+            // Four, one per view, behind the same frame-open fact the stereo answer reads - and the guard
+            // is explicit rather than `then_some`, which would evaluate the index before the frame-open
+            // fact and panic on an index this session does not have.
+            if !self.frame_open || index >= self.quad_image_handles.len() {
+                return None;
+            }
+            return Some(&self.quad_image_handles[index]);
+        }
         // The handle is the frame's, so a frame that is not being drawn has none - the same answer OpenXR
         // and WebXR give between `begin` and `end`, and the one a renderer that asks too early has to see.
         (self.frame_open && index == 0).then_some(&self.image)
@@ -312,6 +332,13 @@ impl Session for MockSession {
         // Three, like a swapchain, so that an image is reused before long and a cached one would be visibly
         // the wrong one.
         self.image = (self.frames % 3) as u32;
+        if self.quad_rendering {
+            // Four distinct handles per frame, because a quad frame carries four images - and they change
+            // every frame for the same reason the stereo one does.
+            for (slot, handle) in self.quad_image_handles.iter_mut().enumerate() {
+                *handle = (self.frames as u32) * 4 + slot as u32;
+            }
+        }
         out.predicted_display_time = now + PREDICTION;
         out.state = match self.state {
             // A session that is over is a loop to stop; one that is being asked for is a frame to wait for; and
@@ -344,7 +371,46 @@ impl Session for MockSession {
         out.viewer = Pose::IDENTITY.relative_to(origin);
         let fov = FieldOfView::symmetric(std::f32::consts::FRAC_PI_2, std::f32::consts::FRAC_PI_2);
         let views = out.views_mut();
-        if self.stereo {
+        if self.stereo && self.quad_rendering {
+            // A granted quad request changes what `views` answers: the four in the configuration's order,
+            // each naming its own image at layer zero - the eyes are separated by images here, not layers.
+            // The eyes and the fovs are the ones `quad_views_frame` answers with, so the two halves of the
+            // mock tell one story.
+            let inner = Extent2d::new(self.extent.width / 2, self.extent.height / 2);
+            let inner_fov = FieldOfView::symmetric(0.35, 0.4);
+            let eyes = [Eye::Left, Eye::Right, Eye::Left, Eye::Right];
+            for (index, eye) in eyes.into_iter().enumerate() {
+                let foveated = index >= 2;
+                let size = if foveated { inner } else { self.extent };
+                views.push(View {
+                    eye,
+                    pose: Pose {
+                        position: Vec3::new(
+                            if eye == Eye::Left {
+                                -IPD * 0.5
+                            } else {
+                                IPD * 0.5
+                            },
+                            0.0,
+                            0.0,
+                        ),
+                        orientation: Quat::IDENTITY,
+                    }
+                    .relative_to(origin),
+                    fov: if foveated { inner_fov } else { fov },
+                    // The inner pair draws at the smaller rectangles their density is for.
+                    viewport: Viewport {
+                        width: size.width,
+                        height: size.height,
+                        ..Default::default()
+                    },
+                    image: index,
+                    recommended_viewport_scale: None,
+                    is_first_person_observer: false,
+                    layer: 0,
+                });
+            }
+        } else if self.stereo {
             views.push(View {
                 eye: Eye::Left,
                 pose: Pose {
