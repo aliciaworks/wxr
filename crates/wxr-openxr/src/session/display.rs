@@ -154,6 +154,11 @@ impl OpenXrSession {
         if self.haptics.feedback {
             features = features.union(wxr::Features::HAPTICS);
         }
+        // Quad views are a configuration the runtime lists rather than a shape the app chooses, so the bit
+        // is what says `quad_views` will answer instead of refusing.
+        if self.quad_views {
+            features = features.union(wxr::Features::QUAD_VIEWS);
+        }
         // Whether the display can say which part of a view it shows, which is a fact about the instance that
         // was turned into a cache at session creation rather than asked now.
         if self.visibility_masks.is_some() {

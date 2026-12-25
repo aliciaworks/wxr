@@ -243,6 +243,10 @@ pub struct OpenXr {
     /// Whether the instance was made with `XR_FB_keyboard_tracking` and the system has a keyboard to track.
     /// Fixed at `xrCreateInstance`, and read by `OpenXrSession::keyboard`.
     keyboard_tracking: bool,
+    /// Whether the runtime lists `XR_VARJO_quad_views`, which is what makes the four-view foveated
+    /// configuration available. Fixed at `xrCreateInstance`, like the rest, and the capability bit and
+    /// [`wxr::Session::quad_views`] read from here rather than from the runtime.
+    quad_views: bool,
     /// Whether the instance was made with `XR_KHR_visibility_mask`, which is how a runtime says which part of
     /// each eye's view is worth drawing. Fixed at `xrCreateInstance`, like the rest, and read by the capability
     /// bit and the one call.
@@ -425,6 +429,7 @@ impl OpenXr {
             depth_layer: extensions.khr_composition_layer_depth,
             space_warp: extensions.fb_space_warp,
             refresh_rate: extensions.fb_display_refresh_rate,
+            quad_views: extensions.varjo_quad_views,
             haptics,
             spatial,
             input,

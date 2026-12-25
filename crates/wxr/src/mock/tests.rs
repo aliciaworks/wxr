@@ -333,3 +333,64 @@ fn a_session_without_hands_is_asked_nothing_about_them() {
     assert!(!session.features().contains(Features::HAND_TRACKING));
     assert!(session.hand_asks().is_empty());
 }
+
+#[test]
+fn the_quad_views_answer_in_the_runtime_order_and_only_when_asked_for() {
+    let session = MockBackend::default()
+        .connect((), SessionMode::ImmersiveVr)
+        .expect("the mock connects");
+    assert!(
+        session.quad_views().is_err(),
+        "the floor is two eyes and nothing else"
+    );
+
+    let mut session = MockBackend {
+        quad_views: true,
+        ..Default::default()
+    }
+    .connect((), SessionMode::ImmersiveVr)
+    .expect("the mock connects");
+    assert!(session.features().contains(Features::QUAD_VIEWS));
+    let views = session
+        .quad_views()
+        .expect("the foveated pair was asked for");
+    let eyes: Vec<Eye> = views.iter().map(|view| view.eye).collect();
+    assert_eq!(
+        eyes,
+        vec![Eye::Left, Eye::Right, Eye::Left, Eye::Right],
+        "the outer pair first, then the inner pair, in the runtime's fixed order"
+    );
+    let foveated: Vec<bool> = views.iter().map(|view| view.foveated).collect();
+    assert_eq!(foveated, vec![false, false, true, true]);
+    assert!(
+        views[2].size.width < views[0].size.width,
+        "the inner view is the smaller rectangle"
+    );
+
+    // The located half answers in the same order, and only for a space the session has.
+    let space = session.space(SpaceKind::LocalFloor).expect("a floor");
+    let located = session.quad_views_frame(space).expect("the located four");
+    let eyes: Vec<Eye> = located.iter().map(|view| view.eye).collect();
+    assert_eq!(
+        eyes,
+        vec![Eye::Left, Eye::Right, Eye::Left, Eye::Right],
+        "the located half answers in the configuration's order"
+    );
+    assert_ne!(
+        located[0].pose.position.x, located[1].pose.position.x,
+        "the outer pair is placed at the two eyes"
+    );
+    assert_ne!(
+        located[0].fov, located[2].fov,
+        "the inner view opens narrower"
+    );
+
+    let mut session = MockBackend::default()
+        .connect((), SessionMode::ImmersiveVr)
+        .expect("the mock connects");
+    let space = session.space(SpaceKind::LocalFloor).expect("a floor");
+    assert!(
+        session.quad_views_frame(space).is_err(),
+        "the floor locates nothing"
+    );
+}

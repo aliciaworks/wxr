@@ -50,7 +50,9 @@ pub use authorization::Authorization;
 pub use depth::{DepthEncoding, DepthFormat, DepthInfo, DepthSensing, DepthType, DepthUsage};
 pub use device_fit::DeviceFit;
 pub use feature::Features;
-pub use frame::{DepthRange, Eye, FieldOfView, Frame, FrameState, View, Viewport};
+pub use frame::{
+    DepthRange, Eye, FieldOfView, Frame, FrameState, QuadView, QuadViewFrame, View, Viewport,
+};
 pub use hit::{Hit, HitTestKinds, HitTestSource, Ray};
 pub use input::{
     Axes, Buttons, Hand, HandJoint, Handedness, InputId, InputSource, Joint, TargetRayMode,

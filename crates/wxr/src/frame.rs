@@ -19,6 +19,8 @@ pub enum Eye {
     Right,
 }
 
+use crate::target::Extent2d;
+
 /// A field of view, as the four directions it opens in.
 ///
 /// Asymmetric on purpose. A headset's lens is not centred on the panel, and a runtime reports what the
@@ -101,6 +103,50 @@ pub struct Viewport {
     pub width: u32,
     /// The rectangle's height in pixels.
     pub height: u32,
+}
+
+/// One of the four views a quad-views session is configured around.
+///
+/// A quad-views runtime - `XR_VARJO_quad_views`, promoted into OpenXR 1.1 as the
+/// `PRIMARY_STEREO_WITH_FOVEATED_INSET` view configuration - renders each eye twice: an outer view over the
+/// whole field of view, and an inner view over a smaller, higher-resolution region inside it, the foveated
+/// part. The order is the runtime's own and fixed: the outer left and right first, then the inner left and
+/// right. The runtime guarantees the inner view's field of view lies entirely inside the outer one's, and
+/// that each eye's pair shares a pose when views are located - which is why these four are a property of the
+/// session's configuration rather than of a frame, and [`crate::Session::quad_views`] asks for the
+/// configuration without a frame open. What a frame carries is the other half: the located pose and the
+/// optics' angles for each of the four, once the session draws with the configuration.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct QuadView {
+    /// Which eye this view is for.
+    pub eye: Eye,
+    /// Whether this is the inner, foveated view of the eye rather than the outer whole-field one.
+    pub foveated: bool,
+    /// The recommended image size for this quad view, as the session's view configuration reports it -
+    /// what the render path draws each quad view into. The optics' angles for a quad view are not here:
+    /// they arrive per frame with the located views once the session draws with this configuration, and
+    /// this query is the configuration half of the pair.
+    pub size: Extent2d,
+}
+
+/// The located half of one quad-views view: where it is and which way it opens, for the frame in
+/// progress.
+///
+/// [`QuadView`] is the configuration - the four views a session is built around - and this is what a frame
+/// says about each of them: the pose the runtime located and the optics' angles for that view. What it does
+/// not carry is an image: a frame's own views name at most the images the session handed over, and a
+/// quad-views frame is four, so which image each quad view draws into is the swapchain's answer rather than
+/// the locate's - see [`crate::Session::quad_views_frame`].
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct QuadViewFrame {
+    /// Which eye this view is for, as the configuration's fixed order says.
+    pub eye: Eye,
+    /// Whether this is the inner, foveated view of the eye rather than the outer whole-field one.
+    pub foveated: bool,
+    /// Where the view is, in the space it was located in.
+    pub pose: Pose,
+    /// The optics' four opening angles for this view.
+    pub fov: FieldOfView,
 }
 
 /// One eye's worth of a frame.

@@ -16,6 +16,9 @@ pub struct OpenXrSession {
     pub(super) haptics: HapticExtensions,
     /// The instance is kept for its event queue: OpenXR polls events from the instance, not the session.
     pub(super) instance: xr::Instance,
+    /// The system the views are enumerated against: the view configuration is a fact about the hardware,
+    /// and `xrEnumerateViewConfigurationViews` asks the system for it, not the session.
+    pub(super) system: xr::SystemId,
     pub(super) events: xr::EventDataBuffer,
     pub(super) session: xr::Session<xr::Vulkan>,
     /// Waiting and submitting are two handles, and the wait is where the frame's timing comes from.
@@ -78,6 +81,9 @@ pub struct OpenXrSession {
     /// Whether the instance has `XR_FB_keyboard_tracking` and the system has a keyboard for it to track.
     /// Fixed at `xrCreateInstance`, like the rest, and read by `OpenXrSession::keyboard`.
     pub(super) keyboard_supported: bool,
+    /// Whether the instance was made with `XR_VARJO_quad_views`, which is what makes the four-view
+    /// configuration - and so [`wxr::Session::quad_views`] - available at all.
+    pub(super) quad_views: bool,
     pub(super) predicted: xr::Time,
     /// Which image the frame took, until it is given back.
     pub(super) held: Option<u32>,

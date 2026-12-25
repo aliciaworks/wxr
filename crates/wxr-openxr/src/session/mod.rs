@@ -82,6 +82,102 @@ impl wxr::Session for OpenXrSession {
         self.features_impl()
     }
 
+    fn quad_views_frame(
+        &mut self,
+        space: wxr::ReferenceSpace,
+    ) -> Result<Vec<wxr::QuadViewFrame>, wxr::Error> {
+        if !self.quad_views {
+            return Err(wxr::Error::Unsupported("quad views".into()));
+        }
+        let Some(index) = self.space_index(space) else {
+            return Err(wxr::Error::NoSpace(space.kind));
+        };
+        // No frame has acquired an image yet, so there is nothing to locate against: the same refusal
+        // `views` makes, for the same reason.
+        if self.held.is_none() {
+            return Ok(Vec::new());
+        }
+        let reference = &self.spaces[index];
+        let (state, located) = self
+            .session
+            .locate_views(
+                xr::ViewConfigurationType::PRIMARY_STEREO_WITH_FOVEATED_INSET,
+                self.predicted,
+                reference,
+            )
+            .map_err(|error| wxr::Error::Present(format!("{error:?}").into()))?;
+        if !state.contains(xr::ViewStateFlags::POSITION_VALID)
+            || !state.contains(xr::ViewStateFlags::ORIENTATION_VALID)
+        {
+            return Ok(Vec::new());
+        }
+        if located.len() != 4 {
+            return Err(wxr::Error::Present(
+                "the runtime located an odd number of quad views".into(),
+            ));
+        }
+        let eyes = [
+            wxr::Eye::Left,
+            wxr::Eye::Right,
+            wxr::Eye::Left,
+            wxr::Eye::Right,
+        ];
+        Ok(located
+            .into_iter()
+            .zip(eyes)
+            .enumerate()
+            .map(|(index, (view, eye))| wxr::QuadViewFrame {
+                eye,
+                foveated: index >= 2,
+                pose: pose(view.pose),
+                fov: field_of_view(view.fov),
+            })
+            .collect())
+    }
+
+    fn quad_views(&self) -> Result<Vec<wxr::QuadView>, wxr::Error> {
+        if !self.quad_views {
+            return Err(wxr::Error::Unsupported("quad views".into()));
+        }
+        // The configuration is static, so it is enumerated here rather than carried in a frame: the
+        // runtime's fixed order is the outer pair and then the inner foveated pair, and a runtime that
+        // answers with anything else is not answering the question this method asks.
+        let views = self
+            .instance
+            .enumerate_view_configuration_views(
+                self.system,
+                xr::ViewConfigurationType::PRIMARY_STEREO_WITH_FOVEATED_INSET,
+            )
+            .map_err(|error| {
+                wxr::Error::from(Error::runtime(
+                    "enumerating the quad view configuration",
+                    error,
+                ))
+            })?;
+        if views.len() != 4 {
+            return Err(wxr::Error::Unsupported("quad views".into()));
+        }
+        let eyes = [
+            wxr::Eye::Left,
+            wxr::Eye::Right,
+            wxr::Eye::Left,
+            wxr::Eye::Right,
+        ];
+        Ok(views
+            .into_iter()
+            .zip(eyes)
+            .enumerate()
+            .map(|(index, (view, eye))| wxr::QuadView {
+                eye,
+                foveated: index >= 2,
+                size: wxr::Extent2d::new(
+                    view.recommended_image_rect_width,
+                    view.recommended_image_rect_height,
+                ),
+            })
+            .collect())
+    }
+
     /// The rates the runtime offers, which is `xrEnumerateDisplayRefreshRatesFB`; none without the extension.
     fn refresh_rates(&mut self, out: &mut Vec<f32>) {
         self.refresh_rates_impl(out)

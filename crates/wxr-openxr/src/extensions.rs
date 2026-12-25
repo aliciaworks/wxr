@@ -58,6 +58,10 @@ pub(crate) fn requested(supported: &xr::ExtensionSet) -> Requested {
     // asked for separately and remembered for the profile table.
     extensions.ext_hand_interaction = supported.ext_hand_interaction;
     extensions.msft_hand_interaction = supported.msft_hand_interaction;
+    // Quad views - the four-view foveated configuration - are asked for the same way every other
+    // extension is: only where the runtime lists them. A runtime without them leaves `quad_views`
+    // answering `Unsupported`, which is the answer a session without the feature gives everywhere.
+    extensions.varjo_quad_views = supported.varjo_quad_views;
     // The five controllers whose profile comes from an extension of its own. Same rule again - each only
     // from a runtime that lists it - and the table below is what reads the answer.
     extensions.ext_samsung_odyssey_controller = supported.ext_samsung_odyssey_controller;

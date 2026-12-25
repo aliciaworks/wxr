@@ -11,7 +11,7 @@ use std::time::Duration;
 use glam::{Quat, Vec3};
 
 use crate::feature::Features;
-use crate::frame::{Eye, FieldOfView, Frame, FrameState, View, Viewport};
+use crate::frame::{Eye, FieldOfView, Frame, FrameState, QuadView, QuadViewFrame, View, Viewport};
 use crate::input::{
     Axes, Buttons, Hand, HandJoint, Handedness, InputId, InputSource, Joint, TargetRayMode,
 };
@@ -60,6 +60,10 @@ pub struct MockBackend {
     /// capabilities is the floor every backend shares, and the one the mock is by default so that a test of
     /// "a session without the feature" has a session without the feature.
     pub quad_layers: bool,
+    /// Whether this mock has a quad-views session behind it - four configured views per frame rather than
+    /// two - which it does not by default, for the reason the layers are not: the floor is two eyes and
+    /// nothing else, and a test that wants the foveated pair asks for it.
+    pub quad_views: bool,
     /// Whether the two sources are hands with skeletons behind them, which they are not by default for the
     /// same reason the layers are not: a session without hand tracking is the floor, and a test that wants
     /// fingers asks for them.
@@ -82,6 +86,7 @@ impl Default for MockBackend {
                 Visibility::VisibleBlurred,
             ],
             quad_layers: false,
+            quad_views: false,
             hands: false,
         }
     }
@@ -114,6 +119,7 @@ impl Backend for MockBackend {
             extent: self.extent,
             stereo: self.stereo,
             quad_layers: self.quad_layers,
+            quad_views: self.quad_views,
             hands: self.hands,
             spaces: Vec::new(),
             frames: 0,
@@ -164,6 +170,7 @@ pub struct MockSession {
     /// renderer cache it and still look right.
     image: u32,
     quad_layers: bool,
+    quad_views: bool,
     /// Whether the sources are hands, which is what makes `hand` answer with something rather than with an
     /// empty skeleton. A session without it is the floor, and the mock's default.
     hands: bool,

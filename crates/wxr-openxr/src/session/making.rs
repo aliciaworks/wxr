@@ -183,6 +183,7 @@ impl OpenXrSession {
 
         Ok(Self {
             instance: backend.instance.clone(),
+            system: backend.system,
             events: xr::EventDataBuffer::new(),
             session,
             waiter,
@@ -208,6 +209,7 @@ impl OpenXrSession {
             presence_supported: backend.user_presence,
             user_presence: None,
             keyboard_supported: backend.keyboard_tracking,
+            quad_views: backend.quad_views,
             predicted: xr::Time::from_nanos(0),
             held: None,
             begun: false,

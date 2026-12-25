@@ -49,6 +49,82 @@ impl Session for MockSession {
             } else {
                 Features::NONE
             })
+            .union(if self.quad_views {
+                Features::QUAD_VIEWS
+            } else {
+                Features::NONE
+            })
+    }
+
+    fn quad_views(&self) -> Result<Vec<QuadView>, Error> {
+        if !self.quad_views {
+            return Err(Error::Unsupported("quad views".into()));
+        }
+        // The runtime's fixed order: the outer pair first, then the inner foveated pair. The rectangles are
+        // the mock's own - the session's extent outside and half of it inside - because what a test checks
+        // is the order and the flags, not the optics.
+        let outer = self.extent;
+        let inner = Extent2d::new(self.extent.width / 2, self.extent.height / 2);
+        Ok(vec![
+            QuadView {
+                eye: Eye::Left,
+                foveated: false,
+                size: outer,
+            },
+            QuadView {
+                eye: Eye::Right,
+                foveated: false,
+                size: outer,
+            },
+            QuadView {
+                eye: Eye::Left,
+                foveated: true,
+                size: inner,
+            },
+            QuadView {
+                eye: Eye::Right,
+                foveated: true,
+                size: inner,
+            },
+        ])
+    }
+
+    fn quad_views_frame(&mut self, space: ReferenceSpace) -> Result<Vec<QuadViewFrame>, Error> {
+        if !self.quad_views {
+            return Err(Error::Unsupported("quad views".into()));
+        }
+        if !self.has_space(space) {
+            return Err(Error::NoSpace(space.kind));
+        }
+        let origin = self.spaces[space.id() as usize].1;
+        let outer =
+            FieldOfView::symmetric(std::f32::consts::FRAC_PI_2, std::f32::consts::FRAC_PI_2);
+        let inner = FieldOfView::symmetric(0.35, 0.4);
+        let eyes = [Eye::Left, Eye::Right, Eye::Left, Eye::Right];
+        Ok(eyes
+            .into_iter()
+            .enumerate()
+            .map(|(index, eye)| QuadViewFrame {
+                eye,
+                foveated: index >= 2,
+                // The same level eyes `views` gives, placed around the head: the one place a mock can be
+                // exactly like a real runtime about where a view is.
+                pose: Pose {
+                    position: Vec3::new(
+                        if eye == Eye::Left {
+                            -IPD * 0.5
+                        } else {
+                            IPD * 0.5
+                        },
+                        0.0,
+                        0.0,
+                    ),
+                    orientation: Quat::IDENTITY,
+                }
+                .relative_to(origin),
+                fov: if index >= 2 { inner } else { outer },
+            })
+            .collect())
     }
 
     fn poll(&mut self) -> Option<Event> {

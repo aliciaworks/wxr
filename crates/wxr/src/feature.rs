@@ -81,6 +81,12 @@ impl Features {
     /// Swift, before this session exists.
     pub const FOVEATION: Self = Self(1 << 15);
 
+    /// A quad-views session: four configured views per frame - an outer whole-field view and an inner
+    /// foveated view for each eye - as `XR_VARJO_quad_views`, promoted into OpenXR 1.1 as the
+    /// `PRIMARY_STEREO_WITH_FOVEATED_INSET` view configuration, configures them. [`crate::Session::quad_views`]
+    /// is where the four are read; the bit is what says they exist.
+    pub const QUAD_VIEWS: Self = Self(1 << 16);
+
     /// Whether every bit of `other` is in this set.
     pub const fn contains(self, other: Self) -> bool {
         self.0 & other.0 == other.0

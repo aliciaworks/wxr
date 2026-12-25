@@ -13,7 +13,7 @@ use crate::authorization::Authorization;
 use crate::depth::{DepthInfo, DepthSensing};
 use crate::device_fit::DeviceFit;
 use crate::feature::Features;
-use crate::frame::{DepthRange, Frame};
+use crate::frame::{DepthRange, Frame, QuadView, QuadViewFrame};
 use crate::hit::{Hit, HitTestKinds, HitTestSource, Ray};
 use crate::input::{Hand, InputId, InputSource};
 use crate::layer::{Binding, Layer, LayerImage, LayerOptions, LayerShape, SubImage};
@@ -249,6 +249,23 @@ pub trait Session: Downcast {
     /// Fill in the views for the frame just begun, in the space given. Replaced rather than added to, as
     /// [`Frame::reset`] says - asking twice is two answers, and a call that cannot locate leaves neither.
     fn views(&mut self, space: ReferenceSpace, out: &mut Frame) -> Result<(), Error>;
+
+    /// The four views a quad-views session is configured around, the outer pair first and then the inner
+    /// foveated pair, in the runtime's own fixed order. Static - a property of the session's view
+    /// configuration rather than of a frame - so it is asked without a frame open. A session without
+    /// [`Features::QUAD_VIEWS`] says [`Error::Unsupported`] rather than inventing a pair.
+    fn quad_views(&self) -> Result<Vec<QuadView>, Error> {
+        Err(Error::Unsupported("quad views".into()))
+    }
+
+    /// The located pose and optics for each of a quad-views session's four views, in the configuration's
+    /// fixed order - the outer pair first, then the inner foveated pair. The frame's own views are not used:
+    /// a frame carries the images the session handed over and a quad-views frame is four, so which image
+    /// each quad view draws into is the swapchain's answer rather than the locate's. A session without
+    /// [`Features::QUAD_VIEWS`] says [`Error::Unsupported`] rather than locating a pair twice.
+    fn quad_views_frame(&mut self, _space: ReferenceSpace) -> Result<Vec<QuadViewFrame>, Error> {
+        Err(Error::Unsupported("quad views".into()))
+    }
 
     /// Fill in the part of one view's picture the display shows, and let an empty mask mean the whole view.
     /// `view` indexes the frame's views, which is what [`Event::VisibilityMaskChanged`] carries; the mask is in
