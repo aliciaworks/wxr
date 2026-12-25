@@ -6,6 +6,8 @@ workspace, in which a minor bump is a breaking one.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
 - **Frame sampler** (`wxr-webxr`): `FrameSampler` for renderers that own their XR animation callback
