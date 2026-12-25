@@ -11,7 +11,12 @@ a patch and its base are one fact. Two failure modes are already loud, and neith
 that materialises the forks; and if `Cargo.toml`'s `wgpu` requirement ever drifts from a patched
 base, cargo itself refuses the patch whose version does not satisfy the requirement. What is *not*
 loud is the next person wondering why five diffs against a released crate exist. That is this file's
-job.
+job. One failure mode was met and is written down here rather than fixed in the script: the
+"already applied" check is a reverse dry-run, and `patch -R` against a fork that lacks a *modified*
+hunk can decide the patch is "unreversed", ask whether to ignore `-R`, take the absence of a terminal
+as assent and exit zero - a stale fork passes as current. Additive hunks fail that check loudly and
+re-materialise correctly; if a patch carrying a modification hunk ever leaves a fork behind, remove
+the fork's directory under `target/forks` and re-run the script.
 
 - **`wgpu-types`** (base 31.0.1) - one field, `RequestAdapterOptions::xr_compatible`. WebXR's browser
   backend keeps a flag on the adapter that `XRGPUBinding` checks and there is no way to ask for
@@ -29,7 +34,9 @@ job.
   declares: objc2-metal 0.3.2 moved `MTLIndexType` and `MTLBuffer::gpuAddress` behind those features,
   and a lock that resolves 0.3.x to 0.3.2 fails to compile the base's Metal layer without them. The
   drift is why the patch names them: a patch and its base are one fact, and 0.3.2 is the base the
-  lock resolves. wxr-apple is the only caller (`src/metal.rs`), and wxr-render already keeps the
+  lock resolves. It also drops the base's `unsafe` block around `MTLLogState::addLogHandler`: the
+  vendored objc2 declares that method safe - it takes the handler as a `'static` function block - and
+  the block was the only warning a Mac build of the dependency tree produced. wxr-apple is the only caller (`src/metal.rs`), and wxr-render already keeps the
   neutral side of this seam: `Import::target_rate_map` and the opaque `RateMap`, which is what keeps
   the Metal type out of the renderer. **Dies when** upstream wgpu-hal exposes a rate-map setter, or
   when wxr-apple sets the map on the raw `MTLTexture` handle it already holds and this patch stops
