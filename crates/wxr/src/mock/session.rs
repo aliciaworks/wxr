@@ -370,6 +370,12 @@ impl Session for MockSession {
 
     fn begin(&mut self, now: Duration, out: &mut Frame) -> Result<(), Error> {
         self.frames += 1;
+        // An injected refusal, and the counter has already moved: a runtime that refused a frame did not
+        // stop counting, and a retry - or the next frame - is the next number, which is what makes
+        // fail-and-recover one test rather than two sessions.
+        if self.fail_begin == Some(self.frames) {
+            return Err(Error::Present("the runtime refused the frame".into()));
+        }
         // Three, like a swapchain, so that an image is reused before long and a cached one would be visibly
         // the wrong one.
         self.image = (self.frames % 3) as u32;
@@ -403,6 +409,11 @@ impl Session for MockSession {
         out.reset();
         if !self.has_space(space) {
             return Err(Error::NoSpace(space.kind));
+        }
+        // An injected refusal: the eyes are gone with the error, which is what a locate that failed looks
+        // like from here - the frame is open, its other answers stand, and the next frame is the next one.
+        if self.fail_views == Some(self.frames) {
+            return Err(Error::Present("the runtime refused the views".into()));
         }
         // The head is between the eyes and the eyes are level with it, which is the one place a mock can be
         // exactly like a real runtime. Asking twice for one frame replaces the eyes rather than adding a

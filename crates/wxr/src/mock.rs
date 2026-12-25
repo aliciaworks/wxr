@@ -72,6 +72,14 @@ pub struct MockBackend {
     /// does not by default, for the reason the quad views are not: the floor is a runtime that draws what it
     /// is told and nothing more, and a test that wants the foveating runtime asks for it.
     pub foveated_rendering: bool,
+    /// The frame number - counted by `begin`, from one - whose `begin` fails with a `Present` error, which is
+    /// how a test drives a loop's error handling without a runtime that misbehaves. `None` - the default -
+    /// never fails, and the refusal lands on exactly that one frame: the retry, or the next frame, is the
+    /// loop's next one, which is what makes fail-and-recover a single test.
+    pub fail_begin: Option<u64>,
+    /// The same for `views`: the named frame's eyes are refused, and the frame that is already open keeps its
+    /// other answers - a failed `views` is a locate that failed, not a session that ended.
+    pub fail_views: Option<u64>,
     /// Whether the two sources are hands with skeletons behind them, which they are not by default for the
     /// same reason the layers are not: a session without hand tracking is the floor, and a test that wants
     /// fingers asks for them.
@@ -96,6 +104,8 @@ impl Default for MockBackend {
             quad_layers: false,
             quad_views: false,
             foveated_rendering: false,
+            fail_begin: None,
+            fail_views: None,
             hands: false,
         }
     }
@@ -130,6 +140,8 @@ impl Backend for MockBackend {
             quad_layers: self.quad_layers,
             quad_views: self.quad_views,
             foveated_rendering: self.foveated_rendering,
+            fail_begin: self.fail_begin,
+            fail_views: self.fail_views,
             quad_rendering: false,
             quad_image_handles: [0; 4],
             hands: self.hands,
@@ -186,6 +198,10 @@ pub struct MockSession {
     /// Whether this runtime foveates on its own, which is what [`Session::foveated_rendering`](crate::Session::foveated_rendering)
     /// answers for: `false` is a runtime with no such concept, the floor's answer.
     foveated_rendering: bool,
+    /// Which frame's `begin` and `views` fail, on injection - the frame number counted by `begin`. `None` is
+    /// a runtime that never refuses, which is the floor's answer.
+    fail_begin: Option<u64>,
+    fail_views: Option<u64>,
     /// Whether the quad-views request was granted, which is what makes `views` answer the four rather than
     /// the pair. Off until [`crate::Session::set_quad_views`] says otherwise, and off on the floor.
     quad_rendering: bool,

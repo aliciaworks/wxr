@@ -249,3 +249,74 @@ fn a_quad_frame_carries_four_views_and_four_images() {
 fn session_extent() -> crate::Extent2d {
     MockBackend::default().extent
 }
+
+#[test]
+fn the_injected_view_refusal_lands_on_its_frame_and_the_loop_recovers() {
+    let backend = MockBackend {
+        fail_views: Some(2),
+        ..Default::default()
+    };
+    let mut session = backend
+        .connect((), SessionMode::ImmersiveVr)
+        .expect("the mock connects");
+    while let Some(event) = session.poll() {
+        if let Event::VisibilityChanged(Visibility::Visible) = event {
+            break;
+        }
+    }
+    let space = session.space(SpaceKind::LocalFloor).expect("a floor");
+
+    let mut frame = Frame::default();
+    // The first frame draws.
+    session.begin(Duration::ZERO, &mut frame).expect("a frame");
+    session.views(space, &mut frame).expect("views");
+    assert_eq!(frame.views().len(), 2);
+
+    // The second frame's begin stands - it is the views that were asked to fail - and the locate refuses,
+    // taking the frame's eyes with it the way a failed locate does.
+    session.begin(Duration::ZERO, &mut frame).expect("a frame");
+    let error = session
+        .views(space, &mut frame)
+        .expect_err("the injected refusal");
+    assert!(matches!(error, Error::Present(_)), "{error:?}");
+    assert!(frame.views().is_empty(), "the refused call's eyes are gone");
+
+    // The third frame is the loop's next one, and the runtime is itself again: the refusal landed on
+    // exactly one frame.
+    session.begin(Duration::ZERO, &mut frame).expect("a frame");
+    session.views(space, &mut frame).expect("views");
+    assert_eq!(frame.views().len(), 2);
+}
+
+#[test]
+fn an_injected_begin_refusal_leaves_the_loop_to_retry() {
+    let backend = MockBackend {
+        fail_begin: Some(1),
+        ..Default::default()
+    };
+    let mut session = backend
+        .connect((), SessionMode::ImmersiveVr)
+        .expect("the mock connects");
+    while let Some(event) = session.poll() {
+        if let Event::VisibilityChanged(Visibility::Visible) = event {
+            break;
+        }
+    }
+    let space = session.space(SpaceKind::LocalFloor).expect("a floor");
+
+    // The first begin refuses, and the counter has already moved: a runtime that refused a frame did not
+    // stop counting.
+    let mut frame = Frame::default();
+    let error = session
+        .begin(Duration::ZERO, &mut frame)
+        .expect_err("the injected refusal");
+    assert!(matches!(error, Error::Present(_)), "{error:?}");
+
+    // The retry is the counter's next number, and the loop runs: fail-and-recover is one test, not two
+    // sessions.
+    session
+        .begin(Duration::ZERO, &mut frame)
+        .expect("the retry draws");
+    session.views(space, &mut frame).expect("views");
+    assert_eq!(frame.views().len(), 2);
+}

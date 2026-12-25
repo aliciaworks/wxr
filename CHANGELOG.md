@@ -35,6 +35,10 @@ workspace, in which a minor bump is a breaking one.
 - `MockBackend` is `#[non_exhaustive]`: it grows a field per capability a test can ask for, and a
   downstream exhaustive literal is a compile error waiting for the next one. Build it with `Default`
   and assign the fields a test needs.
+- **Scriptable mocks, first slice** (`wxr`): `MockBackend.fail_begin` and `MockBackend.fail_views`
+  inject a `Present` refusal on one named frame, so a consumer's error handling - retry, recover,
+  cleanup - is testable without a misbehaving runtime. The shape and what is deliberately not in the
+  slice (`end` failure semantics, scripted poses, event queues) are pinned in `docs/architecture.md`.
 
 ### Changed
 
