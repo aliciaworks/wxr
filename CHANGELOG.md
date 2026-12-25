@@ -14,6 +14,11 @@ workspace, in which a minor bump is a breaking one.
   without a second session and without a WebGPU device.
 - A web CI job drives the WebXR smoke page in a headless Chromium and runs the frame-sampler Node
   consumer, so both halves of the web path are verified on every push.
+- **Quad views** (`wxr`, `wxr-openxr`): `Features::QUAD_VIEWS`, a `QuadView` for the configuration
+  and a `QuadViewFrame` for the located half, behind `Session::quad_views` and
+  `Session::quad_views_frame`. The mock answers both behind a flag and the OpenXR backend reads
+  `XR_VARJO_quad_views` and `PRIMARY_STEREO_WITH_FOVEATED_INSET`. The render half - which image each
+  of the four draws into - is still to come.
 
 ### Changed
 
