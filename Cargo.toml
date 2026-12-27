@@ -71,18 +71,18 @@ log = "0.4"
 # The one thing a WebXR app needs that upstream wgpu does not have, and a patch rather than a dependency so
 # that it reaches this workspace's builds and stops at its edge.
 #
-# It is based on the `v30.0.1` release and carries one commit on top of it, which is not a detail: the fork used
-# to sit on a `main` commit from before that release, where `Device::create_texture_from_hal` still took a
-# `cleared` argument that the released `30.0.1` does not. A patch whose API differs from the crate it replaces
-# is a patch that only builds here - `wxr-openxr` compiled against the fork and against the registry can be two
-# different crates, and this is what keeps them one. When upstream grows the field, the branch has nothing left
-# to carry.
+# It is based on the `v31.0.1` release and carries the workspace's patches on top of it, which is not a detail:
+# the fork used to sit on a `main` commit, where `Device::create_texture_from_hal` took a `cleared` argument
+# the released crate did not - API drift from whatever base a patch is applied to. A patch whose API differs
+# from the crate it replaces is a patch that only builds here: `wxr-openxr` compiled against the fork and
+# against the registry can be two different crates, and this is what keeps them one. When upstream grows the
+# field, the branch has nothing left to carry.
 [patch.crates-io]
 # The forks' remotes are gone, and `patches/` is the only copy of what they changed. Tools/patch-deps.sh
 # unpacks the release each diff was written against into target/forks; the wgpu paths are that result, and
 # target/ is not checked in. objc2 has no usable release base and is vendored instead.
 #
-# wgpu: upstream 30.0.1 plus the WebXR adapter request and the rate map a foveated compositor hands over.
+# wgpu: upstream 31.0.1 plus the WebXR adapter request and the rate map a foveated compositor hands over.
 wgpu = { path = "target/forks/wgpu" }
 wgpu-core = { path = "target/forks/wgpu-core" }
 wgpu-hal = { path = "target/forks/wgpu-hal" }
