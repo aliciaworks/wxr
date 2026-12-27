@@ -1,3 +1,7 @@
+// Extracted from immersive-web/body-tracking at 9d44b6f3ba3b3d745a9ed2f566c7b0c6d9ca792d - the IDL blocks of the specification's Bikeshed
+// source, by Tools/refresh_webxr_idl.py. The documents are licensed by their contributors
+// under the W3C Software and Document License; see ../LICENSE.md.
+
 partial interface XRFrame {
    [SameObject] readonly attribute XRBody? body;
 };

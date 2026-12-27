@@ -4,6 +4,8 @@
 // WebGL objects it hands over, and neither is WebXR's to define. Declaring them here is what lets the
 // generator resolve every name in the snapshot without also generating a second DOM or a second WebGPU.
 //
+// Ours, not W3C's: licensed under the workspace's MIT license, like the rest of wxr.
+//
 // Three kinds live here. The DOM interfaces WebXR inherits from are the smallest declaration that gives the
 // generated types a base and the members this backend actually calls - `addEventListener` is how the input
 // events arrive, so an empty `EventTarget` would be a generated session nothing could subscribe to.

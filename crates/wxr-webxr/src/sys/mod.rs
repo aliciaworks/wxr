@@ -5,6 +5,9 @@
 //! specifications declare, under the names the generator derives from them (`XRGPUBinding` becomes
 //! `XrgpuBinding`, which is why every generated `js_name` is a checkable fact rather than a guess).
 //!
+//! The IDL is the specifications' own, licensed by their contributors under the W3C Software and
+//! Document License; `webidl/LICENSE.md` carries the text and the provenance of every file.
+//!
 //! Regenerating is `python3 Tools/refresh_webxr_idl.py`; it says what it needs.
 
 #[allow(non_snake_case)]

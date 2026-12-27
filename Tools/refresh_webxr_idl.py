@@ -111,6 +111,15 @@ EXTRAS = [
 # writes its IDL in `<pre class="idl">` instead, which is the other way a Bikeshed specification carries it.
 # Both are read, and the blocks are unescaped, because a specification's IDL is as likely to have been written
 # with `&lt;` in it as with a `<`.
+# The header `fetch` writes above each extraction: where the IDL came from, at which commit, and whose
+# license it travels under - the same three facts `webidl/LICENSE.md` says of the directory, and the
+# reason a re-fetch does not silently drop the attribution the committed files carry.
+EXTRAS_HEADER = """\
+// Extracted from {repository} at {commit} - the IDL blocks of the specification's Bikeshed
+// source, by Tools/refresh_webxr_idl.py. The documents are licensed by their contributors
+// under the W3C Software and Document License; see ../LICENSE.md.
+"""
+
 IDL_BLOCK = re.compile(r'<script\s+type="?idl"?\s*>(.*?)</script>', re.S)
 IDL_PRE = re.compile(r'<pre\s+class="?idl"?\s*>(.*?)</pre>', re.S)
 
@@ -122,6 +131,9 @@ BANNER = """\
 //! hand. Everything below is one `mod` and one `pub use` per interface, dictionary and enum the WebXR
 //! specifications declare, under the names the generator derives from them (`XRGPUBinding` becomes
 //! `XrgpuBinding`, which is why every generated `js_name` is a checkable fact rather than a guess).
+//!
+//! The IDL is the specifications' own, licensed by their contributors under the W3C Software and
+//! Document License; `webidl/LICENSE.md` carries the text and the provenance of every file.
 //!
 //! Regenerating is `python3 Tools/refresh_webxr_idl.py`; it says what it needs.
 
@@ -159,7 +171,9 @@ def fetch() -> None:
         blocks = IDL_BLOCK.findall(source) + IDL_PRE.findall(source)
         if not blocks:
             sys.exit(f"{url} has no IDL blocks, so the extraction below is wrong for it")
-        body = "\n\n".join(html.unescape(block).strip() for block in blocks) + "\n"
+        body = EXTRAS_HEADER.format(repository=repository, commit=commit) + "\n" + "\n\n".join(
+            html.unescape(block).strip() for block in blocks
+        ) + "\n"
         path = enabled / f"{name}.webidl"
         path.write_text(body)
         print(f"fetched {url} -> {path.relative_to(repo_root())} ({len(blocks)} blocks)")
@@ -177,6 +191,15 @@ def generator(args: argparse.Namespace) -> Path:
     return path
 
 
+# The attribution every generated file carries beside it: a binding is a portion of the specifications'
+# work, so the license travels with the file, not only with the directory it came from.
+GEN_HEADER = """\
+// Generated from the WebXR IDL in `crates/wxr-webxr/webidl/` - the specifications' own, licensed by
+// their contributors under the W3C Software and Document License, whose text `webidl/LICENSE.md`
+// carries. Do not edit by hand: regenerate with `python3 Tools/refresh_webxr_idl.py`.
+"""
+
+
 def generate(binary: Path) -> None:
     # The generator reads `<input>/enabled` and `<input>/unstable` and writes one file per interface into
     # `<output>`, which it deletes first. `--no-features` is what keeps it from writing a `#[cfg(feature =
@@ -190,6 +213,8 @@ def generate(binary: Path) -> None:
         ],
         check=True,
     )
+    for path in sorted(out_dir().glob("gen_*.rs")):
+        path.write_text(GEN_HEADER + path.read_text())
     module = out_dir() / "mod.rs"
     module.write_text(BANNER + module.read_text())
 
