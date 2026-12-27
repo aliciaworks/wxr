@@ -18,6 +18,13 @@ as assent and exit zero - a stale fork passes as current. Additive hunks fail th
 re-materialise correctly; if a patch carrying a modification hunk ever leaves a fork behind, remove
 the fork's directory under `target/forks` and re-run the script.
 
+Licensing: these are diffs against crates.io releases, and the upstream licenses apply to the trees
+they patch - the diffs change those trees and carry no content of their own. `wgpu`, `wgpu-core`,
+`wgpu-hal` and `wgpu-types` are MIT OR Apache-2.0 (Copyright the wgpu developers); `raw-window-metal`
+is MIT OR Apache-2.0 (Copyright the raw-window-metal developers). The record of that, of the WebXR IDL
+under the W3C Software and Document License, and of the vendored objc2 is
+`THIRD-PARTY-LICENSES.md` at the repository root.
+
 - **`wgpu-types`** (base 31.0.1) - one field, `RequestAdapterOptions::xr_compatible`. WebXR's browser
   backend keeps a flag on the adapter that `XRGPUBinding` checks and there is no way to ask for
   later; upstream has the field proposed and not landed. **Dies when** upstream wgpu carries the

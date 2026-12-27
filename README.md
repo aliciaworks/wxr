@@ -131,4 +131,7 @@ python3 Tools/xr_coverage.py --no-network
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Third-party licences are preserved with the vendored sources.
+MIT. See [LICENSE](LICENSE). The third-party content this repository carries - the WebXR IDL under the
+W3C Software and Document License, the wgpu patches against MIT/Apache-2.0 upstreams, and the vendored
+objc2 - is licensed by each one's own terms, recorded in
+[THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
