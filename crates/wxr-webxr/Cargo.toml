@@ -49,4 +49,9 @@ web-sys = { version = "0.3", features = [
     "Navigator",
     "Gamepad",
     "GamepadButton",
+    # The two Web Audio types the gamepad haptics draft's `playPCM(AudioBuffer)` needs: an `AudioBuffer`
+    # can be constructed on its own, without an `AudioContext`, so the samples go in and the promise is
+    # dropped like `pulse`'s.
+    "AudioBuffer",
+    "AudioBufferOptions",
 ] }

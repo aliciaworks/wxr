@@ -677,6 +677,16 @@ impl Session for MockSession {
         if source.get() >= INPUT_COUNT {
             return Err(Error::Unsupported("haptics on this source".into()));
         }
+        // An empty waveform is nothing to feel, matching the OpenXR backend's no-op: no rate is needed for
+        // a duration that does not exist.
+        if samples.is_empty() {
+            return Ok(());
+        }
+        if !sample_rate.is_finite() || sample_rate <= 0.0 {
+            return Err(Error::Unsupported(
+                "haptic samples at a non-positive rate".into(),
+            ));
+        }
         self.waveforms.push((source, samples.len(), sample_rate));
         Ok(())
     }

@@ -36,5 +36,6 @@ fn a_mock_probe_is_the_features_its_session_reports() {
             probed.contains(Features::FOVEATED_RENDERING),
             foveated_rendering
         );
+        assert!(probed.contains(Features::HAPTIC_PCM));
     }
 }

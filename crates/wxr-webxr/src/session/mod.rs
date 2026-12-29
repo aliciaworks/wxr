@@ -284,7 +284,7 @@ impl wxr::Session for WebXrSession {
         self.profiles_impl(source, out)
     }
 
-    /// A buzz on one source, which is the gamepad's own `pulse` rather than the draft's `play_pcm`.
+    /// A buzz on one source, which is the gamepad's own `pulse`.
     fn pulse(
         &mut self,
         source: wxr::InputId,
@@ -296,6 +296,16 @@ impl wxr::Session for WebXrSession {
 
     fn stop_pulse(&mut self, source: wxr::InputId) -> Result<(), wxr::Error> {
         self.stop_impl(source)
+    }
+
+    /// A waveform on one source, which is the gamepad haptics draft's `playPCM`.
+    fn play_pcm(
+        &mut self,
+        source: wxr::InputId,
+        samples: &[f32],
+        sample_rate: f32,
+    ) -> Result<(), wxr::Error> {
+        self.play_pcm_impl(source, samples, sample_rate)
     }
 
     fn planes(

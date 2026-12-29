@@ -391,10 +391,13 @@ pub trait Session: Downcast {
     /// Play a buffer of haptic samples on a source - WebXR's `GamepadHapticActuator.playPCM` and OpenXR's
     /// `XR_FB_haptic_pcm`, which are the same idea: the app hands over the waveform instead of describing it
     /// with an intensity. `samples` are amplitudes in `-1..=1` at `sample_rate` hertz, which is what a
-    /// platform's PCM haptics want and what a browser's `AudioBuffer` carries. A backend without PCM output
-    /// answers [`Error::Unsupported`], and a source that cannot be felt is the quiet no-op
-    /// [`pulse`](Session::pulse) makes of one. OpenXR's PCM is Meta's extension on top of the vibration one,
-    /// so a runtime can have one and not the other.
+    /// platform's PCM haptics want and what a browser's `AudioBuffer` carries. [`Features::HAPTIC_PCM`] says
+    /// whether this session has PCM output; a backend without it answers [`Error::Unsupported`]. An id never
+    /// handed out or a source with no actuator answers [`Error::Unsupported`], as [`pulse`](Session::pulse)
+    /// does. On a session with PCM and a source with an actuator, an empty buffer is a request to play nothing
+    /// and answers `Ok`, and a sample rate that is not finite and positive is [`Error::Unsupported`] rather
+    /// than a waveform with no timeline. OpenXR's PCM is Meta's extension on top of the vibration one, so a
+    /// runtime can have [`Features::HAPTICS`] and not [`Features::HAPTIC_PCM`].
     fn play_pcm(
         &mut self,
         _source: InputId,

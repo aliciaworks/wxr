@@ -1,19 +1,18 @@
-//! Haptics: the buzz a controller can be asked for.
+//! Haptics: the buzz and the waveform a controller can be asked for.
 //!
 //! WebXR has no haptics of its own. A source that can be felt carries a gamepad, and the gamepad carries
-//! actuators, so this is where the gamepads module's `hapticActuators` meets the core's calls. The two it
-//! implements are the Gamepad specification's `pulse` - an intensity and a length, which is the shape every
-//! browser that has an actuator has - and `reset`, the same buzz ended before its length is up.
+//! actuators, so this is where the gamepads module's `hapticActuators` meets the core's calls. The two the
+//! Gamepad specification gives every actuator are `pulse` - an intensity and a length - and `reset`, the same
+//! buzz ended before its length is up.
 //!
-//! The draft's `playPCM` is *bound* (`Tools/refresh_webxr_idl.py` generates it) and not called here, and the
-//! reason is the argument it takes: an `AudioBuffer` is a Web Audio object, made by an `AudioContext`, and
-//! this backend has no audio graph and no reason for one. The samples the core hands over are exactly what an
-//! `AudioBuffer` is made of, so the day it is worth it, it is `createBuffer` and a copy - a piece of its own
-//! rather than a line here, and one OpenXR's `XR_FB_haptic_pcm` already answers without.
+//! The Gamepad Haptics PCM draft adds `playPCM(AudioBuffer)`, which is the same idea as OpenXR's
+//! `XR_FB_haptic_pcm`: the app hands over samples instead of a description. It is bound only where the
+//! browser has the method, and the core's [`Features::HAPTIC_PCM`](wxr::Features::HAPTIC_PCM) says whether
+//! any connected actuator does.
 
 use super::*;
-
-pub(super) use crate::sampler::actuator;
+use crate::sampler::play_pcm;
+pub(super) use crate::sampler::{actuator, has_play_pcm};
 
 impl WebXrSession {
     /// `GamepadHapticActuator.pulse`, which the browser measures in milliseconds.
@@ -61,5 +60,38 @@ impl WebXrSession {
         }
         let _ = actuator.reset();
         Ok(())
+    }
+
+    /// `GamepadHapticActuator.playPCM`, which the draft defines as taking an `AudioBuffer`.
+    ///
+    /// The same source and actuator refusals as [`pulse_impl`](WebXrSession::pulse_impl), and one more:
+    /// an actuator without the draft method cannot play a waveform. An empty buffer is the no-op the draft
+    /// itself defines, and a non-positive or non-finite rate is [`wxr::Error::Unsupported`], so an app sees
+    /// the same contract across both backends. A buffer the browser refuses to construct is
+    /// [`wxr::Error::Rejected`] with the browser's reason.
+    pub(super) fn play_pcm_impl(
+        &mut self,
+        source: wxr::InputId,
+        samples: &[f32],
+        sample_rate: f32,
+    ) -> Result<(), wxr::Error> {
+        let input = self
+            .sources
+            .get(source)
+            .ok_or_else(|| wxr::Error::Unsupported("haptics".into()))?;
+        let actuator = actuator(&input)
+            .ok_or_else(|| wxr::Error::Unsupported("haptics on this source".into()))?;
+        if !has_play_pcm(&actuator) {
+            return Err(wxr::Error::Unsupported("haptic samples".into()));
+        }
+        if samples.is_empty() {
+            return Ok(());
+        }
+        if !sample_rate.is_finite() || sample_rate <= 0.0 {
+            return Err(wxr::Error::Unsupported(
+                "haptic samples at a non-positive rate".into(),
+            ));
+        }
+        play_pcm(&actuator, samples, sample_rate)
     }
 }

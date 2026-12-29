@@ -44,8 +44,8 @@ impl Features {
     /// list, pick one, ask - and a backend that has no way to change the rate has nothing to say here.
     pub const REFRESH_RATE: Self = Self(1 << 10);
 
-    /// A source that can be made to buzz: [`crate::Session::pulse`] and [`crate::Session::play_pcm`], and
-    /// [`crate::Session::stop_pulse`] to end one early.
+    /// A source that can be made to buzz: [`crate::Session::pulse`] and [`crate::Session::stop_pulse`].
+    /// A runtime can also have [`HAPTIC_PCM`](Features::HAPTIC_PCM) for waveforms.
     ///
     /// A bit of its own rather than something a caller reads off a source, because whether *this* session has
     /// any is a question an app asks before it decides what to offer - and because a platform can have the
@@ -92,6 +92,16 @@ impl Features {
     /// describes. [`crate::Session::foveated_rendering`] is where the answer is read; the bit is what says
     /// there is one.
     pub const FOVEATED_RENDERING: Self = Self(1 << 17);
+
+    /// A waveform on a source: [`crate::Session::play_pcm`], where the app hands over samples rather than an
+    /// intensity and a length. OpenXR's `XR_FB_haptic_pcm` and WebXR's draft `GamepadHapticActuator.playPCM`
+    /// are the two implementations; Apple's haptics are patterns rather than waveforms, so it never sets
+    /// this bit.
+    ///
+    /// Separate from [`HAPTICS`](Features::HAPTICS) because the waveform is an extension on top of the
+    /// vibration: a runtime can pulse without PCM, and a session with PCM also has the buzz. The per-source
+    /// answer is still [`crate::InputSource::haptics`], which says the source has an actuator at all.
+    pub const HAPTIC_PCM: Self = Self(1 << 18);
 
     /// Whether every bit of `other` is in this set.
     pub const fn contains(self, other: Self) -> bool {

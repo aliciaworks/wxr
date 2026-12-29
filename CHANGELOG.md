@@ -14,6 +14,15 @@ workspace, in which a minor bump is a breaking one.
   and WebXR answers `Features::NONE` because the browser grants features only with a session. The mock
   now also sets `FOVEATED_RENDERING` when its flag is on, matching what the session answers.
 
+- **Haptic PCM** (`wxr`, `wxr-openxr`, `wxr-webxr`): `Features::HAPTIC_PCM` names the waveform behind
+  `Session::play_pcm` separately from the plain buzz `Features::HAPTICS`. OpenXR reports it from
+  `XR_FB_haptic_pcm` in both probe and session, the mock reports it with its haptics, and WebXR
+  implements the draft `GamepadHapticActuator.playPCM` by copying the samples into an `AudioBuffer` -
+  resampling rates outside the buffer's nominal range - and sets the bit when a connected actuator has
+  the method. Apple's pattern haptics do not set it. `play_pcm` now treats an empty buffer as a no-op,
+  refuses a non-positive or non-finite rate as `Error::Unsupported`, and checks the source before the
+  samples across all backends.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added

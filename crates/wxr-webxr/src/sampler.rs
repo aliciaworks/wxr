@@ -1,4 +1,8 @@
 //! Tracking for renderers that own the XR animation callback and WebGL context.
+
+use std::borrow::Cow;
+use std::ops::RangeInclusive;
+
 use crate::convert::motion;
 use crate::input::{self, Sources};
 use crate::sys::{
@@ -165,6 +169,87 @@ pub(crate) fn pulse(
         intensity.clamp(0.0, 1.0)
     };
     motor.pulse(intensity as f64, duration.as_secs_f64() * 1000.0)
+}
+
+/// Whether the actuator has the draft's `playPCM`, which a browser without the extension does not.
+pub(crate) fn has_play_pcm(motor: &GamepadHapticActuator) -> bool {
+    js_sys::Reflect::get(motor, &JsValue::from_str("playPCM"))
+        .is_ok_and(|method| method.is_function())
+}
+
+/// The sample-rate range a browser's `AudioBuffer` must accept, per the Web Audio API.
+const AUDIO_RATES: RangeInclusive<f32> = 3_000.0..=768_000.0;
+
+/// Wrap the samples in an `AudioBuffer` and hand them to the actuator's `playPCM`.
+///
+/// The buffer is constructed directly rather than through an `AudioContext`: an `AudioBuffer` has a
+/// constructor of its own and needs no audio graph, which is what makes this a copy rather than a
+/// playback patch in the page. The returned promise is dropped for the same reason `pulse`'s is - the
+/// core's word is a request that has been sent.
+///
+/// A rate outside [`AUDIO_RATES`] is resampled to the nearest end rather than refused: an app authoring
+/// at an OpenXR device's native rate - `xrGetDeviceSampleRateFB` can be well below this range - should
+/// not need a second waveform for the browser, and resampling keeps the duration and the shape.
+pub(crate) fn play_pcm(
+    motor: &GamepadHapticActuator,
+    samples: &[f32],
+    sample_rate: f32,
+) -> Result<(), wxr::Error> {
+    let (samples, rate) = if AUDIO_RATES.contains(&sample_rate) {
+        (Cow::Borrowed(samples), sample_rate)
+    } else {
+        let rate = sample_rate.clamp(*AUDIO_RATES.start(), *AUDIO_RATES.end());
+        (Cow::Owned(resample(samples, sample_rate, rate)?), rate)
+    };
+    let options = web_sys::AudioBufferOptions::new(samples.len() as u32, rate);
+    let buffer = web_sys::AudioBuffer::new(&options).map_err(|error| {
+        wxr::Error::Rejected(format!("make an audio buffer for haptics: {error:?}").into())
+    })?;
+    buffer
+        .copy_to_channel(samples.as_ref(), 0)
+        .map_err(|error| {
+            wxr::Error::Rejected(
+                format!("copy haptic samples into an audio buffer: {error:?}").into(),
+            )
+        })?;
+    let _ = motor.play_pcm(buffer.as_ref());
+    Ok(())
+}
+
+/// Linear resampling to `to` hertz, keeping the waveform's duration.
+///
+/// Haptic waveforms are low-rate signals far below any `AudioBuffer`'s Nyquist, so linear interpolation
+/// is enough to lift one into the range; what must survive is the shape and the duration, not
+/// audio-grade reconstruction.
+fn resample(samples: &[f32], from: f32, to: f32) -> Result<Vec<f32>, wxr::Error> {
+    if samples.is_empty() {
+        return Ok(Vec::new());
+    }
+    let length = (samples.len() as f64 * (to as f64) / (from as f64))
+        .round()
+        .max(1.0);
+    if length > u32::MAX as f64 {
+        return Err(wxr::Error::Rejected(
+            "a haptic waveform this long at this rate has no audio buffer".into(),
+        ));
+    }
+    let length = length as usize;
+    let mut out = Vec::new();
+    out.try_reserve_exact(length)
+        .map_err(|_| wxr::Error::Rejected("no memory to resample a haptic waveform".into()))?;
+    if length == 1 || samples.len() == 1 {
+        out.resize(length, samples[0]);
+        return Ok(out);
+    }
+    let step = (samples.len() - 1) as f64 / (length - 1) as f64;
+    for index in 0..length {
+        let position = index as f64 * step;
+        let lower = position.floor() as usize;
+        let upper = (lower + 1).min(samples.len() - 1);
+        let t = (position - lower as f64) as f32;
+        out.push(samples[lower] + (samples[upper] - samples[lower]) * t);
+    }
+    Ok(out)
 }
 
 pub(crate) fn actuator(source: &XrInputSource) -> Option<GamepadHapticActuator> {

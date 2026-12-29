@@ -258,7 +258,7 @@ def session_impl(crate: str) -> set:
 #
 # Keyed by backend, with `*` for the ones that are true everywhere, because the same default is right for one
 # backend and wrong for another: `planes` is a draft nothing ships in a browser and a real extension in
-# OpenXR, and `play_pcm` has nowhere to land on a pad but is Meta's extension on a runtime that took it.
+# OpenXR, and `play_pcm` is Meta's extension on OpenXR, a draft method on WebXR, and absent from CoreHaptics.
 #
 # What is *not* in here is the point of the table. A method a backend does not write and whose default has no
 # reason behind it is a question, and the script prints those separately - because the difference between
@@ -272,8 +272,6 @@ DEFAULT_IS_ENOUGH = {
     "`Session::authorization` could name",
     ("wxr-webxr", "meshes"): "mesh detection is a community-group draft with no browser behind it, so a "
     "session that has found no meshes is a session whose list is empty",
-    ("wxr-webxr", "play_pcm"): "no browser has it: `GamepadHapticActuator` documents `pulse`, `playEffect` "
-    "and `reset`, and MDN has no `playPCM` page at all - the binding generated into `sys/` is a trap",
     ("wxr-webxr", "set_render_quality"): "a browser has no session-wide render quality: "
     "`XRView.requestViewportScale` is one view's and is written, and an `XRWebGLLayer`'s "
     "`framebufferScaleFactor` is chosen when the layer is made rather than changed while a session runs",

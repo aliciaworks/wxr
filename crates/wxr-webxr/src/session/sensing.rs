@@ -160,8 +160,13 @@ impl WebXrSession {
             let Some(source) = held.get(index) else {
                 continue;
             };
-            if haptics::actuator(&source).is_some() {
-                features = features.union(wxr::Features::HAPTICS);
+            let Some(actuator) = haptics::actuator(&source) else {
+                continue;
+            };
+            features = features.union(wxr::Features::HAPTICS);
+            // The draft's waveform is on the same actuator, so the first one that has it settles both bits.
+            if haptics::has_play_pcm(&actuator) {
+                features = features.union(wxr::Features::HAPTIC_PCM);
                 break;
             }
         }

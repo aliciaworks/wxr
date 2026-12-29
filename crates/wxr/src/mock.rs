@@ -175,7 +175,10 @@ fn features(
     quad_views: bool,
     foveated_rendering: bool,
 ) -> Features {
-    let mut features = Features::HAPTICS.union(Features::MESH);
+    // The mock's controllers buzz and play waveforms, so both haptic capabilities are in its floor.
+    let mut features = Features::HAPTICS
+        .union(Features::HAPTIC_PCM)
+        .union(Features::MESH);
     if quad_layers {
         features = features.union(Features::LAYER_QUAD);
     }

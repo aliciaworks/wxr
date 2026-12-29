@@ -215,4 +215,21 @@ mod tests {
         assert!(requested.extensions.fb_keyboard_tracking);
         assert!(requested.extensions.fb_hand_tracking_aim);
     }
+
+    /// `XR_FB_haptic_pcm` is Meta's waveform on top of `XR_EXT_haptic_feedback`, and asking for it without
+    /// the base extension is asking for a dependency the runtime will refuse. The pair is decided in one
+    /// place, so the test is that the second bit follows the first.
+    #[test]
+    fn haptic_pcm_is_requested_only_with_the_vibration_extension() {
+        let mut supported = xr::ExtensionSet::default();
+        supported.fb_haptic_pcm = true;
+        let without = requested(&supported);
+        assert!(!without.haptic_feedback);
+        assert!(!without.extensions.fb_haptic_pcm);
+
+        supported.other.push(b"XR_EXT_haptic_feedback".to_vec());
+        let with = requested(&supported);
+        assert!(with.haptic_feedback);
+        assert!(with.extensions.fb_haptic_pcm);
+    }
 }

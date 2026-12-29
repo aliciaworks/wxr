@@ -150,9 +150,13 @@ impl OpenXrSession {
         }
         // Haptics: whether the session can be asked to buzz at all. A runtime without the extension cannot,
         // and one with it can - but which of its hands has an output path is a fact about each hand, and it
-        // is `InputSource::haptics` that answers it rather than this session-wide bit.
+        // is `InputSource::haptics` that answers it rather than this session-wide bit. PCM is the waveform
+        // on top of that vibration, a separate extension and so a separate bit.
         if self.haptics.feedback {
             features = features.union(wxr::Features::HAPTICS);
+        }
+        if self.haptics.pcm {
+            features = features.union(wxr::Features::HAPTIC_PCM);
         }
         // Quad views are a configuration the runtime lists rather than a shape the app chooses, so the bit
         // is what says `quad_views` will answer instead of refusing.

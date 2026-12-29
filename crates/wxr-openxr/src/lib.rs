@@ -454,6 +454,7 @@ impl OpenXr {
                 wxr::Features::REFRESH_RATE,
             ),
             (haptics.feedback, wxr::Features::HAPTICS),
+            (haptics.pcm, wxr::Features::HAPTIC_PCM),
             (extensions.varjo_quad_views, wxr::Features::QUAD_VIEWS),
             (foveated_rendering, wxr::Features::FOVEATED_RENDERING),
             (spatial.planes, wxr::Features::PLANES),

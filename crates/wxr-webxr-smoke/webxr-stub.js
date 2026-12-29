@@ -566,6 +566,16 @@ function controller(handedness, x) {
       globalThis.__wxrHapticResets = (globalThis.__wxrHapticResets || 0) + 1;
       return Promise.resolve(true);
     },
+    // The draft's waveform, which the backend wraps in an AudioBuffer: the buffer's own shape is recorded
+    // rather than the samples, so a copy that dropped the rate or the length is a mismatch here.
+    playPCM(sound) {
+      globalThis.__wxrPcmCalls = (globalThis.__wxrPcmCalls || 0) + 1;
+      globalThis.__wxrPcmChannels = sound.numberOfChannels;
+      globalThis.__wxrPcmLength = sound.length;
+      globalThis.__wxrPcmRate = sound.sampleRate;
+      globalThis.__wxrPcmFirst = sound.getChannelData(0)[0];
+      return Promise.resolve(true);
+    },
   }, 'GamepadHapticActuator');
   const gamepad = asPlatform({
     id: `wxr-stub ${handedness}`,
