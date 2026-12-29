@@ -23,6 +23,12 @@ workspace, in which a minor bump is a breaking one.
   refuses a non-positive or non-finite rate as `Error::Unsupported`, and checks the source before the
   samples across all backends.
 
+### Fixed
+
+- **Per-image meta** (`wxr-apple`): `Session::image_meta` reads the meta of the texture at the
+  requested index rather than answering only index zero with the first texture's meta, so a session
+  whose compositor dedicates a texture to each eye gets each image's own format, extent and layers.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added

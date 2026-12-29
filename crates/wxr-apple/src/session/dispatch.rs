@@ -120,17 +120,18 @@ impl wxr::Session for AppleSession {
                 ..Default::default()
             };
         };
-        let texture = &image.color;
-        let (format, width, height, layers) = (
-            texture.pixelFormat(),
-            texture.width() as u32,
-            texture.height() as u32,
-            texture.arrayLength() as u32,
-        );
-        wxr::ImageMeta {
-            format: color_format(format),
-            extent: wxr::Extent2d::new(width, height),
-            layers,
+        image_meta(&image.color)
+    }
+
+    /// The meta of the texture at `index`, read off that texture rather than off the first one: the
+    /// drawable may dedicate a texture to each eye, and each is the truth about its own format, extent
+    /// and layer count. Before the first frame there are no textures to read and only index zero has the
+    /// configuration's format as its answer, because no drawable has said how many images there will be.
+    fn image_meta(&self, index: usize) -> Option<wxr::ImageMeta> {
+        match self.textures.get(index) {
+            Some(image) => Some(image_meta(&image.color)),
+            None if index == 0 => Some(self.images()),
+            None => None,
         }
     }
 
@@ -488,6 +489,17 @@ impl wxr::Session for AppleSession {
     /// so this backend does not invalidate it - but an ended session is not one to ask for another frame.
     fn request_exit(&mut self) -> Result<(), wxr::Error> {
         self.request_exit_impl()
+    }
+}
+
+/// What a colour texture says about itself, in the core's terms. Read from the texture rather than
+/// from the layer's configuration because the compositor may hand back a different format or size
+/// than the app asked for.
+fn image_meta(texture: &ProtocolObject<dyn MTLTexture>) -> wxr::ImageMeta {
+    wxr::ImageMeta {
+        format: color_format(texture.pixelFormat()),
+        extent: wxr::Extent2d::new(texture.width() as u32, texture.height() as u32),
+        layers: texture.arrayLength() as u32,
     }
 }
 
