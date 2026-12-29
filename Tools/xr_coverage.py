@@ -290,6 +290,21 @@ DEFAULT_IS_ENOUGH = {
     ("wxr-webxr", "space_kinds"): "a browser has no list of reference space types: `requestReferenceSpace` "
     "answers one type at a time and may refuse any of them, so a list would be a claim the browser never "
     "made - an app that wants a floor asks for one and reads the refusal",
+    ("wxr-webxr", "foveated_rendering"): "WebXR has fixed foveation only: `XRWebGLLayer.fixedFoveation` and "
+    "`XRProjectionLayer.fixedFoveation`, already reached by `set_foveation`. Nothing in the spec or its "
+    "eye-tracking draft exposes a runtime-owned, gaze-driven foveation mode, so there is no answer to read",
+    ("wxr-webxr", "foveated_rendering_active"): "as `foveated_rendering`: the page knows the fixed level it "
+    "asked for and no per-frame signal says the runtime is following the eyes - that read is Varjo's "
+    "extension, not a browser concept",
+    ("wxr-webxr", "image_meta"): "a WebXR session has one image (`image_count` is at most one - both eyes "
+    "share the texture and viewports divide it), so the default's single `images()` answer for index zero "
+    "and silence past it is the whole shape",
+    ("wxr-webxr", "quad_views"): "quad views are `XR_VARJO_quad_views` / OpenXR 1.1's foveated-inset view "
+    "configuration; WebXR has no four-view configuration and no way to ask for inner/outer views, so a "
+    "session is stereo and the refusal is the whole answer",
+    ("wxr-webxr", "quad_views_frame"): "as `quad_views`: there is no four-view configuration to locate",
+    ("wxr-webxr", "set_quad_views"): "as `quad_views`: there is no four-view configuration to switch to, "
+    "so the request is refused and nothing changes",
     ("wxr-openxr", "interaction_mode"): "only a browser is ever `ScreenSpace`",
     ("wxr-openxr", "authorization"): "OpenXR has no permission model of its own: a runtime that is not "
     "allowed a capability fails the call that asks for it, and there is no status to read before that - the "
@@ -372,6 +387,19 @@ DEFAULT_IS_ENOUGH = {
     "enabled`, on the configuration Apple describes as the one handed to the provider *while the layer is "
     "being made*, and unlike `set_render_quality` there is no runtime counterpart - a setter that probably "
     "does nothing is a setter that lies",
+    ("wxr-apple", "foveated_rendering"): "visionOS foveation is the layer configuration's own switch "
+    "(`isFoveationEnabled`, already reported as `Features::FOVEATION`), not a runtime-owned mode with a "
+    "query: the rate map a drawable hands over is the whole answer, and there is no call that says the "
+    "runtime is foveating on its own - that is `XR_VARJO_foveated_rendering`'s system property",
+    ("wxr-apple", "foveated_rendering_active"): "as `foveated_rendering`: a drawable either carries a "
+    "rate map or it does not, which the renderer sees directly as `Import::target_rate_map`, and there "
+    "is no per-frame gaze flag to ask",
+    ("wxr-apple", "quad_views"): "CompositorServices hands out one view per eye and arranges textures "
+    "across eyes with a texture topology; it has no inner/outer view pair and no four-view configuration "
+    "to enumerate",
+    ("wxr-apple", "quad_views_frame"): "as `quad_views`: there is no four-view configuration to locate",
+    ("wxr-apple", "set_quad_views"): "as `quad_views`: there is no view configuration to switch to and no "
+    "foveated-inset frame to create",
     ("wxr-apple", "visibility_mask"): "CompositorServices has no mask geometry: a drawable's view is a "
     "texture map and a transform, and the region the optics show is the compositor's business rather than "
     "something an app is told to draw around - so the whole view is the default for want of any other answer",
