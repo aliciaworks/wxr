@@ -116,8 +116,8 @@ EXTRAS = [
 # reason a re-fetch does not silently drop the attribution the committed files carry.
 EXTRAS_HEADER = """\
 // Extracted from {repository} at {commit} - the IDL blocks of the specification's Bikeshed
-// source, by Tools/refresh_webxr_idl.py. The documents are licensed by their contributors
-// under the W3C Software and Document License; see ../LICENSE.md.
+// source, by Tools/refresh_webxr_idl.py. Its license and provenance are recorded in
+// ../LICENSE.md. Copyright (C) W3C (MIT, ERCIM, Keio, Beihang).
 """
 
 IDL_BLOCK = re.compile(r'<script\s+type="?idl"?\s*>(.*?)</script>', re.S)
@@ -196,7 +196,9 @@ def generator(args: argparse.Namespace) -> Path:
 GEN_HEADER = """\
 // Generated from the WebXR IDL in `crates/wxr-webxr/webidl/` - the specifications' own, licensed by
 // their contributors under the W3C Software and Document License, whose text `webidl/LICENSE.md`
-// carries. Do not edit by hand: regenerate with `python3 Tools/refresh_webxr_idl.py`.
+// carries. This software includes material copied from or derived from the W3C WebXR specifications
+// listed there. Copyright (C) W3C (MIT, ERCIM, Keio, Beihang). Do not edit by hand: regenerate with
+// `python3 Tools/refresh_webxr_idl.py`.
 """
 
 

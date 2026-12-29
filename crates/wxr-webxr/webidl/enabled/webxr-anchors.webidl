@@ -1,6 +1,6 @@
 // Extracted from immersive-web/anchors at d9c6266d5e28caf98bff046dcbba31abd0b6d3f1 - the IDL blocks of the specification's Bikeshed
-// source, by Tools/refresh_webxr_idl.py. The documents are licensed by their contributors
-// under the W3C Software and Document License; see ../LICENSE.md.
+// source, by Tools/refresh_webxr_idl.py. Its license and provenance are recorded in
+// ../LICENSE.md. Copyright (C) W3C (MIT, ERCIM, Keio, Beihang).
 
 [SecureContext, Exposed=Window]
 interface XRAnchor {

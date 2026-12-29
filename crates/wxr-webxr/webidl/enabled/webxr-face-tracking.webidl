@@ -1,6 +1,6 @@
 // Extracted from immersive-web/webxr-face-tracking-1 at 5d4412e454d68f8f9dbb31b509e5ffe769ffa739 - the IDL blocks of the specification's Bikeshed
-// source, by Tools/refresh_webxr_idl.py. The documents are licensed by their contributors
-// under the W3C Software and Document License; see ../LICENSE.md.
+// source, by Tools/refresh_webxr_idl.py. Its license and provenance are recorded in
+// ../LICENSE.md. Copyright (C) W3C (MIT, ERCIM, Keio, Beihang).
 
 enum XRExpression {
   "brow_lowerer_left",

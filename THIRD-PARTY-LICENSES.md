@@ -11,7 +11,9 @@ specifications' own), and seven cut from the Community Group and WebApps drafts'
 pinned commits. The specifications' documents are licensed by their contributors under the **W3C
 Software and Document License**; the full text is in
 [crates/wxr-webxr/webidl/LICENSE.md](crates/wxr-webxr/webidl/LICENSE.md), which ships with the
-`wxr-webxr` crate, and each extracted file's header names its source repository and commit.
+`wxr-webxr` crate, and each extracted file's header names its source repository and commit (one
+extraction, `webxr-face-tracking-1`, has no LICENSE file at its pinned commit; the license note
+records how it is treated).
 `externs.webidl` is wxr's own and under this workspace's MIT license.
 
 The Rust under `crates/wxr-webxr/src/sys/` is generated from that IDL by

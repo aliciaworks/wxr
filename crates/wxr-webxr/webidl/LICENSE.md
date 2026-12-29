@@ -23,9 +23,11 @@ therefore redistributed under that license, verbatim, headers intact.
 `webxr-image-tracking`, `webxr-raw-camera-access` and `webxr-real-world-meshing` are cut from the
 Bikeshed `<script type="idl">` / `<pre class="idl">` blocks of their specifications' repositories,
 at the commits pinned in `Tools/refresh_webxr_idl.py`'s `EXTRAS`; each file's header names its
-source repository and commit. Those repositories license their documents by their contributors under
-the same **W3C Software and Document License** - each one's `LICENSE.md` says so in the same words -
-so the extractions carry that license too.
+source repository and commit. Six of those repositories carry a `LICENSE.md` putting their documents
+under the same **W3C Software and Document License**; the seventh, `webxr-face-tracking-1`, has no
+license file at the pinned commit and its metadata names the Immersive Web Working Group's Expression
+Tracking draft, so it is redistributed under the same W3C software and document terms as the rest of
+the group's specifications.
 
 ## The externs - ours
 
@@ -38,6 +40,32 @@ of wxr.
 `crates/wxr-webxr/src/sys/` is generated from the IDL above by `Tools/refresh_webxr_idl.py`, and each
 generated file carries an attribution header naming this license. The generator is
 `wasm-bindgen-webidl`, upstream `publish = false` and used here as a tool, not redistributed.
+
+## Notice of changes
+
+This software includes material copied from or derived from the W3C WebXR specifications listed
+below. Copyright (C) W3C (MIT, ERCIM, Keio, Beihang). Each file's header says whether it is a
+verbatim webref snapshot or an extraction at a pinned commit, and every generated file under
+`crates/wxr-webxr/src/sys/` carries the same notice.
+
+- WebXR Device API (https://immersive-web.github.io/webxr/)
+- WebXR Augmented Reality Module - Level 1 (https://immersive-web.github.io/webxr-ar-module/)
+- WebXR Depth Sensing Module (https://immersive-web.github.io/depth-sensing/)
+- WebXR DOM Overlays Module (https://immersive-web.github.io/dom-overlays/)
+- WebXR Gamepads Module - Level 1 (https://immersive-web.github.io/webxr-gamepads-module/)
+- WebXR Hand Input Module - Level 1 (https://immersive-web.github.io/webxr-hand-input/)
+- WebXR Hit Test Module (https://immersive-web.github.io/hit-test/)
+- WebXR Lighting Estimation API Level 1 (https://immersive-web.github.io/lighting-estimation/)
+- WebXR Plane Detection Module (https://immersive-web.github.io/plane-detection/)
+- WebXR/WebGPU Binding Module - Level 1 (https://immersive-web.github.io/webxr-webgpu-binding/)
+- WebXR Layers API Level 1 (https://immersive-web.github.io/layers/)
+- WebXR Anchors Module (https://immersive-web.github.io/anchors/)
+- WebXR Raw Camera Access Module (https://immersive-web.github.io/raw-camera-access/)
+- Gamepad Haptics PCM Extension (https://w3c.github.io/gamepad-haptics/)
+- WebXR Expression Tracking - Level 1 (https://cabanier.github.io/webxr-expression-tracking-1/)
+- WebXR Body Tracking Module - Level 1 (https://immersive-web.github.io/body-tracking/)
+- WebXR Marker Tracking Module (https://immersive-web.github.io/marker-tracking/)
+- WebXR Mesh Detection Module (https://github.com/immersive-web/real-world-meshing/)
 
 ## W3C Software and Document License (2015 version)
 
