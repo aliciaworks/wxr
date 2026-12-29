@@ -72,6 +72,11 @@ jobs:
       - name: The paths the README names
         run: python3 Tools/check_readme_paths.py
 
+      # The IDL headers, the generator's pins, the generated declarations' attribution and the patch
+      # records have to agree about what carries which license. Text-only, offline, and instant.
+      - name: The provenance headers and license records
+        run: python3 Tools/check_provenance.py
+
       # `wxr-apple` is only *compiled* in the visionos job, and that job has no Apple to link or run
       # against either - so a wrong `extern "C"` signature would reach a device unnoticed. What any machine
       # can do is compare each declaration against Apple's own prototype, out of an SDK mirror, WebKit's

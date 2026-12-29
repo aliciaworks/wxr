@@ -22,6 +22,12 @@ step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 step "the paths the README names"
 python3 Tools/check_readme_paths.py
 
+# The licensing records and the content they govern: the IDL headers against the generator's pins and the
+# license text, the generated bindings' attribution, and the patch list against the fetch script and the
+# root record. Offline and instant, which is what lets it run before anything that needs a toolchain.
+step "the provenance headers and license records"
+python3 Tools/check_provenance.py
+
 # The generator fails quietly: a declaration it cannot resolve is one it leaves out, with no error at
 # generation time - which is how `XRRigidTransform` once lost its constructor arguments and `XRDOMOverlayInit`
 # its whole file. So the output is compared with the input here rather than taken on trust, and with the
