@@ -477,7 +477,7 @@ pub fn planes_are_supported() -> bool {
 ///
 /// One bit per provider that [`ArKit::new`] would start on this device: planes, meshes, hit testing (either
 /// shape), light estimation, hand tracking, world anchors and device fit. It is what
-/// [`wxr::Backend::probe`](wxr::Backend::probe) turns into a backend's answer for the room's half; what it
+/// [`wxr::Backend::probe`] turns into a backend's answer for the room's half; what it
 /// cannot say is whether the wearer will allow a provider or whether a provider comes up on a session, and
 /// only a session's [`wxr::Authorization`] and [`wxr::Session::features`] can answer that.
 pub fn supported_features() -> wxr::Features {
