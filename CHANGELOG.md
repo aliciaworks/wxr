@@ -6,6 +6,14 @@ workspace, in which a minor bump is a breaking one.
 
 ## [Unreleased]
 
+### Added
+
+- **Backend probe** (`wxr`): `Backend::probe` reports the capability `Features` a runtime can offer
+  before a session exists. The mock answers the flags it serves, OpenXR reads its instance extensions
+  and system properties at load, visionOS reports ARKit provider support and the layer's foveation,
+  and WebXR answers `Features::NONE` because the browser grants features only with a session. The mock
+  now also sets `FOVEATED_RENDERING` when its flag is on, matching what the session answers.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added

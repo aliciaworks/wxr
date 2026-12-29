@@ -471,3 +471,46 @@ impl ArKit {
 pub fn planes_are_supported() -> bool {
     unsafe { objc2_ar_kit::ar_plane_detection_provider_t::is_supported() }
 }
+
+/// The capabilities this device's ARKit reports it can provide, asked without a session and without a
+/// permission.
+///
+/// One bit per provider that [`ArKit::new`] would start on this device: planes, meshes, hit testing (either
+/// shape), light estimation, hand tracking, world anchors and device fit. It is what
+/// [`wxr::Backend::probe`](wxr::Backend::probe) turns into a backend's answer for the room's half; what it
+/// cannot say is whether the wearer will allow a provider or whether a provider comes up on a session, and
+/// only a session's [`wxr::Authorization`] and [`wxr::Session::features`] can answer that.
+pub fn supported_features() -> wxr::Features {
+    // SAFETY: each question takes no arguments and has no preconditions.
+    let (planes, meshes) = unsafe {
+        (
+            ar_plane_detection_provider_t::is_supported(),
+            ar_scene_reconstruction_provider_t::is_supported(),
+        )
+    };
+    let mut features = wxr::Features::NONE;
+    if planes {
+        features = features.union(wxr::Features::PLANES);
+    }
+    if meshes {
+        features = features.union(wxr::Features::MESH);
+    }
+    if planes || meshes {
+        features = features.union(wxr::Features::HIT_TEST);
+    }
+    if Lights::is_supported() {
+        features = features.union(wxr::Features::LIGHT_ESTIMATION);
+    }
+    // SAFETY: the question takes no arguments and has no preconditions.
+    if unsafe { ar_hand_tracking_provider_t::is_supported() } {
+        features = features.union(wxr::Features::HAND_TRACKING);
+    }
+    // SAFETY: the question takes no arguments and has no preconditions.
+    if unsafe { objc2_ar_kit::ar_world_tracking_provider_t::is_supported() } {
+        features = features.union(wxr::Features::ANCHORS);
+    }
+    if Fidelity::is_supported() {
+        features = features.union(wxr::Features::DEVICE_FIT);
+    }
+    features
+}

@@ -57,6 +57,18 @@ pub(super) struct Fidelity {
 }
 
 impl Fidelity {
+    /// Whether this system has the visual fidelity provider at all.
+    ///
+    /// The symbol is visionOS 27 and later, so the availability guard comes before the question: a system
+    /// that predates the provider has neither the answer nor a function to call for one.
+    pub(super) fn is_supported() -> bool {
+        if !objc2::available!(visionos = 27.0) {
+            return false;
+        }
+        // SAFETY: the question takes no arguments and has no preconditions.
+        unsafe { ar_visual_fidelity_provider_t::is_supported() }
+    }
+
     /// The fit ARKit measured most recently.
     ///
     /// A copy, like every other read here. A poisoned slot means a writer panicked, and the only writer is a
@@ -103,15 +115,12 @@ impl Fidelity {
     ) -> Option<Self> {
         // The order matters: the calls below are visionOS 27 symbols, and asking the OS first means neither
         // is ever called on a system that does not have them.
-        if !objc2::available!(visionos = 27.0) {
+        if !Self::is_supported() {
             return None;
         }
         // SAFETY: as the other providers - the calls build ARKit objects, and the provider is added to the
         // collection the session retains.
         unsafe {
-            if !ar_visual_fidelity_provider_t::is_supported() {
-                return None;
-            }
             let configuration = ar_visual_fidelity_configuration_t::new();
             // The measurement this session has a question for, and the system's own alerts it does not.
             ar_visual_fidelity_configuration_t::set_request_device_fit_updates(

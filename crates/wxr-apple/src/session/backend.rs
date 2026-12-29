@@ -13,6 +13,7 @@ use objc2_metal::MTLDevice;
 use crate::arkit::FieldOfView;
 
 use super::AppleSession;
+use super::features::foveation;
 
 /// The layer renderer, which is everything a session is made from.
 ///
@@ -146,6 +147,21 @@ impl wxr::Backend for AppleBackend {
     /// The renderer's queue. See [`AppleBackend::device`] for why it is not a device.
     type Device = wgpu::Queue;
     type Session = AppleSession;
+
+    /// What the device's ARKit can provide and the layer the app already configured can do, before a
+    /// session exists: `arkit::supported_features` for the room, and the layer's foveation flag, which the
+    /// app chose in Swift.
+    ///
+    /// Two things are deliberately absent because the platform answers them only with a session: whether
+    /// the wearer granted the room's permissions, and whether a connected controller has an actuator for
+    /// [`wxr::Features::HAPTICS`]. Both are reported by [`wxr::Session::features`] once the session is made.
+    fn probe(&self) -> wxr::Features {
+        let mut features = crate::arkit::supported_features();
+        if foveation(&self.renderer) {
+            features = features.union(wxr::Features::FOVEATION);
+        }
+        features
+    }
 
     /// The immersive space's style is the app's choice in its own language, and `set_blend` is how it reaches
     /// this session afterwards - so there is no mode to ask for here either.

@@ -116,6 +116,15 @@ impl Backend for MockBackend {
     type Device = ();
     type Session = MockSession;
 
+    fn probe(&self) -> Features {
+        features(
+            self.quad_layers,
+            self.hands,
+            self.quad_views,
+            self.foveated_rendering,
+        )
+    }
+
     fn connect(&self, _device: (), mode: SessionMode) -> Result<Self::Session, Error> {
         // Two ladders, in the order they happen: the session arrives, and then it is shown.
         let pending: VecDeque<Event> = self
@@ -156,6 +165,30 @@ impl Backend for MockBackend {
             hand_asks: Vec::new(),
         })
     }
+}
+
+/// The capability bits a mock with these flags reports, shared by the session and the backend's probe so
+/// that the two cannot disagree about what the flags mean.
+fn features(
+    quad_layers: bool,
+    hands: bool,
+    quad_views: bool,
+    foveated_rendering: bool,
+) -> Features {
+    let mut features = Features::HAPTICS.union(Features::MESH);
+    if quad_layers {
+        features = features.union(Features::LAYER_QUAD);
+    }
+    if hands {
+        features = features.union(Features::HAND_TRACKING);
+    }
+    if quad_views {
+        features = features.union(Features::QUAD_VIEWS);
+    }
+    if foveated_rendering {
+        features = features.union(Features::FOVEATED_RENDERING);
+    }
+    features
 }
 
 /// A layer the mock is holding, so that placing one and drawing into it are things a test can see.

@@ -251,6 +251,14 @@ pub struct OpenXr {
     /// each eye's view is worth drawing. Fixed at `xrCreateInstance`, like the rest, and read by the capability
     /// bit and the one call.
     visibility_mask: bool,
+    /// Whether the system foveates on its own, from `XR_VARJO_foveated_rendering`'s system property. Asked
+    /// once at load because it is a fact about the runtime rather than about a session - the probe reports it
+    /// and the session keeps it for [`wxr::Session::foveated_rendering`].
+    foveated_rendering: bool,
+    /// What this runtime can offer before a session exists, from the extensions the instance was made with
+    /// and the system properties load asked. [`wxr::Backend::probe`] answers it; a session builds its own
+    /// from the facilities that actually came up, which can be less.
+    features: wxr::Features,
 }
 
 impl OpenXr {
@@ -417,6 +425,52 @@ impl OpenXr {
         let keyboard_tracking =
             extensions.fb_keyboard_tracking && session::keyboard_supported(&instance, system);
 
+        // Whether the runtime foveates on its own, asked once here rather than per session: the system
+        // property is a fact about the runtime, and both the probe and every session want it.
+        let foveated_rendering = session::foveated_rendering_supported(&instance, system);
+
+        // Hand tracking is a pair too: the extension the instance was made with, and the system property
+        // that says this device has hands to track. A runtime can list the extension and have no hands on
+        // the headset, and the session's own answer comes from the trackers it actually got.
+        let hand_tracking = extensions.ext_hand_tracking
+            && instance
+                .supports_hand_tracking(system)
+                .unwrap_or_else(|error| {
+                    log::debug!("wxr-openxr: no hand tracking support: {error:?}");
+                    false
+                });
+
+        // What a session from this runtime can offer, before there is one: the extensions enabled at
+        // instance creation and the system properties asked above. A session answers from the facilities
+        // that actually came up; when the runtime grants everything it was asked for the two are the same
+        // set, and when it drops one the session is the truthful answer.
+        let mut features = wxr::Features::LAYER_QUAD;
+        for (enabled, bit) in [
+            (layers.cylinder, wxr::Features::LAYER_CYLINDER),
+            (layers.equirect, wxr::Features::LAYER_EQUIRECT),
+            (layers.cube, wxr::Features::LAYER_CUBE),
+            (
+                extensions.fb_display_refresh_rate,
+                wxr::Features::REFRESH_RATE,
+            ),
+            (haptics.feedback, wxr::Features::HAPTICS),
+            (extensions.varjo_quad_views, wxr::Features::QUAD_VIEWS),
+            (foveated_rendering, wxr::Features::FOVEATED_RENDERING),
+            (spatial.planes, wxr::Features::PLANES),
+            (spatial.anchors, wxr::Features::ANCHORS),
+            (spatial.raycast, wxr::Features::HIT_TEST),
+            (spatial.depth, wxr::Features::DEPTH),
+            (
+                extensions.khr_visibility_mask,
+                wxr::Features::VISIBILITY_MASK,
+            ),
+            (hand_tracking, wxr::Features::HAND_TRACKING),
+        ] {
+            if enabled {
+                features = features.union(bit);
+            }
+        }
+
         Ok(Self {
             _debug: debug,
             instance,
@@ -436,6 +490,8 @@ impl OpenXr {
             user_presence,
             keyboard_tracking,
             visibility_mask: extensions.khr_visibility_mask,
+            foveated_rendering,
+            features,
         })
     }
 
@@ -492,6 +548,13 @@ impl OpenXr {
 impl wxr::Backend for OpenXr {
     type Device = Device;
     type Session = OpenXrSession;
+
+    /// The extensions the runtime listed and the system properties asked at load, as the capability bits a
+    /// session would report. A provider the runtime refuses when the session is made can still leave the
+    /// session with less, which is the caveat the trait's probe names.
+    fn probe(&self) -> wxr::Features {
+        self.features
+    }
 
     /// The blend mode is the app's to choose each frame, and the mode it asked for decides which of the
     /// runtime's supported modes this backend puts in `xrEndFrame` - see `blend_for`. The mode is a

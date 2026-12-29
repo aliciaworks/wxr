@@ -41,6 +41,7 @@ pub use aim::{HandAim, Pinching};
 pub use color::ColorSpace;
 pub(crate) use color::native_color_space;
 pub use depth::EnvironmentDepthImage;
+pub(crate) use display::foveated_rendering_supported;
 pub use eye::EyeGaze;
 pub(crate) use eye::supported as eye_tracking_supported;
 pub use hand_mesh::{HandBone, HandMesh, HandVertex};

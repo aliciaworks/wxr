@@ -9,6 +9,7 @@ mod frames;
 mod haptics;
 mod inputs;
 mod layers;
+mod probe;
 mod spaces;
 
 /// Drive the mock the way an app would: poll to `Visible`, then run frames.
@@ -355,6 +356,10 @@ fn the_foveating_runtime_is_a_flag_and_the_floor_is_silence() {
     assert!(
         matches!(session.foveated_rendering_active(), Ok(true)),
         "a runtime that foveates on its own is following the eyes"
+    );
+    assert!(
+        session.features().contains(Features::FOVEATED_RENDERING),
+        "a session that answers `foveated_rendering` has the bit that says so"
     );
 }
 

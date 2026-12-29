@@ -32,28 +32,14 @@ impl Session for MockSession {
     }
 
     fn features(&self) -> Features {
-        // The floor is a session and nothing else. Two capabilities are asked for: a quad layer, and hands -
-        // both are off by default, which is what makes each a thing to test against rather than an assumption.
-        // Haptics and meshes are always there because the mock's controllers have actuators and its room has a
-        // table: a caller that branches on a bit has something to branch into on the backend it develops
-        // against, which is what testing needs.
-        Features::HAPTICS
-            .union(Features::MESH)
-            .union(if self.quad_layers {
-                Features::LAYER_QUAD
-            } else {
-                Features::NONE
-            })
-            .union(if self.hands {
-                Features::HAND_TRACKING
-            } else {
-                Features::NONE
-            })
-            .union(if self.quad_views {
-                Features::QUAD_VIEWS
-            } else {
-                Features::NONE
-            })
+        // The same function the backend's probe calls: the flags of a mock are all the runtime has, so what
+        // it can offer before a session exists and what the session reports are one answer.
+        crate::mock::features(
+            self.quad_layers,
+            self.hands,
+            self.quad_views,
+            self.foveated_rendering,
+        )
     }
 
     fn quad_views(&self) -> Result<Vec<QuadView>, Error> {

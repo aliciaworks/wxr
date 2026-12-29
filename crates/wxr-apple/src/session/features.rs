@@ -88,7 +88,7 @@ impl AppleSession {
 /// the only thing that knows what it was told is the layer. The C call is one the bound crate predates - it
 /// has the rate map a drawable hands over and not the flag that says the layer asked for one - so it is
 /// declared beside its only use.
-fn foveation(renderer: &cp_layer_renderer_t) -> bool {
+pub(super) fn foveation(renderer: &cp_layer_renderer_t) -> bool {
     unsafe extern "C-unwind" {
         fn cp_layer_renderer_configuration_get_foveation_enabled(
             configuration: &cp_layer_renderer_configuration_t,

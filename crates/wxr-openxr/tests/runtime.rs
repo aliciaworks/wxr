@@ -22,7 +22,7 @@
 mod common;
 
 use common::connect;
-use wxr::{Downcast as _, Session as _, SpaceKind};
+use wxr::{Backend as _, Downcast as _, Session as _, SpaceKind};
 
 #[test]
 fn a_runtime_reports_what_it_is_before_a_session_exists() {
@@ -45,6 +45,25 @@ fn a_runtime_reports_what_it_is_before_a_session_exists() {
     assert!(
         max >= min,
         "the runtime's Vulkan range is inverted: {min:?} above {max:?}"
+    );
+}
+
+#[test]
+fn a_probe_answers_what_the_session_that_follows_reports() {
+    let Some((_turn, backend, session)) = connect() else {
+        eprintln!("no OpenXR runtime on this machine; nothing to connect to");
+        return;
+    };
+
+    // The probe is the extensions the instance was made with and the system properties asked at load, and
+    // the session is the facilities that came up. On a runtime that grants what it was asked for the two
+    // agree; a provider the runtime refuses at session creation is the one case the trait's probe names as
+    // a possible difference.
+    assert_eq!(
+        backend.probe(),
+        session.features(),
+        "the probe and the session disagree about {:?}",
+        backend.probe()
     );
 }
 

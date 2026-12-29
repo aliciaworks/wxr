@@ -172,10 +172,9 @@ impl OpenXrSession {
         // four then answers with an honest refusal rather than a handle that never arrives - which is why
         // they are decided here, at the one moment where "this runtime can" is a fact rather than a hope.
         let simultaneous_supported = simultaneous::supported(&backend.instance, backend.system);
-        // The foveating runtime, read here for the same reason the simultaneous support is: "this runtime
-        // can" is a fact at the one moment the system properties are asked, and not a hope per call.
-        let foveated_rendering =
-            display::foveated_rendering_supported(&backend.instance, backend.system);
+        // The foveating runtime was read at load, where the system properties were asked and the probe
+        // reported it: a fact about the runtime, not a hope per session.
+        let foveated_rendering = backend.foveated_rendering;
         // The combined eye space is the gaze, and it is how a frame learns the runtime is following the
         // wearer's eyes: made once, where the system says the runtime foveates on its own, and located per
         // frame against the view space. A runtime that will not make it leaves the session without one,

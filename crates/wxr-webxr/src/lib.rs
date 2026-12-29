@@ -219,6 +219,13 @@ impl wxr::Backend for WebXr {
     type Device = Device;
     type Session = WebXrSession;
 
+    /// `Features::NONE`, because a browser has no synchronous answer to what a session would grant: the
+    /// optional features are named in `requestSession` and granted per session, and even
+    /// `isSessionSupported` is a promise. The session's own `features` reports what was granted.
+    fn probe(&self) -> wxr::Features {
+        wxr::Features::NONE
+    }
+
     fn connect(&self, device: Device, mode: wxr::SessionMode) -> Result<WebXrSession, wxr::Error> {
         // The session is asked for and *not* waited for: blocking on a promise in a browser is not a thing
         // that can be done, and a `Connecting` session that is polled is the same ladder a session is
