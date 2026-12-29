@@ -28,15 +28,15 @@ consumer that needs it before it is guessed. Scripted poses and event queues com
 a test asks for it - the mock's rule stays "a field per thing a test can ask for", and it is
 non-exhaustive so growing it is not a version event.
 
-## 2. Capability negotiation, front-loaded
+## 2. Capability negotiation, front-loaded - landed
 
-**What it is.** Today extensions are chosen by `requested()` from what the runtime listed at instance
+**What it is.** Extensions are chosen by `requested()` from what the runtime listed at instance
 creation, and `Features` is read after a session exists. Front-loading means an app can ask what a
 runtime *could* offer - quad views, foveation, hand tracking - before it picks a session mode or
 builds a device.
 
 **Why it waited.** Every backend already answers `Features` honestly post-connect, and no consumer
-needs pre-connect information yet. A probe API's shape wants a real app targeting two runtimes with
+needed pre-connect information yet. A probe API's shape wanted a real app targeting two runtimes with
 different capabilities to press against it; designing one speculatively would be the guess this
 repository does not make.
 
@@ -44,7 +44,17 @@ repository does not make.
 creating a session, answered as the same `Features` the session would report. It stays additive:
 `Session::features` does not change.
 
-## 3. Loop ownership
+**What landed.** `Backend::probe` is that additive method, with `Features::NONE` as the default so a
+backend that cannot ask yet compiles unchanged. The mock shares one capability function between the
+probe and the session, so the two cannot drift, and now reports `FOVEATED_RENDERING` from its flag
+like the session always answered. OpenXR asks its instance's extensions and system properties at load
+and reuses the cached foveation fact for the session; a provider the runtime refuses at session
+creation can still leave the session with fewer bits, which the method documents. visionOS answers
+ARKit provider support plus the layer's foveation, and leaves permissions and connected-controller
+haptics to the session. WebXR answers `NONE`: the browser grants features only in `requestSession`,
+and even `isSessionSupported` is a promise.
+
+## 3. Loop ownership - landed
 
 **What it is.** Two doors drive a frame: the session path (the app calls `begin`/`views`/`end`; wxr
 hands over the device) and the frame sampler (the renderer owns the XR animation callback and the
@@ -58,6 +68,9 @@ that reaches through both.
 **Pick-up shape.** A rule, not an API: one door per session, chosen when the session is made, and a
 paragraph in the README saying so. If a consumer ever needs both, that is the day the vocabulary
 grows an owner - not before.
+
+**What landed.** The rule is written in the README's Design section: one frame-loop owner per session,
+chosen when the session is made.
 
 ## 4. Vocabulary generation
 

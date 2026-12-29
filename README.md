@@ -96,6 +96,11 @@ Tracking loss clears the previous sample, so a stale frame is never rendered. Th
 - **Testing does not require a headset.** The mock backend covers lifecycle, spaces, input, hands, layers,
   anchors and frames on an ordinary development machine.
 
+A session has one frame-loop owner, chosen when it is made: either the application drives
+`begin`/`views`/`end`, or `wxr-webxr`'s `FrameSampler` samples inside the page's XR animation callback.
+The two doors never drive the same session; a consumer that needed both would be the signal for the
+vocabulary to grow an owner, not for two loops to share one clock.
+
 ## Repository layout
 
 ```text
