@@ -128,11 +128,12 @@ else
   step "doc (workspace)"
   RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 
-  # The core's own example needs nothing but the mock, so unlike the OpenXR ones below it always runs. It is
-  # where the `as_backend` doctest went when the trait ran out of room, and a program that runs is a better
-  # check than the snippet that was there.
+  # The core's own examples need nothing but the mock, so unlike the OpenXR ones below they always run. One
+  # is where the `as_backend` doctest went when the trait ran out of room, and the other is a whole consumer
+  # loop - connect, frames, input, exit - because a program that runs is a better check than a snippet.
   step "examples (wxr)"
   cargo run -q -p wxr --example escape_hatch
+  cargo run -q -p wxr --example frame_loop
 
   # The examples are checks too, and they are the only ones that draw: `headless` runs the frame loop, `layers`
   # makes a quad against an idle session, and `rendered` imports the compositor's images and puts a picture in

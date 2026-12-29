@@ -59,9 +59,10 @@ fn main() -> Result<(), wxr::Error> {
 }
 ```
 
-See [the API documentation](https://docs.rs/wxr) and [the complete escape-hatch example](crates/wxr/examples/escape_hatch.rs).
-The OpenXR examples live in [`crates/wxr-openxr/examples`](crates/wxr-openxr/examples), and the browser smoke
-page is in [`crates/wxr-webxr-smoke`](crates/wxr-webxr-smoke).
+See [the API documentation](https://docs.rs/wxr), the [frame-loop consumer example](crates/wxr/examples/frame_loop.rs),
+and [the complete escape-hatch example](crates/wxr/examples/escape_hatch.rs). The OpenXR examples live in
+[`crates/wxr-openxr/examples`](crates/wxr-openxr/examples), and the browser smoke page is in
+[`crates/wxr-webxr-smoke`](crates/wxr-webxr-smoke).
 
 ## Frame sampler
 

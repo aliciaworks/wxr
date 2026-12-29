@@ -23,6 +23,12 @@ workspace, in which a minor bump is a breaking one.
   refuses a non-positive or non-finite rate as `Error::Unsupported`, and checks the source before the
   samples across all backends.
 
+- **Frame-loop example** (`wxr`): `examples/frame_loop.rs` is one minimal consumer written against the
+  core only: it probes the backend, connects, drains the lifecycle and visibility events, asks for a
+  floor space, runs `begin`/`views`/`end` frames, reads the input sources, pulses and plays one
+  waveform, and requests exit. The examples gate runs it, so the consumer path is checked wherever the
+  core builds.
+
 ### Fixed
 
 - **Per-image meta** (`wxr-apple`): `Session::image_meta` reads the meta of the texture at the
