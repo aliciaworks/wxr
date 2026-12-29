@@ -35,13 +35,43 @@ cd apps/visionos
 ```
 
 `build.sh --skip-rust` relinks only, for a Swift-side change. The Xcode path is taken from `DEVELOPER_DIR`
-(defaulting to `/Applications/Xcode.app/Contents/Developer`), and the simulator SDK from
-`$DEVELOPER_DIR/Platforms/XRSimulator.platform/Developer/SDKs/XRSimulator27.0.sdk` — `xcrun --sdk
-xros-simulator` does not resolve to it. `WXR_SIM_SDK` and `WXR_SIM_UDID` override each.
+(defaulting to `/Applications/Xcode.app/Contents/Developer`), and the simulator SDK is asked for with
+`xcrun --sdk xrsimulator` rather than named, so a Xcode that has moved on still resolves; the deployment
+target is read back out of the SDK path for the same reason. `WXR_SIM_SDK` and `WXR_SIM_UDID` override each.
 
 The bundled device is `Apple Vision Pro`, UDID `13D6CCCE-7158-4247-AA00-756A28B9A8B7`, runtime
 `com.apple.CoreSimulator.SimRuntime.xrOS-27-0`. It can be driven with no GUI: `simctl` boots it, installs,
 launches, screenshots (`xcrun simctl io <udid> screenshot`) and streams logs headlessly.
+
+## The linking contract
+
+`wxr-apple` is not a crate an app merely depends on: it is a static archive an app links, and the link has
+three halves that must all be present. This section is the contract; `build.sh` above is the worked example,
+and `Tools/check_apple_link.sh` is the gate that checks the three resolve together.
+
+* **The archive.** `cargo build -p wxr-apple --target <triple>` produces `libwxr_apple.a`, and the triple
+  decides which device it is for: `aarch64-apple-visionos-sim` for the simulator, `aarch64-apple-visionos`
+  for a device. The two are not interchangeable, and a universal app needs one archive per slice.
+* **The shim.** The archive refers to the `wxr_cp_*` and `wxr_ar_*` symbols in
+  `crates/wxr-apple/wxr_compositor_shim.c` - the calls whose C signature carries a `simd` vector, whose ABI
+  a stable Rust `extern` cannot express. An app must compile that file against Apple's headers and link the
+  object beside the archive; nothing else resolves those symbols.
+* **The frameworks.** A static archive carries no framework load commands, so every framework the import
+  graph reaches must be named at link time: Metal, Foundation, CoreGraphics, QuartzCore, IOSurface,
+  CoreFoundation, CoreVideo, CoreMedia, ImageIO, GameController, CoreHaptics, ARKit, UIKit,
+  CompositorServices, plus `libc++` and `libobjc`.
+
+The one exported entry is declared in `crates/wxr-apple/include/wxr_apple.h`:
+
+```c
+int32_t wxr_apple_run(void *layer_renderer);
+```
+
+`layer_renderer` is the live `cp_layer_renderer_t` of the open immersive space. The call blocks until the
+space ends - it *is* the render loop - and returns `0` on success or `1` on error; a failure is logged to
+`log` and stderr rather than thrown, because there is no Swift error on the other side to catch it. Swift
+reaches the same symbol with `@_silgen_name` (`WxrApp.swift`), which is why the header exists for everyone
+else.
 
 ## What runs in the Simulator
 

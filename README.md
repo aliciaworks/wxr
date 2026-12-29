@@ -38,7 +38,9 @@ common vocabulary is deliberately not enough.
 | [`wxr-apple`](crates/wxr-apple) | CompositorServices, Metal, ARKit and Game Controller on visionOS. Source-only for now. |
 
 The first four libraries use registry dependencies when packaged. `wxr-apple` remains workspace-local because
-the visionOS C bindings it needs are not yet available in the published `objc2-ar-kit` crate.
+the visionOS C bindings it needs are not yet available in the published `objc2-ar-kit` crate; what an app
+linking it must carry - the archive, the C shim, the frameworks - is the linking contract in
+[apps/visionos/README.md](apps/visionos/README.md), checked by `Tools/check_apple_link.sh`.
 
 ## Getting started
 

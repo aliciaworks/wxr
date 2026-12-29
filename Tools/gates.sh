@@ -182,6 +182,12 @@ if rustup target list --installed 2>/dev/null | grep -qx aarch64-apple-visionos;
   step "build (visionOS) - CI's linked job, locally"
   cargo build -p wxr-apple --target aarch64-apple-visionos
 
+  # The link contract is the app's, and it is checked here rather than left to an app repository to
+  # discover: the static archive, the C shim and the frameworks resolving together, the way `build.sh`
+  # links them. The script skips itself where the simulator target or SDK is not installed.
+  step "link contract (wxr-apple)"
+  bash Tools/check_apple_link.sh
+
   # A static archive is not an application, and CI's `linked` job never says otherwise: it links
   # `wxr-apple` and runs its tests, and never compiles `WxrApp.swift`, the C shim, or the two together. This
   # is the only thing that does, so it is the only thing that can notice the Swift half is wrong. It wants
